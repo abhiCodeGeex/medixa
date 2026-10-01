@@ -710,22 +710,15 @@
 
             {{ $this->content }}
 
-            {{-- Legacy survey/index.php: Form Builder then Save under Logo on the LEFT. --}}
+            {{-- Legacy survey/index.php put Form Builder under the form on the LEFT. Its Save
+                 went with it, but every type now carries the one at the top of the page that
+                 follows you down as you scroll, so a second button at the foot of a survey was
+                 the only place left where two SAVEs sat on one screen. --}}
             @if ($isSurvey)
                 @include('filament.portal.profiles.legacy-form-builder-panel', array_merge($previewData, [
                     'formBuilderHelpVideo' => 'https://www.youtube.com/embed/CfLEhcgvgrA?rel=0',
                     'formBuilderPanelClass' => 'sl-survey-form-builder',
                 ]))
-                <ul class="form-view clearfix sl-survey-save-wrap">
-                    <li class="no-float" style="text-align:center; width:100%; float:none;">
-                        <button
-                            type="button"
-                            class="green-btn sl-survey-save-btn"
-                            wire:click="save"
-                            wire:loading.attr="disabled"
-                        >SAVE</button>
-                    </li>
-                </ul>
             @endif
         </section>
     </div>
