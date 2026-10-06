@@ -1,4 +1,4 @@
-<x-emails.layout title="Form submission" font="Arial, Helvetica, sans-serif" :logo="$profileLogo ?? null">
+<x-emails.layout title="Form submission" font="Arial, Helvetica, sans-serif" :logo="$profileLogo ?? null" :logo-link="false" :footer="false">
 @php
     $profileName = $profileName ?: ('Profile #'.$profile->id);
     $rows = $rows ?? [];

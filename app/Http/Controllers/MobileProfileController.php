@@ -257,7 +257,6 @@ class MobileProfileController extends Controller
                     $storedSig = $this->storeSignatureImage($metaValue, (int) $profile->id);
                     if ($storedSig !== null) {
                         $meta[$metaKey] = $storedSig;
-                        $uploadedFilePaths[] = $storedSig;
                     }
                 }
             }
@@ -471,7 +470,6 @@ class MobileProfileController extends Controller
                         $storedSig = $this->storeSignatureImage($value, (int) $profile->id);
                         if ($storedSig !== null) {
                             $value = $storedSig;
-                            $uploadedFilePaths[] = $storedSig;
                         } else {
                             $value = '';
                         }
@@ -1026,7 +1024,9 @@ class MobileProfileController extends Controller
         $pdfContent = $attachPdf ? $this->buildFormSubmissionPdf($profile, $sessionId, $questions, $savedAnswers) : null;
 
         // Legacy attaches the submitted photos/documents (Upload Button + SWMS photos)
-        // to the recipient email so they open directly, not as links.
+        // to the recipient email so they open directly, not as links. Signatures are not
+        // among them: they are drawn in the body, and a customer seeing "sig_….png" in the
+        // attachment strip read it as the form leaking files.
         $attachments = [];
         foreach ($uploadedFilePaths as $path) {
             $path = (string) $path;
@@ -1039,14 +1039,16 @@ class MobileProfileController extends Controller
             ];
         }
 
-        // Email clients often cannot (or refuse to) fetch images from the app URL, which
-        // breaks the logo and signature <img> tags. Embed every local image inline (CID)
-        // so they render regardless of where the email is opened.
+        // Signatures are embedded inline (CID): mail clients block data: images and often
+        // refuse remote ones, and the signature is the one picture a recipient has to see
+        // without clicking "download pictures". Everything else - the logo above all - stays
+        // a plain URL like legacy: an embedded part is a MIME attachment, and Outlook lists
+        // every one of them in the attachment strip, which is what the customer complained of.
         $embeddableImages = [];
         preg_match_all('/<img[^>]+src="([^"]+)"/i', $html, $imgMatches);
         foreach (array_unique($imgMatches[1] ?? []) as $imgSrc) {
             $localPath = $this->localPathForImageSrc((string) $imgSrc);
-            if ($localPath !== null) {
+            if ($localPath !== null && str_starts_with(basename($localPath), 'sig_')) {
                 $embeddableImages[(string) $imgSrc] = $localPath;
             }
         }
