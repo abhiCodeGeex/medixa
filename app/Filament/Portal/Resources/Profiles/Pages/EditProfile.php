@@ -10,7 +10,9 @@ use App\Filament\Portal\Resources\Profiles\Pages\Concerns\HasLegacyProfileEditor
 use App\Filament\Portal\Resources\Profiles\ProfileResource;
 use App\Filament\Resources\Profiles\Pages\Concerns\HasProfileQrActions;
 use App\Filament\Resources\Profiles\Pages\Concerns\SyncsProfileAssets;
+use App\Services\CodeReleaseService;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditProfile extends EditRecord
@@ -152,11 +154,32 @@ class EditProfile extends EditRecord
 
         return [
             ...$this->profileQrHeaderActions(),
+            // Legacy code/delete: the row is not removed, it is reset to a blank unused code
+            // and lands back on Code Balance. Expired codes cannot be deleted (legacy blocks
+            // them too, and the header is empty on an expired profile anyway).
             DeleteAction::make()
-                ->label('Archive')
-                ->modalHeading('Archive profile')
+                ->label('Delete')
+                ->modalHeading('Are you sure you want to delete this code?')
                 ->visible(fn (): bool => ProfileResource::canDelete($this->record))
-                ->action(fn () => $this->record->update(['deleted' => true])),
+                ->action(function (): void {
+                    if ($this->record->isExpired()) {
+                        Notification::make()
+                            ->title('You can not perform this action on an expired code profile.')
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    app(CodeReleaseService::class)->release($this->record);
+
+                    Notification::make()
+                        ->title('Code deleted. It is back in your Code Balance, ready to be set up again.')
+                        ->success()
+                        ->send();
+
+                    $this->redirect(ProfileResource::getUrl('index', panel: 'portal'));
+                }),
         ];
     }
 

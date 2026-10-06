@@ -5,6 +5,7 @@ namespace App\Filament\Portal\Resources\Profiles\Schemas;
 use App\Enums\ProfileCodeType;
 use App\Filament\Resources\Profiles\Schemas\ProfileFormSchema;
 use App\Models\EquipmentType;
+use App\Models\Profile;
 use App\Services\YouTubeService;
 use App\Support\LegacySectionHelp;
 use Filament\Actions\Action;
@@ -29,9 +30,11 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
+use Livewire\Component;
 
 /**
  * Portal profile editor matched to live Location / Plant / Person-Business templates
@@ -473,9 +476,31 @@ class PortalProfileForm
                     ])
                     ->visible(fn (Get $get): bool => self::slug($get('type_id')) === 'exhibit'),
 
+                // Legacy exhibit/voc edit.php: the Form Builder is one of the sortable sections
+                // (tile 12 on exhibit, 8 on voc). It lives in the right column beside the
+                // phone while it is last in the order (the default); dragged anywhere else it
+                // becomes this section, and the scanned page draws the form at the same spot.
+                // The sidebar include in legacy-preview-sidebar.blade.php makes the opposite
+                // decision from the same tiles_order, so the panel is only ever rendered once.
+                View::make('filament.portal.profiles.legacy-form-builder-tile')
+                    ->viewData(fn (Component $livewire): array => method_exists($livewire, 'legacyPreviewData')
+                        ? $livewire->legacyPreviewData()
+                        : [])
+                    ->extraAttributes(fn (Get $get): array => [
+                        'class' => 'SectionTitleBox sl-section-box sl-sortable-tile sl-form-builder-tile',
+                        'data-tile-id' => Profile::formBuilderTileId(self::slug($get('type_id'))),
+                    ])
+                    ->columnSpanFull()
+                    ->visible(function (Get $get): bool {
+                        $tileId = Profile::formBuilderTileId(self::slug($get('type_id')));
+
+                        return $tileId !== null
+                            && Profile::formBuilderTileInSections((string) $get('tiles_order'), $tileId);
+                    }),
+
                 // Live: Yes/No radios — dependent fields hidden when No.
                 Section::make(LegacySectionHelp::heading('Data Collection'))
-                    ->extraAttributes(['class' => 'SectionTitleBox sl-section-box'])
+                    ->extraAttributes(fn (Get $get): array => self::settingsTileAttributes($get, ['exhibit' => 7]))
                     ->schema([
                         Radio::make('enable_data_collection')
                             ->label('Enable Data Collection Pop Up Window:')
@@ -573,7 +598,7 @@ class PortalProfileForm
                 // Legacy survey/index.php has no separate "Form Name" block — title comes from Form Builder.
 
                 Section::make(LegacySectionHelp::heading('Set Code Type'))
-                    ->extraAttributes(['class' => 'SectionTitleBox sl-section-box'])
+                    ->extraAttributes(fn (Get $get): array => self::settingsTileAttributes($get, ['exhibit' => 8, 'voc' => 6]))
                     ->schema([
                         Radio::make('code_type')
                             ->label('Code Type:')
@@ -586,7 +611,7 @@ class PortalProfileForm
                     ->visible(fn (Get $get): bool => ! in_array(self::slug($get('type_id')), ['survey', 'code'], true)),
 
                 Section::make(LegacySectionHelp::heading('Header'))
-                    ->extraAttributes(['class' => 'SectionTitleBox sl-section-box'])
+                    ->extraAttributes(fn (Get $get): array => self::settingsTileAttributes($get, ['exhibit' => 9]))
                     ->schema([
                         Checkbox::make('show_header')
                             ->label('Display the code number at the top of mobile screen'),
@@ -596,7 +621,7 @@ class PortalProfileForm
 
                 // Live: Yes/No radios; password only when protect = Yes.
                 Section::make(LegacySectionHelp::heading('User Access Security'))
-                    ->extraAttributes(['class' => 'SectionTitleBox sl-section-box'])
+                    ->extraAttributes(fn (Get $get): array => self::settingsTileAttributes($get, ['exhibit' => 10, 'voc' => 7]))
                     ->schema([
                         Radio::make('protect')
                             ->label('Password protect?:')
@@ -1953,6 +1978,23 @@ class PortalProfileForm
     private static function dataCollectionEnabled(Get $get): bool
     {
         return in_array($get('enable_data_collection'), ['1', 1, true], true);
+    }
+
+    /**
+     * The settings sections legacy also made draggable (`div.sortables` in exhibit/voc
+     * edit.php), under the tile id legacy gave them for that type. On any other type -
+     * or a type where legacy did not let it move - the section stays put.
+     *
+     * @param  array<string, int>  $tileIdBySlug
+     * @return array<string, mixed>
+     */
+    private static function settingsTileAttributes(Get $get, array $tileIdBySlug): array
+    {
+        $tileId = $tileIdBySlug[(string) self::slug($get('type_id'))] ?? null;
+
+        return $tileId === null
+            ? ['class' => 'SectionTitleBox sl-section-box']
+            : ['class' => 'SectionTitleBox sl-section-box sl-sortable-tile', 'data-tile-id' => $tileId];
     }
 
     private static function slug(mixed $typeId): ?string

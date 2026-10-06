@@ -615,16 +615,29 @@
 
                 // Fields appear and disappear as the form reacts, and a morph re-renders the
                 // button from server markup, so both need re-judging afterwards.
-                window.Livewire.hook('morph.updated', function () {
-                    // Only a save settles the form. This page morphs on its own all the time -
-                    // the phone preview re-renders 450ms after every keystroke and the Header
-                    // fields are live - and settling on those cleared `dirty` while the edits
-                    // were still unsaved, so the button went dead under the person's hands.
-                    if (pendingSave) { settle(); }
+                // morph.updated fires once per patched NODE - well over a thousand times when a
+                // big section re-renders - and refresh() reads layout (offsetParent) on every
+                // required field. Run the lot once per frame, or a re-render froze the page
+                // for seconds.
+                var morphFrame = null;
 
-                    bind();
-                    refresh();
-                    reposition();
+                window.Livewire.hook('morph.updated', function () {
+                    if (morphFrame) { return; }
+
+                    morphFrame = requestAnimationFrame(function () {
+                        morphFrame = null;
+
+                        // Only a save settles the form. This page morphs on its own all the
+                        // time - the phone preview re-renders 450ms after every keystroke and
+                        // the Header fields are live - and settling on those cleared `dirty`
+                        // while the edits were still unsaved, so the button went dead under
+                        // the person's hands.
+                        if (pendingSave) { settle(); }
+
+                        bind();
+                        refresh();
+                        reposition();
+                    });
                 });
 
                 // The form is clean again once the save has actually come back.

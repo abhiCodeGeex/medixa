@@ -6,6 +6,7 @@ use App\Filament\Portal\Concerns\InteractsWithClientMembership;
 use App\Filament\Portal\Pages\CumulativeAnalytics;
 use App\Filament\Portal\Pages\FormSubmissions;
 use App\Filament\Portal\Pages\OrderLabel;
+use App\Filament\Portal\Pages\RenewCodeSummary;
 use App\Filament\Portal\Pages\ScanAnalytics;
 use App\Filament\Portal\Pages\VisitorLog;
 use App\Filament\Portal\Resources\Profiles\Pages\ListProfiles;
@@ -13,7 +14,7 @@ use App\Filament\Portal\Resources\Profiles\ProfileResource;
 use App\Filament\Support\SearchTableFilter;
 use App\Filament\Support\TableFilterDefaults;
 use App\Models\Profile;
-use App\Filament\Portal\Pages\RenewCodeSummary;
+use App\Services\CodeReleaseService;
 use App\Services\ProfileQrService;
 use App\Support\LegacyEquipmentTypeLabels;
 use Filament\Actions\Action;
@@ -258,13 +259,19 @@ class PortalProfilesTable
                     ->icon('heroicon-o-trash')
                     ->requiresConfirmation()
                     ->modalHeading('Are you sure you want to delete this code?')
-                    // Legacy: Delete is blocked on expired codes.
+                    // Legacy: Delete is blocked on expired codes, and a deleted code is not
+                    // thrown away - it goes back on Code Balance as an unused code.
                     ->action(function (Profile $record): void {
                         if (self::blockIfExpired($record)) {
                             return;
                         }
 
-                        $record->update(['deleted' => true]);
+                        app(CodeReleaseService::class)->release($record);
+
+                        Notification::make()
+                            ->title('Code deleted. It is back in your Code Balance, ready to be set up again.')
+                            ->success()
+                            ->send();
                     })
                     ->visible(fn (): bool => InteractsWithClientMembership::memberCanDeleteCode(
                         InteractsWithClientMembership::portalMembership(),

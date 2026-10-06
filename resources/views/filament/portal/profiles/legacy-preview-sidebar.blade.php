@@ -6,7 +6,14 @@
     $isExhibit = (bool) ($isExhibit ?? false);
     $isVoc = (bool) ($isVoc ?? false);
     $isCreateEditor = (bool) ($isCreateEditor ?? false);
-    $showSidebarFormBuilder = ! $isUrlLinkCode && ! $isSurvey;
+    // Exhibit/voc: the Form Builder is one of the draggable sections (tile 12 / 8, legacy
+    // exhibit|voc/edit.php). It sits here beside the phone only while it is last in the
+    // order; dragged in among the sections, PortalProfileForm renders it there instead
+    // (legacy-form-builder-tile). The phone preview is never draggable - legacy's wasn't.
+    $formBuilderTileId = \App\Models\Profile::formBuilderTileId($isExhibit ? 'exhibit' : ($isVoc ? 'voc' : null));
+    $formBuilderInSections = $formBuilderTileId !== null
+        && \App\Models\Profile::formBuilderTileInSections((string) ($this->data['tiles_order'] ?? ''), $formBuilderTileId);
+    $showSidebarFormBuilder = ! $isUrlLinkCode && ! $isSurvey && ! $formBuilderInSections;
     $showPhonePreview = ! $isUrlLinkCode;
     // Legacy parity: every create screen shows a blank iphone shell (empty
     // <section class="iphone-preview">); the live preview only appears on edit.
@@ -130,11 +137,17 @@
     @endif
 
     @if ($showSidebarFormBuilder)
-        @include('filament.portal.profiles.legacy-form-builder-panel', [
-            'formBuilderHelpVideo' => ($isSurvey ?? false) || ($isExhibit ?? false) || ($isVoc ?? false)
-                ? 'https://www.youtube.com/embed/CfLEhcgvgrA?rel=0'
-                : 'https://www.youtube.com/embed/cYQnzxkp528?rel=0',
-        ])
+        {{-- On exhibit/voc the panel is a tile even while it lives here: the handle that
+             legacy-tile-reorder adds lets it be dragged in among the left-column sections,
+             exactly as legacy's right-hand "sortables" box could be. Only this box - the
+             phone and QR block above it stay where they are. --}}
+        <div @if ($formBuilderTileId !== null) class="sl-sortable-tile sl-form-builder-tile sl-form-builder-tile--sidebar" data-tile-id="{{ $formBuilderTileId }}" @endif>
+            @include('filament.portal.profiles.legacy-form-builder-panel', [
+                'formBuilderHelpVideo' => ($isSurvey ?? false) || ($isExhibit ?? false) || ($isVoc ?? false)
+                    ? 'https://www.youtube.com/embed/CfLEhcgvgrA?rel=0'
+                    : 'https://www.youtube.com/embed/cYQnzxkp528?rel=0',
+            ])
+        </div>
     @endif
 
     {{-- Legacy formbuilder_participant_list: parent-page Colorbox target for every form-enabled

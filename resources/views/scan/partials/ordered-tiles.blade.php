@@ -153,6 +153,13 @@
             @endif
             @break
 
+        @case('exhibit-12')
+        @case('voc-8')
+            {{-- The Form Builder form sits wherever the editor put it among the sections
+                 (legacy exhibit_mobile.php case 12, voc_mobile.php case 8). --}}
+            @include('scan.partials.form-builder')
+            @break
+
         {{-- ============================== VOC ============================== --}}
         @case('voc-1')
             {{-- One logo, the current one: legacy kept every upload as a row and displayed only

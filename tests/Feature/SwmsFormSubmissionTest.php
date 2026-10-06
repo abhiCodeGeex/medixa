@@ -163,7 +163,9 @@ class SwmsFormSubmissionTest extends TestCase
     #[Test]
     public function the_swms_photo_field_name_stays_well_formed_when_rows_are_reindexed(): void
     {
-        $blade = file_get_contents(resource_path('views/scan/show.blade.php'));
+        // The form (and its row re-indexer) lives in its own partial so exhibit pages can
+        // draw it at the Form Builder's tiles_order position.
+        $blade = file_get_contents(resource_path('views/scan/partials/form-builder.blade.php'));
 
         $this->assertIsString($blade);
         $this->assertStringContainsString(

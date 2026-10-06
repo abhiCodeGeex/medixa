@@ -315,9 +315,9 @@ class ProfileDraftSlotService
     {
         $row = DB::selectOne(
             "SELECT COUNT(*) AS total,
-                    SUM(CASE WHEN update_or_not = '0' AND (expired_at IS NULL OR expired_at > NOW()) THEN 1 ELSE 0 END) AS open
+                    SUM(CASE WHEN update_or_not = '0' AND (expired_at IS NULL OR expired_at > ?) THEN 1 ELSE 0 END) AS open
              FROM profiles WHERE client_id = ? AND deleted = '0'",
-            [$clientId]
+            [now()->toDateTimeString(), $clientId]
         );
 
         return [

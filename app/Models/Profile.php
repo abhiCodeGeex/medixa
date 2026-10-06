@@ -640,7 +640,52 @@ class Profile extends Model
             fn (int $n): bool => isset($labels[$n]),
         ));
 
-        return $ids !== [] ? $ids : $default;
+        if ($ids === []) {
+            return $default;
+        }
+
+        // A tile the saved order does not mention still has to be drawn somewhere - the
+        // order was written before that tile existed (Form Builder joined the exhibit
+        // list late). Legacy skipped such tiles outright; here they take their default
+        // place at the end.
+        foreach ($default as $id) {
+            if (! in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * The Form Builder's tile id in the drag order: 12 on exhibit (legacy exhibit/edit.php),
+     * 8 on voc (legacy voc/edit.php). No other type has draggable sections.
+     */
+    public static function formBuilderTileId(?string $slug): ?int
+    {
+        return match ($slug) {
+            'exhibit' => 12,
+            'voc' => 8,
+            default => null,
+        };
+    }
+
+    /**
+     * Legacy exhibit/voc edit.php: last in the order (the default) the Form Builder sits in
+     * the right column beside the phone; anywhere else it is one of the draggable sections
+     * in the left column, and the scanned page draws the form at that same spot. This is
+     * the one rule both the editor and the mobile page follow.
+     */
+    public static function formBuilderTileInSections(?string $tilesOrder, int $tileId = 12): bool
+    {
+        $ids = array_values(array_filter(
+            array_map('intval', explode(',', (string) $tilesOrder)),
+            fn (int $n): bool => $n > 0,
+        ));
+
+        $position = array_search($tileId, $ids, true);
+
+        return $position !== false && $position < count($ids) - 1;
     }
 
     /**
@@ -653,14 +698,25 @@ class Profile extends Model
     public static function mobileTileLabels(string $slug): array
     {
         return match ($slug) {
+            // Exactly legacy's `div.sortables`, in legacy's default order
+            // (exhibit/edit.php: 1,2,3,4,5,6,11,17,14,15,16,7,8,9,10,12). The settings
+            // sections 7-10 are draggable in the editor but draw nothing on the scanned
+            // page. The Form Builder is last on purpose: that keeps it in the right column
+            // beside the phone until someone drags it in. The phone itself never moves.
             'exhibit' => [
                 1 => 'Logo', 2 => 'Videos', 3 => 'Words', 4 => 'Pictures',
                 5 => 'Documents', 6 => 'Web Links', 11 => 'Share',
                 17 => 'Logo #2', 14 => 'Videos #2', 15 => 'Words #2', 16 => 'Pictures #2',
+                7 => 'Data Collection', 8 => 'Set Code Type', 9 => 'Header',
+                10 => 'User Access Security',
+                12 => 'Form Builder',
             ],
+            // voc/edit.php: 1..7 then the Form Builder as 8.
             'voc' => [
                 1 => 'Logo', 2 => 'Title Bar', 3 => 'Profile Picture',
                 4 => 'Profile Information', 5 => 'Documents',
+                6 => 'Set Code Type', 7 => 'User Access Security',
+                8 => 'Form Builder',
             ],
             default => [],
         };

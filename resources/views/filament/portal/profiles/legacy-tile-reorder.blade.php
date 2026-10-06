@@ -41,6 +41,16 @@
         border-color: rgba(0, 140, 0, .25);
     }
     .sl-tile-drag:active { cursor: grabbing; }
+    /* The Form Builder tile carries its own header with the Enable switch on the right;
+       keep the handle clear of it, beside the phone and in the sections alike. */
+    .sl-form-builder-tile { position: relative; }
+    /* The phone preview above it is floated (legacy layout), so without this the box
+       started at the phone's top edge and its handle sat beside the phone - it looked as
+       if the phone itself were draggable. Legacy never let the phone move. */
+    .sl-form-builder-tile--sidebar { clear: both; }
+    .sl-tile-moving { opacity: .45; pointer-events: none; transition: opacity .15s; }
+    .sl-form-builder-tile > .sl-tile-drag { top: 10px; right: 10px; }
+    .sl-form-builder-tile .form-builder-title { padding-right: 36px !important; }
     .sl-tile-drag svg { display: block; pointer-events: none; }
 
     .sl-tile-dragging {
@@ -69,6 +79,13 @@
 
         // Per-run state (rebuilt on each init because Livewire morph can replace nodes).
         var editor, container, tiles, tileItems, currentOrder, dragging = null;
+        // The Form Builder tile (12 on exhibit, 8 on voc - read off the page). While it is
+        // last in the order it is rendered beside the phone (the "sidebar" tile, outside
+        // the grid); anywhere else the server renders it as a real grid section. Crossing
+        // that line is the server's job, so a drag that changes it persists live and lets
+        // the page re-render both columns.
+        var FORM_TILE = null;
+        var sidebarTile = null;
         // `locked` becomes true once we have an authoritative order — either the profile's
         // saved order was read from Livewire, or the user dragged. Until then, early inits
         // (Livewire not ready yet) only hold a provisional DOM-default order and keep retrying.
@@ -105,7 +122,13 @@
             return null;
         }
 
-        function persistOrder() {
+        function formInSections(order) {
+            if (! FORM_TILE) { return false; }
+            var at = order.indexOf(FORM_TILE);
+            return at !== -1 && at < order.length - 1;
+        }
+
+        function persistOrder(live) {
             var c = getComponent();
             var value = currentOrder.join(',');
             if (c) {
@@ -113,7 +136,10 @@
                     try {
                         // Only write the path that already exists in state (avoid creating a stray key).
                         if (c.get(STATE_PATHS[i]) !== undefined) {
-                            c.set(STATE_PATHS[i], value, false);
+                            // Deferred as a rule - the order rides along with the next save.
+                            // Live only when the Form Builder changed column, because that
+                            // needs the server to re-render it on the other side.
+                            if (live) { c.set(STATE_PATHS[i], value); } else { c.set(STATE_PATHS[i], value, false); }
                             break;
                         }
                     } catch (e) {}
@@ -143,7 +169,9 @@
             editor = getEditor();
             if (! editor) { return false; }
 
-            var found = editor.querySelectorAll('.sl-sortable-tile[data-tile-id]');
+            // The Form Builder beside the phone is a tile too, but it comes first in the
+            // HTML and has no grid item to resolve - it is picked up separately below.
+            var found = editor.querySelectorAll('.sl-sortable-tile[data-tile-id]:not(.sl-form-builder-tile--sidebar)');
             if (! found.length) { return false; }
 
             tiles = Array.prototype.slice.call(found);
@@ -162,11 +190,23 @@
 
             // Only keep tiles that actually resolved to a grid item in this container.
             tiles = tiles.filter(function (t) { return tileItems[t.getAttribute('data-tile-id')]; });
+
+            // The Form Builder beside the phone: part of the order, not part of the grid.
+            var formTile = editor.querySelector('.sl-form-builder-tile[data-tile-id]');
+            FORM_TILE = formTile ? formTile.getAttribute('data-tile-id') : null;
+            sidebarTile = editor.querySelector('.sl-form-builder-tile--sidebar[data-tile-id]');
+
             return tiles.length > 0;
         }
 
         function present() {
-            return tiles.map(function (t) { return t.getAttribute('data-tile-id'); });
+            var ids = tiles.map(function (t) { return t.getAttribute('data-tile-id'); });
+            if (sidebarTile && ids.indexOf(FORM_TILE) === -1) { ids.push(FORM_TILE); }
+            return ids;
+        }
+
+        function gridIds() {
+            return Object.keys(tileItems);
         }
 
         function normalise(order) {
@@ -183,27 +223,45 @@
             // Baseline: everything keeps its DOM order.
             children.forEach(function (child, i) { child.style.order = String(i); });
 
-            // Slots = the DOM indices the tile block occupies (ascending).
-            var slots = present().map(function (id) {
+            // Slots = the DOM indices the tile block occupies (ascending). Only grid tiles
+            // have one; the Form Builder beside the phone is in the order but not the grid.
+            var slots = gridIds().map(function (id) {
                 return children.indexOf(tileItems[id].item);
             }).sort(function (a, b) { return a - b; });
 
-            // Place each tile into a slot following the desired order.
-            currentOrder.forEach(function (id, k) {
+            // Place each grid tile into a slot following the desired order.
+            var k = 0;
+            currentOrder.forEach(function (id) {
                 var entry = tileItems[id];
-                if (entry && slots[k] != null) { entry.item.style.order = String(slots[k]); }
+                if (! entry) { return; }
+                if (slots[k] != null) { entry.item.style.order = String(slots[k]); }
+                k++;
             });
         }
 
-        function reorderToPointer(y) {
+        // Legacy's two columns were both drop targets (connectWith), but the right one only
+        // ever held the Form Builder: dropping it over the phone column sends it back there.
+        function overRightColumn(x, y) {
+            var right = editor && editor.querySelector('.sl-add-form-right');
+            if (! right) { return false; }
+            var r = right.getBoundingClientRect();
+            return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        }
+
+        function reorderToPointer(x, y) {
+            // Only grid tiles have a place on screen to compare against. Dragging the Form
+            // Builder in from beside the phone drops it between whichever two sections the
+            // pointer is over; below the last one, or anywhere over the phone column, it goes
+            // last - which is what puts it back beside the phone.
             var siblings = currentOrder
-                .filter(function (id) { return id !== dragging.id; })
+                .filter(function (id) { return id !== dragging.id && tileItems[id]; })
                 .map(function (id) { return { id: id, rect: tileItems[id].item.getBoundingClientRect() }; });
 
+            var toRight = dragging.id === FORM_TILE && overRightColumn(x, y);
             var next = [];
             var placed = false;
             siblings.forEach(function (s) {
-                if (! placed && y < s.rect.top + s.rect.height / 2) {
+                if (! toRight && ! placed && y < s.rect.top + s.rect.height / 2) {
                     next.push(dragging.id);
                     placed = true;
                 }
@@ -234,7 +292,7 @@
         function onPointerMove(e) {
             if (! dragging || e.pointerId !== dragging.pointerId) { return; }
             e.preventDefault();
-            reorderToPointer(e.clientY);
+            reorderToPointer(e.clientX, e.clientY);
         }
 
         function endDrag(e, handle) {
@@ -242,11 +300,20 @@
             if (e && dragging.pointerId != null) {
                 try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
             }
-            if (dragging.tile) { dragging.tile.classList.remove('sl-tile-dragging'); }
+            var droppedTile = dragging.tile;
+            if (droppedTile) { droppedTile.classList.remove('sl-tile-dragging'); }
             document.body.classList.remove('sl-tiles-reordering');
             dragging = null;
             locked = true; // user intent is now authoritative
-            persistOrder();
+
+            // In the sections now but drawn beside the phone (or the reverse): only the
+            // server can move the panel across, so this one goes live. That takes a round
+            // trip, so dim the panel meanwhile - the re-render replaces the node, which is
+            // what clears the state again.
+            var wasInSections = ! sidebarTile;
+            var crossing = formInSections(currentOrder) !== wasInSections;
+            if (crossing && droppedTile) { droppedTile.classList.add('sl-tile-moving'); }
+            persistOrder(crossing);
         }
 
         function attach(handle) {
@@ -260,7 +327,7 @@
         }
 
         function injectHandles() {
-            tiles.forEach(function (t) {
+            tiles.concat(sidebarTile ? [sidebarTile] : []).forEach(function (t) {
                 if (t.querySelector(':scope > .sl-tile-drag')) { return; }
                 var handle = document.createElement('span');
                 handle.className = 'sl-tile-drag';
@@ -320,14 +387,69 @@
             currentOrder = null;
             boot();
         });
-        document.addEventListener('livewire:init', function () {
-            Livewire.hook('commit', function ({ succeed }) {
+        // Livewire may already be up by the time this script runs (the page is reached by
+        // SPA navigation as often as by a full load), in which case `livewire:init` has
+        // been and gone - so hook straight away when possible and keep trying briefly
+        // otherwise. Without this the handles vanished on the first morph.
+        var hooked = false;
+
+        function hookLivewire() {
+            if (hooked || ! window.Livewire || ! window.Livewire.hook) { return; }
+            hooked = true;
+
+            window.Livewire.hook('commit', function ({ succeed }) {
                 succeed(function () {
                     // Morph re-imposed schema DOM order and may have dropped our handles /
                     // inline order styles — re-establish them, preserving the current order.
+                    // The MutationObserver below is the backstop when this does not fire.
                     setTimeout(init, 30);
                 });
             });
-        });
+        }
+
+        document.addEventListener('livewire:init', hookLivewire);
+        hookLivewire();
+
+        // The dependable signal: whatever re-rendered the editor (a morph, the Form
+        // Builder switching columns, a lazy section), if a sortable section is on the page
+        // without its handle, put the handles back. Livewire's own hooks did not fire for
+        // every case here, which left the Form Builder - and everything else - undraggable.
+        var healTimer = null;
+        var healing = false;
+
+        function bareCount() {
+            var root = getEditor();
+
+            return root ? root.querySelectorAll('.sl-sortable-tile[data-tile-id]:not(:has(> .sl-tile-drag))').length : 0;
+        }
+
+        function healHandles() {
+            if (dragging || healing || bareCount() === 0) { return; }
+
+            // Our own handle injection is a DOM mutation too: switch the observer's
+            // reaction off while init() runs so it can never chase its own tail.
+            healing = true;
+            try { init(); } finally {
+                setTimeout(function () { healing = false; }, 0);
+            }
+        }
+
+        try {
+            new MutationObserver(function () {
+                // Throttled, not debounced: after the Form Builder changes column the page
+                // keeps mutating for several seconds (its iframe and editors settling), and a
+                // debounce that restarts on every mutation left the sections without handles
+                // for all of that time. healHandles() is a no-op once every tile has one.
+                if (healing || healTimer) { return; }
+                healTimer = setTimeout(function () { healTimer = null; healHandles(); }, 120);
+            }).observe(document.body, { childList: true, subtree: true });
+        } catch (e) {}
+
+        var hooking = setInterval(function () {
+            hookLivewire();
+            if (hooked) { clearInterval(hooking); }
+        }, 200);
+
+        setTimeout(function () { clearInterval(hooking); }, 15000);
     })();
 </script>
