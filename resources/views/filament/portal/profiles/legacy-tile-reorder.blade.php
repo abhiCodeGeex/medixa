@@ -49,6 +49,8 @@
        if the phone itself were draggable. Legacy never let the phone move. */
     .sl-form-builder-tile--sidebar { clear: both; }
     .sl-tile-moving { opacity: .45; pointer-events: none; transition: opacity .15s; }
+    /* Where the Form Builder will land when dropped back beside the phone. */
+    .sl-add-form-right.sl-drop-target { outline: 2px dashed #008C00; outline-offset: 6px; border-radius: 8px; min-height: 200px; }
     .sl-form-builder-tile > .sl-tile-drag { top: 10px; right: 10px; }
     .sl-form-builder-tile .form-builder-title { padding-right: 36px !important; }
     .sl-tile-drag svg { display: block; pointer-events: none; }
@@ -241,11 +243,19 @@
 
         // Legacy's two columns were both drop targets (connectWith), but the right one only
         // ever held the Form Builder: dropping it over the phone column sends it back there.
-        function overRightColumn(x, y) {
+        // Anywhere to the right of the form column counts, at any height: the right column
+        // ends at the bottom of the phone, so testing its box made a drop below the phone -
+        // the natural place - miss, and the Form Builder could not be moved back. Legacy had
+        // the same problem and padded the column with an empty 50px sortable (order-id 13).
+        function overRightColumn(x) {
+            var left = editor && editor.querySelector('.sl-add-form-left');
+            if (! left) { return false; }
+            return x > left.getBoundingClientRect().right;
+        }
+
+        function markRightDrop(on) {
             var right = editor && editor.querySelector('.sl-add-form-right');
-            if (! right) { return false; }
-            var r = right.getBoundingClientRect();
-            return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+            if (right) { right.classList.toggle('sl-drop-target', !! on); }
         }
 
         function reorderToPointer(x, y) {
@@ -257,7 +267,8 @@
                 .filter(function (id) { return id !== dragging.id && tileItems[id]; })
                 .map(function (id) { return { id: id, rect: tileItems[id].item.getBoundingClientRect() }; });
 
-            var toRight = dragging.id === FORM_TILE && overRightColumn(x, y);
+            var toRight = dragging.id === FORM_TILE && overRightColumn(x);
+            markRightDrop(toRight);
             var next = [];
             var placed = false;
             siblings.forEach(function (s) {
@@ -303,6 +314,7 @@
             var droppedTile = dragging.tile;
             if (droppedTile) { droppedTile.classList.remove('sl-tile-dragging'); }
             document.body.classList.remove('sl-tiles-reordering');
+            markRightDrop(false);
             dragging = null;
             locked = true; // user intent is now authoritative
 
