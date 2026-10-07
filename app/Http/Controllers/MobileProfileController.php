@@ -1033,22 +1033,32 @@ class MobileProfileController extends Controller
             if ($path === '' || ! Storage::disk('public')->exists($path)) {
                 continue;
             }
+            // Photos are drawn in the body (below) - the customer asked for no image
+            // attachments. Documents (PDF, Word, ...) still travel as attachments.
+            if (preg_match('/\.(png|jpe?g|gif|webp|bmp)$/i', $path)) {
+                continue;
+            }
             $attachments[] = [
                 'path' => Storage::disk('public')->path($path),
                 'name' => basename($path),
             ];
         }
 
-        // Signatures are embedded inline (CID): mail clients block data: images and often
-        // refuse remote ones, and the signature is the one picture a recipient has to see
-        // without clicking "download pictures". Everything else - the logo above all - stays
-        // a plain URL like legacy: an embedded part is a MIME attachment, and Outlook lists
-        // every one of them in the attachment strip, which is what the customer complained of.
+        // Signatures and submitted photos are embedded inline (CID): mail clients block
+        // data: images and often hide remote ones until "download pictures", and these are
+        // the pictures a recipient has to see. Inline parts are not offered as downloads,
+        // so the customer gets them in the body and no image attachments. The logo stays a
+        // plain URL like legacy - it is decoration, and a broken one costs nothing.
         $embeddableImages = [];
-        preg_match_all('/<img[^>]+src="([^"]+)"/i', $html, $imgMatches);
-        foreach (array_unique($imgMatches[1] ?? []) as $imgSrc) {
+        preg_match_all('/<img\b[^>]*>/i', $html, $imgTags);
+        foreach (array_unique($imgTags[0] ?? []) as $imgTag) {
+            if (! preg_match('/\bsrc="([^"]+)"/i', $imgTag, $srcMatch)
+                || preg_match('/\balt="logo"/i', $imgTag)) {
+                continue;
+            }
+            $imgSrc = $srcMatch[1];
             $localPath = $this->localPathForImageSrc((string) $imgSrc);
-            if ($localPath !== null && str_starts_with(basename($localPath), 'sig_')) {
+            if ($localPath !== null) {
                 $embeddableImages[(string) $imgSrc] = $localPath;
             }
         }

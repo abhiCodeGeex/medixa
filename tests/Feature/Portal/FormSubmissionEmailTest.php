@@ -9,6 +9,7 @@ use App\Models\Profile;
 use Database\Seeders\Phase2Seeder;
 use Database\Seeders\Phase3Seeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -113,6 +114,46 @@ class FormSubmissionEmailTest extends TestCase
 
         $this->assertMatchesRegularExpression('/<img src="cid:[^"]+" alt="Signature"/', $html);
         $this->assertStringNotContainsString('cid:logos', $html);
+    }
+
+    public function test_photos_are_drawn_in_the_body_and_documents_stay_attached(): void
+    {
+        FormBuilderQuestion::query()->create([
+            'question_id' => 8,
+            'profile_id' => $this->profile->id,
+            'form_id' => 1,
+            'question_type_id' => 17,
+            'question_text' => 'Upload',
+            'question_order' => 2,
+        ]);
+
+        $this->from("/{$this->client->url}/{$this->profile->id}")
+            ->post("/{$this->client->url}/{$this->profile->id}/form", [
+                'answers_file' => [
+                    8 => [
+                        UploadedFile::fake()->image('site-photo.jpg', 40, 30),
+                        UploadedFile::fake()->create('method-statement.pdf', 12, 'application/pdf'),
+                    ],
+                ],
+            ])->assertRedirect();
+
+        $email = Mail::mailer('array')->getSymfonyTransport()->messages()->last()->getOriginalMessage();
+        $this->assertInstanceOf(Email::class, $email);
+
+        $byDisposition = [];
+        foreach ($email->getAttachments() as $part) {
+            $disposition = (string) $part->getPreparedHeaders()->get('Content-Disposition')?->getBody();
+            $byDisposition[str_starts_with($disposition, 'inline') ? 'inline' : 'attachment'][] = (string) $part->getFilename();
+        }
+
+        // The customer asked for no image attachments: the photo is in the body only.
+        $this->assertCount(1, $byDisposition['inline'] ?? []);
+        $this->assertMatchesRegularExpression('/\.jpe?g$/i', $byDisposition['inline'][0]);
+        $this->assertSame(1, preg_match_all('/<img[^>]+src="cid:/i', (string) $email->getHtmlBody()));
+
+        // A document is not a picture - it still arrives as a file to open.
+        $this->assertCount(1, $byDisposition['attachment'] ?? []);
+        $this->assertStringEndsWith('.pdf', $byDisposition['attachment'][0]);
     }
 
     private function submitSignedForm(): Email
