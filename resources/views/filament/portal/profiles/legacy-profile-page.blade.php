@@ -1131,4 +1131,10 @@
             document.addEventListener('livewire:navigated', bindLivePreview);
         })();
     </script>
+
+    {{-- "Use an existing form". Rendered once here rather than inside the Form Builder panel,
+         which can sit beside the phone or among the sections (a schema component, outside
+         this view's Livewire scope) - the modal is a fixed overlay, so where it lives in the
+         markup does not matter, but its island needs this view. --}}
+    @include('filament.portal.profiles.existing-form-modal')
 </x-filament-panels::page>

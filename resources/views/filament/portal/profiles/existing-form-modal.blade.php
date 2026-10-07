@@ -1,3 +1,10 @@
+{{--
+    An island: clicks inside it (tabs, search, paging, preview, select) re-render only this
+    modal instead of the whole profile editor - for a big account the editor alone is a
+    ~270 KB render, which every one of those clicks used to repeat. `always: true` keeps it
+    in step when the editor does a full render (opening it, closing after a form is applied).
+--}}
+@island(name: 'existing-forms', always: true)
 @if ($this->showExistingFormModal ?? false)
     <div
         class="sl-efm-overlay"
@@ -84,11 +91,35 @@
                     @endforeach
                 </div>
 
+                @php
+                    // One page of the active tab, queried now (see existingFormListing()).
+                    $efm = $this->existingFormListing();
+                    $efmShowsList = ($this->existingFormTab ?? '') !== 'account' || $this->showOtherAccountLibrary;
+                @endphp
+
+                @if ($efmShowsList)
+                    <div class="sl-efm-search">
+                        <input
+                            type="search"
+                            wire:model.live.debounce.350ms="existingFormSearch"
+                            placeholder="Search by form name or number"
+                            aria-label="Search forms"
+                            autocomplete="off"
+                        >
+                        <span class="sl-efm-count" wire:loading.remove wire:target="existingFormSearch,goToExistingFormPage,setExistingFormTab">
+                            @if ($efm['total'] > 0)
+                                {{ number_format($efm['from']) }}–{{ number_format($efm['to']) }} of {{ number_format($efm['total']) }}
+                            @endif
+                        </span>
+                        <span class="sl-efm-count" wire:loading wire:target="existingFormSearch,goToExistingFormPage,setExistingFormTab">Loading&hellip;</span>
+                    </div>
+                @endif
+
                 <div class="sl-efm-body">
                     @if (($this->existingFormTab ?? '') === 'existing')
-                        @forelse ($this->existingFormProfiles as $index => $existingForm)
-                            <div class="sl-efm-row">
-                                <span class="sl-efm-row-no">{{ $index + 1 }}</span>
+                        @forelse ($efm['rows'] as $index => $existingForm)
+                            <div class="sl-efm-row" wire:key="efm-p-{{ $existingForm['id'] }}">
+                                <span class="sl-efm-row-no">{{ $efm['from'] + $index }}</span>
                                 <div class="sl-efm-row-main">
                                     <span class="sl-efm-row-title">{{ $existingForm['form_title'] !== '' ? $existingForm['form_title'] : 'Untitled form' }}</span>
                                     <span class="sl-efm-row-meta">Profile #{{ $existingForm['id'] }}</span>
@@ -101,12 +132,12 @@
                                 >Select</button>
                             </div>
                         @empty
-                            <p class="sl-efm-empty">No other code profiles with forms were found.</p>
+                            <p class="sl-efm-empty">{{ trim($this->existingFormSearch) !== '' ? 'No forms match your search.' : 'No other code profiles with forms were found.' }}</p>
                         @endforelse
                     @elseif (($this->existingFormTab ?? '') === 'library')
-                        @forelse ($this->existingLibraryForms as $index => $libraryForm)
-                            <div class="sl-efm-row">
-                                <span class="sl-efm-row-no">{{ $index + 1 }}</span>
+                        @forelse ($efm['rows'] as $index => $libraryForm)
+                            <div class="sl-efm-row" wire:key="efm-l-{{ $libraryForm['form_id'] }}">
+                                <span class="sl-efm-row-no">{{ $efm['from'] + $index }}</span>
                                 <div class="sl-efm-row-main">
                                     <span class="sl-efm-row-title">{{ $libraryForm['form_title'] !== '' ? $libraryForm['form_title'] : 'Untitled form' }}</span>
                                     <span class="sl-efm-row-meta">{{ $libraryForm['source'] ?? 'Library form #'.$libraryForm['form_id'] }}</span>
@@ -126,13 +157,13 @@
                                 </div>
                             </div>
                         @empty
-                            <p class="sl-efm-empty">No forms in your library.</p>
+                            <p class="sl-efm-empty">{{ trim($this->existingFormSearch) !== '' ? 'No forms match your search.' : 'No forms in your library.' }}</p>
                         @endforelse
                     @else
                         @if ($this->showOtherAccountLibrary)
-                            @forelse ($this->otherAccountLibraryForms as $index => $libraryForm)
-                                <div class="sl-efm-row">
-                                    <span class="sl-efm-row-no">{{ $index + 1 }}</span>
+                            @forelse ($efm['rows'] as $index => $libraryForm)
+                                <div class="sl-efm-row" wire:key="efm-a-{{ $libraryForm['type'] ?? 'library' }}-{{ $libraryForm['id'] ?? $libraryForm['form_id'] }}">
+                                    <span class="sl-efm-row-no">{{ $efm['from'] + $index }}</span>
                                     <div class="sl-efm-row-main">
                                         <span class="sl-efm-row-title">{{ $libraryForm['form_title'] !== '' ? $libraryForm['form_title'] : 'Untitled form' }}</span>
                                         <span class="sl-efm-row-meta">{{ $libraryForm['meta'] ?? 'Library form #'.$libraryForm['form_id'] }}</span>
@@ -147,7 +178,7 @@
                                     </div>
                                 </div>
                             @empty
-                                <p class="sl-efm-empty">That account has no forms.</p>
+                                <p class="sl-efm-empty">{{ trim($this->existingFormSearch) !== '' ? 'No forms match your search.' : 'That account has no forms.' }}</p>
                             @endforelse
                         @else
                             <div class="sl-efm-login">
@@ -165,7 +196,45 @@
                         @endif
                     @endif
                 </div>
+
+                @if ($efmShowsList && $efm['pages'] > 1)
+                    <div class="sl-efm-pager">
+                        <button type="button" class="sl-efm-page-btn" wire:click="goToExistingFormPage(1)" @disabled($efm['page'] <= 1) aria-label="First page">&laquo;</button>
+                        <button type="button" class="sl-efm-page-btn" wire:click="goToExistingFormPage({{ $efm['page'] - 1 }})" @disabled($efm['page'] <= 1) aria-label="Previous page">&lsaquo;</button>
+                        <span class="sl-efm-page-label">Page {{ $efm['page'] }} of {{ $efm['pages'] }}</span>
+                        <button type="button" class="sl-efm-page-btn" wire:click="goToExistingFormPage({{ $efm['page'] + 1 }})" @disabled($efm['page'] >= $efm['pages']) aria-label="Next page">&rsaquo;</button>
+                        <button type="button" class="sl-efm-page-btn" wire:click="goToExistingFormPage({{ $efm['pages'] }})" @disabled($efm['page'] >= $efm['pages']) aria-label="Last page">&raquo;</button>
+                    </div>
+                @endif
             @endif
         </div>
     </div>
+
+    <style>
+        .sl-efm-search { display: flex; align-items: center; gap: 12px; padding: 12px 22px 0; }
+        .sl-efm-search input {
+            flex: 1; min-width: 0; height: 36px; padding: 0 12px; box-sizing: border-box;
+            border: 1px solid #d1d5db; border-radius: 8px; font: 13px Arial, Helvetica, sans-serif;
+            background: #fff; color: #111827;
+        }
+        .sl-efm-search input:focus { outline: none; border-color: #008C00; box-shadow: 0 0 0 3px rgba(0, 140, 0, .15); }
+        .sl-efm-count { flex: none; font: 12px Arial, Helvetica, sans-serif; color: #6b7280; white-space: nowrap; }
+        .sl-efm-pager {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 10px 22px 16px; border-top: 1px solid #e5e7eb;
+        }
+        .sl-efm-page-btn {
+            min-width: 32px; height: 30px; padding: 0 8px; border: 1px solid #d1d5db; border-radius: 6px;
+            background: #fff; color: #374151; font: 600 14px Arial, Helvetica, sans-serif; cursor: pointer;
+        }
+        .sl-efm-page-btn:hover:not(:disabled) { border-color: #008C00; color: #008C00; }
+        .sl-efm-page-btn:disabled { opacity: .4; cursor: default; }
+        .sl-efm-page-label { font: 12.5px Arial, Helvetica, sans-serif; color: #374151; padding: 0 6px; }
+        html.dark .sl-efm-search input,
+        html.dark .sl-efm-page-btn { background: #111827; border-color: #374151; color: #e5e7eb; }
+        html.dark .sl-efm-count,
+        html.dark .sl-efm-page-label { color: #9ca3af; }
+        html.dark .sl-efm-pager { border-top-color: #374151; }
+    </style>
 @endif
+@endisland

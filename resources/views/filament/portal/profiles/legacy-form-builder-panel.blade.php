@@ -345,12 +345,18 @@
         @endif
     @else
         <div class="existing-item">
+            {{-- Keyed on the count so a morph swaps the element: morph updates the `checked`
+                 attribute but not the box's live state, so it stayed unticked after a form
+                 was applied until the page was reloaded. --}}
             <input
                 type="checkbox"
                 id="add_existing"
+                wire:key="add-existing-{{ count($this->appliedExistingForms) }}"
                 @disabled(! ($record?->exists && $canAccessFormBuilder))
                 @checked(! empty($this->appliedExistingForms))
                 wire:click.prevent="openExistingFormModal"
+                {{-- Opens without re-rendering the whole editor: see existing-form-modal. --}}
+                wire:island="existing-forms"
             >
             <label for="add_existing">Use an existing form</label>
         </div>
@@ -453,4 +459,3 @@
     </div>
 @endunless
 
-@include('filament.portal.profiles.existing-form-modal')

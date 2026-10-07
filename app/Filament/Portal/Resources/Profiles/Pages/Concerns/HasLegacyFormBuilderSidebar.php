@@ -44,11 +44,16 @@ trait HasLegacyFormBuilderSidebar
     /** existing|library|account */
     public string $existingFormTab = 'existing';
 
-    /** @var list<array{id: int, form_title: string}> */
-    public array $existingFormProfiles = [];
+    /**
+     * The lists in the "Use an existing form" modal are queried one page at a time on each
+     * render (existingFormListing()) and never stored on the component. They used to be
+     * public arrays: for a large account (safescan: ~2,000 form profiles, ~3,500 library
+     * forms) that was every row serialised into every request the editor made, and every
+     * row rendered at once - the modal took ages to open and "My library" could time out.
+     */
+    public string $existingFormSearch = '';
 
-    /** @var list<array{form_id: int, form_title: string}> */
-    public array $existingLibraryForms = [];
+    public int $existingFormPage = 1;
 
     public string $otherAccountEmail = '';
 
@@ -57,9 +62,6 @@ trait HasLegacyFormBuilderSidebar
     public ?string $existingFormStatus = null;
 
     public bool $existingFormApplying = false;
-
-    /** @var list<array{form_id: int, form_title: string}> */
-    public array $otherAccountLibraryForms = [];
 
     /** Client id of the account signed into via "Another account" (guards form copying). */
     public ?int $otherAccountClientId = null;
@@ -113,16 +115,16 @@ trait HasLegacyFormBuilderSidebar
         }
 
         $this->existingFormTab = 'existing';
+        $this->existingFormSearch = '';
+        $this->existingFormPage = 1;
         $this->existingFormStatus = null;
         $this->existingFormApplying = false;
         $this->showLibraryFormPreview = false;
         $this->showOtherAccountLibrary = false;
-        $this->otherAccountLibraryForms = [];
         $this->otherAccountClientId = null;
         $this->otherAccountUserId = null;
         $this->otherAccountEmail = '';
         $this->otherAccountPassword = '';
-        $this->loadExistingFormModalLists($profile);
         $this->showExistingFormModal = true;
     }
 
@@ -141,8 +143,20 @@ trait HasLegacyFormBuilderSidebar
         }
 
         $this->existingFormTab = $tab;
+        $this->existingFormSearch = '';
+        $this->existingFormPage = 1;
         $this->showLibraryFormPreview = false;
         $this->existingFormStatus = null;
+    }
+
+    public function updatedExistingFormSearch(): void
+    {
+        $this->existingFormPage = 1;
+    }
+
+    public function goToExistingFormPage(int $page): void
+    {
+        $this->existingFormPage = max(1, $page);
     }
 
     public function selectExistingFormFromProfile(int $sourceProfileId): void
@@ -239,11 +253,7 @@ trait HasLegacyFormBuilderSidebar
 
         app(FormLibraryService::class)->deleteFromLibrary($entry);
 
-        $this->existingLibraryForms = array_values(array_filter(
-            $this->existingLibraryForms,
-            fn (array $row): bool => (int) $row['form_id'] !== $formId
-        ));
-
+        // The list is re-queried on this render, so the row simply drops out of it.
         Notification::make()->title('Form removed from library')->success()->send();
     }
 
@@ -392,7 +402,6 @@ trait HasLegacyFormBuilderSidebar
             // Legacy welcome/login_from_other_user.
             $this->existingFormStatus = 'Invalid Username or Password...!';
             $this->showOtherAccountLibrary = false;
-            $this->otherAccountLibraryForms = [];
 
             return;
         }
@@ -401,7 +410,6 @@ trait HasLegacyFormBuilderSidebar
         if (! (bool) ($member->client?->approve)) {
             $this->existingFormStatus = 'Oops! your account is blocked, please contact admin to un-block account.';
             $this->showOtherAccountLibrary = false;
-            $this->otherAccountLibraryForms = [];
 
             return;
         }
@@ -409,7 +417,6 @@ trait HasLegacyFormBuilderSidebar
         if ($member->is_sub_user && ! (bool) $member->status) {
             $this->existingFormStatus = 'Oops! your account is blocked.';
             $this->showOtherAccountLibrary = false;
-            $this->otherAccountLibraryForms = [];
 
             return;
         }
@@ -419,14 +426,181 @@ trait HasLegacyFormBuilderSidebar
         $this->showOtherAccountLibrary = true;
         $this->otherAccountClientId = (int) $member->client_id;
         $this->otherAccountUserId = (int) $member->id;
+        $this->existingFormSearch = '';
+        $this->existingFormPage = 1;
+    }
 
-        // Per-user scope (like legacy's get_library_forms_other_user), but complete: the
-        // signed-in user's library saves PLUS every form profile that user created —
-        // "all forms of that particular user account", not just explicit library saves.
-        $library = FormBuilderLibrary::query()
-            ->where('user_id', $member->id)
+    /** Rows shown per page in the "Use an existing form" modal. */
+    protected function existingFormPageSize(): int
+    {
+        return 25;
+    }
+
+    /**
+     * One page of the active tab's list, filtered by the search box. Called from the modal
+     * on each render; nothing here is kept on the component between requests.
+     *
+     * @return array{rows: list<array<string, mixed>>, total: int, page: int, pages: int, from: int, to: int}
+     */
+    public function existingFormListing(): array
+    {
+        $empty = ['rows' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'from' => 0, 'to' => 0];
+
+        if (! $this->showExistingFormModal || $this->showLibraryFormPreview) {
+            return $empty;
+        }
+
+        $profile = $this->sidebarProfile();
+
+        if (! $profile?->exists) {
+            return $empty;
+        }
+
+        $search = trim($this->existingFormSearch);
+
+        return match ($this->existingFormTab) {
+            'existing' => $this->existingProfilePage($profile, $search),
+            'library' => $this->libraryPage($profile, $search),
+            'account' => $this->showOtherAccountLibrary ? $this->otherAccountPage($search) : $empty,
+            default => $empty,
+        };
+    }
+
+    /**
+     * @return array{rows: list<array<string, mixed>>, total: int, page: int, pages: int, from: int, to: int}
+     */
+    protected function existingProfilePage(Profile $profile, string $search): array
+    {
+        $client = method_exists($this, 'currentClient') ? $this->currentClient() : null;
+
+        if (! $client) {
+            return $this->pageOf(collect(), 0);
+        }
+
+        // Sub-users only see forms of the profiles selected for them in Manage User.
+        $allowed = \App\Filament\Portal\Concerns\InteractsWithClientMembership::portalMembership()?->allowedProfileIds();
+
+        $query = Profile::query()
+            ->where('client_id', $client->id)
+            ->where('id', '!=', $profile->id)
+            ->where('form_id', '>', 0)
+            ->when($allowed !== null, fn ($q) => $q->whereIn('id', $allowed))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($q) use ($search): void {
+                    $like = '%'.addcslashes($search, '%_\\').'%';
+                    $q->where('form_title', 'like', $like)
+                        ->orWhere('name', 'like', $like)
+                        ->orWhere('code_profile_name', 'like', $like);
+
+                    if (ctype_digit($search)) {
+                        $q->orWhere('id', (int) $search);
+                    }
+                });
+            });
+
+        $total = (clone $query)->count();
+        [$page, $offset] = $this->clampExistingFormPage($total);
+
+        $rows = $query
+            ->orderByDesc('id')
+            ->offset($offset)
+            ->limit($this->existingFormPageSize())
+            ->get(['id', 'form_title', 'name'])
+            ->map(fn (Profile $row): array => [
+                'id' => (int) $row->id,
+                'form_title' => (string) ($row->form_title ?: $row->name ?: 'Profile #'.$row->id),
+            ]);
+
+        return $this->pageOf($rows, $total, $page);
+    }
+
+    /**
+     * @return array{rows: list<array<string, mixed>>, total: int, page: int, pages: int, from: int, to: int}
+     */
+    protected function libraryPage(Profile $profile, string $search): array
+    {
+        $client = method_exists($this, 'currentClient') ? $this->currentClient() : null;
+
+        if (! $client) {
+            return $this->pageOf(collect(), 0);
+        }
+
+        $userIds = \Illuminate\Support\Facades\DB::table('client_users')
+            ->where('client_id', $client->id)
+            ->pluck('id');
+
+        if ($userIds->isEmpty()) {
+            return $this->pageOf(collect(), 0);
+        }
+
+        $currentFormId = (int) ($profile->form_id ?: 0);
+
+        $query = FormBuilderLibrary::query()
+            ->whereIn('user_id', $userIds)
             ->where('is_deleted_from_library', false)
-            ->get()
+            ->when($currentFormId > 0, fn ($q) => $q->where('form_id', '!=', $currentFormId))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($q) use ($search): void {
+                    $q->where('form_title', 'like', '%'.addcslashes($search, '%_\\').'%');
+
+                    if (ctype_digit($search)) {
+                        $q->orWhere('form_id', (int) $search);
+                    }
+                });
+            });
+
+        $total = (clone $query)->count();
+        [$page, $offset] = $this->clampExistingFormPage($total);
+
+        $libraryRows = $query
+            ->orderBy('form_title')
+            ->orderBy('form_id')
+            ->offset($offset)
+            ->limit($this->existingFormPageSize())
+            ->get(['form_id', 'form_title']);
+
+        // The source code profile of just this page's forms, for the line under each title.
+        $sourceProfiles = Profile::query()
+            ->whereIn('form_id', $libraryRows->pluck('form_id')->all() ?: [0])
+            ->orderBy('id')
+            ->get(['id', 'form_id', 'name', 'code_profile_name'])
+            ->unique('form_id')
+            ->keyBy(fn (Profile $p): int => (int) $p->form_id);
+
+        $rows = $libraryRows->map(function (FormBuilderLibrary $row) use ($sourceProfiles): array {
+            $src = $sourceProfiles->get((int) $row->form_id);
+            $srcName = $src ? trim((string) ($src->code_profile_name ?: $src->name)) : '';
+
+            return [
+                'form_id' => (int) $row->form_id,
+                'form_title' => (string) ($row->form_title ?: 'Form '.$row->form_id),
+                'source' => $src
+                    ? 'Profile #'.$src->id.($srcName !== '' ? ' — '.$srcName : '')
+                    : 'Library form #'.$row->form_id,
+            ];
+        });
+
+        return $this->pageOf($rows, $total, $page);
+    }
+
+    /**
+     * Per-user scope (like legacy's get_library_forms_other_user), but complete: the
+     * signed-in user's library saves PLUS every form profile that user created — "all forms
+     * of that particular user account", not just explicit library saves. Two tables sorted
+     * together, so it is assembled from light columns and sliced in PHP.
+     *
+     * @return array{rows: list<array<string, mixed>>, total: int, page: int, pages: int, from: int, to: int}
+     */
+    protected function otherAccountPage(string $search): array
+    {
+        if (! $this->otherAccountClientId || ! $this->otherAccountUserId) {
+            return $this->pageOf(collect(), 0);
+        }
+
+        $library = FormBuilderLibrary::query()
+            ->where('user_id', $this->otherAccountUserId)
+            ->where('is_deleted_from_library', false)
+            ->get(['form_id', 'form_title'])
             ->map(fn (FormBuilderLibrary $row): array => [
                 'type' => 'library',
                 'id' => (int) $row->form_id,
@@ -438,12 +612,11 @@ trait HasLegacyFormBuilderSidebar
         $libraryFormIds = $library->pluck('form_id')->all();
 
         $profiles = Profile::query()
-            ->where('client_id', $member->client_id)
-            ->where('user_id', $member->id)
+            ->where('client_id', $this->otherAccountClientId)
+            ->where('user_id', $this->otherAccountUserId)
             ->where('form_id', '>', 0)
             ->active()
             ->when($libraryFormIds !== [], fn ($q) => $q->whereNotIn('form_id', $libraryFormIds))
-            ->orderByDesc('id')
             ->get(['id', 'form_id', 'form_title', 'name', 'code_profile_name'])
             ->map(fn (Profile $p): array => [
                 'type' => 'profile',
@@ -453,10 +626,48 @@ trait HasLegacyFormBuilderSidebar
                 'meta' => 'Profile #'.$p->id,
             ]);
 
-        $this->otherAccountLibraryForms = $library->concat($profiles)
-            ->sortBy('form_title', SORT_NATURAL | SORT_FLAG_CASE)
-            ->values()
-            ->all();
+        $all = $library->concat($profiles);
+
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $all = $all->filter(fn (array $row): bool => str_contains(mb_strtolower($row['form_title']), $needle)
+                || (ctype_digit($search) && ((int) $search === $row['form_id'] || (int) $search === $row['id'])));
+        }
+
+        $all = $all->sortBy('form_title', SORT_NATURAL | SORT_FLAG_CASE)->values();
+        $total = $all->count();
+        [$page, $offset] = $this->clampExistingFormPage($total);
+
+        return $this->pageOf($all->slice($offset, $this->existingFormPageSize())->values(), $total, $page);
+    }
+
+    /**
+     * @return array{0: int, 1: int} page, offset
+     */
+    protected function clampExistingFormPage(int $total): array
+    {
+        $pages = max(1, (int) ceil($total / $this->existingFormPageSize()));
+        $page = min(max(1, $this->existingFormPage), $pages);
+
+        return [$page, ($page - 1) * $this->existingFormPageSize()];
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array{rows: list<array<string, mixed>>, total: int, page: int, pages: int, from: int, to: int}
+     */
+    protected function pageOf(Collection $rows, int $total, int $page = 1): array
+    {
+        $from = $total === 0 ? 0 : ($page - 1) * $this->existingFormPageSize() + 1;
+
+        return [
+            'rows' => $rows->values()->all(),
+            'total' => $total,
+            'page' => $page,
+            'pages' => max(1, (int) ceil($total / $this->existingFormPageSize())),
+            'from' => $from,
+            'to' => $total === 0 ? 0 : $from + $rows->count() - 1,
+        ];
     }
 
     /**
@@ -519,66 +730,13 @@ trait HasLegacyFormBuilderSidebar
             ->body("{$cloned} question(s) copied onto this profile.")
             ->success()
             ->send();
-    }
 
-    protected function loadExistingFormModalLists(Profile $profile): void
-    {
-        $client = method_exists($this, 'currentClient') ? $this->currentClient() : null;
-
-        if (! $client) {
-            $this->existingFormProfiles = [];
-            $this->existingLibraryForms = [];
-
-            return;
-        }
-
-        // Sub-users only see forms of the profiles selected for them in Manage User.
-        $allowed = \App\Filament\Portal\Concerns\InteractsWithClientMembership::portalMembership()?->allowedProfileIds();
-
-        $this->existingFormProfiles = Profile::query()
-            ->where('client_id', $client->id)
-            ->where('id', '!=', $profile->id)
-            ->where('form_id', '>', 0)
-            ->when($allowed !== null, fn ($q) => $q->whereIn('id', $allowed))
-            ->orderByDesc('id')
-            ->get(['id', 'form_title', 'name'])
-            ->map(fn (Profile $row): array => [
-                'id' => (int) $row->id,
-                'form_title' => (string) ($row->form_title ?: $row->name ?: 'Profile #'.$row->id),
-            ])
-            ->values()
-            ->all();
-
-        $currentFormId = (int) ($profile->form_id ?: 0);
-
-        $libraryRows = app(FormLibraryService::class)
-            ->libraryFormsForClient((int) $client->id)
-            ->filter(fn (FormBuilderLibrary $row): bool => $currentFormId === 0 || (int) $row->form_id !== $currentFormId);
-
-        // Resolve each library form's source code profile so the list can show it.
-        $sourceProfiles = Profile::query()
-            ->whereIn('form_id', $libraryRows->pluck('form_id')->all() ?: [0])
-            ->orderBy('id')
-            ->get(['id', 'form_id', 'name', 'code_profile_name'])
-            ->keyBy(fn (Profile $p): int => (int) $p->form_id);
-
-        $this->existingLibraryForms = $libraryRows
-            ->map(function (FormBuilderLibrary $row) use ($sourceProfiles): array {
-                $src = $sourceProfiles->get((int) $row->form_id);
-                $srcLabel = $src
-                    ? 'Profile #'.$src->id.(trim((string) ($src->code_profile_name ?: $src->name)) !== ''
-                        ? ' — '.trim((string) ($src->code_profile_name ?: $src->name))
-                        : '')
-                    : 'Library form #'.$row->form_id;
-
-                return [
-                    'form_id' => (int) $row->form_id,
-                    'form_title' => (string) ($row->form_title ?: 'Form '.$row->form_id),
-                    'source' => $srcLabel,
-                ];
-            })
-            ->values()
-            ->all();
+        // The Select button lives in the modal's island, so this request re-renders only the
+        // modal. The Form Builder iframe and the "applied" chips are outside it: ask for one
+        // full render to bring them up to date. Fired from a timer on purpose - a refresh
+        // issued straight from this response inherits the button's island and re-renders
+        // the modal again instead of the editor.
+        $this->js("setTimeout(() => window.Livewire.find('{$this->getId()}').\$refresh(), 0)");
     }
 
     public function addFormRecipient(): void
