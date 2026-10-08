@@ -7,6 +7,7 @@ use App\Filament\Portal\Concerns\InteractsWithClientMembership;
 use App\Filament\Portal\Resources\Profiles\Pages\Concerns\DropsRemovedVideosFromForm;
 use App\Filament\Portal\Resources\Profiles\Pages\Concerns\HasLegacyFormBuilderSidebar;
 use App\Filament\Portal\Resources\Profiles\Pages\Concerns\HasLegacyProfileEditorLayout;
+use App\Filament\Portal\Resources\Profiles\Pages\Concerns\TracksUnsavedProfileChanges;
 use App\Filament\Portal\Resources\Profiles\ProfileResource;
 use App\Filament\Resources\Profiles\Pages\Concerns\HasProfileQrActions;
 use App\Filament\Resources\Profiles\Pages\Concerns\SyncsProfileAssets;
@@ -24,6 +25,7 @@ class EditProfile extends EditRecord
     use HasProfileQrActions;
     use InteractsWithClientMembership;
     use SyncsProfileAssets;
+    use TracksUnsavedProfileChanges;
 
     protected static string $resource = ProfileResource::class;
 
@@ -202,6 +204,9 @@ class EditProfile extends EditRecord
             $this->record->refresh();
             $this->refreshPhonePreview();
         }
+
+        // What the form holds now is the saved state: SAVE goes back to disabled.
+        $this->markProfileStateSaved();
     }
 
     /**

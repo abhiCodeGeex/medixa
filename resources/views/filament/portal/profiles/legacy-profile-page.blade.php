@@ -433,7 +433,13 @@
             window.__slTopSave = true;
 
             var OFFSET = 12;
-            var dirty = false;
+            // Two sources, either of which arms SAVE:
+            //  - the server's answer ($wire.profileIsDirty, TracksUnsavedProfileChanges): it
+            //    compares everything SAVE persists with the last save, on every response, so
+            //    a change can never be missed however it was made;
+            //  - clientDirty, for edits the server has not heard of yet (a deferred field
+            //    typed into, a section dragged) - so the button lights up at once.
+            var clientDirty = false;
             var saving = false;
             var pendingSave = false;
 
@@ -441,9 +447,37 @@
             var inner = function () { return document.querySelector('.sl-top-save__inner'); };
             var button = function () { return document.querySelector('.sl-top-save__btn'); };
 
-            // Form Builder is its own thing with its own Save, and on a survey it sits in this
-            // same column. Its fields neither arm this button nor hold it back: they are not
-            // part of the profile this button saves.
+            var editorComponent = function () {
+                var btn = button();
+                var root = btn && btn.closest('[wire\\:id]');
+                if (! root || ! window.Livewire) { return null; }
+                try { return window.Livewire.find(root.getAttribute('wire:id')); } catch (e) { return null; }
+            };
+
+            var serverDirty = function () {
+                var c = editorComponent();
+                try { return !! (c && c.get('profileIsDirty')); } catch (e) { return false; }
+            };
+
+            // Controls that are not part of the profile: typing in them changes nothing SAVE
+            // would persist. The server would say "clean" anyway; this just avoids lighting
+            // the button up for a moment.
+            var notAnEdit = function (el) {
+                return !! el.closest('.sl-top-save, .sl-efm-overlay, .sl-efm-dialog');
+            };
+
+            // Anything inside the editor component counts - the Form Builder panel and the
+            // web link / contact windows included - wherever the field happens to sit.
+            var editorField = function (el) {
+                var c = editorComponent();
+                var root = c && document.querySelector('[wire\\:id="' + c.id + '"]');
+                if (! root) { return false; }
+                return root.contains(el) || !! el.closest('.fi-modal');
+            };
+
+            // Which required fields can hold the button back. The Form Builder's own required
+            // inputs (recipients and the like) are validated by the builder, so they do not
+            // block SAVE - but changing them does arm it (see editorField / serverDirty).
             var ownField = function (el) {
                 return !! el.closest('.sl-add-form-left') && ! el.closest('.sl-form-builder-panel');
             };
@@ -506,7 +540,7 @@
 
                 markRequiredSections();
 
-                btn.disabled = saving || ! dirty || ! requiredControls().every(filled);
+                btn.disabled = saving || ! (clientDirty || serverDirty()) || ! requiredControls().every(filled);
             };
 
             /**
@@ -521,7 +555,7 @@
 
                 // After the morph, so the re-rendered form is not read as a fresh edit.
                 setTimeout(function () {
-                    dirty = false;
+                    clientDirty = false;
                     saving = false;
                     refresh();
                 }, 120);
@@ -554,21 +588,78 @@
                 box.style.top = OFFSET + 'px';
             };
 
-            var onEdit = function (e) {
-                if (! e.target || ! e.target.closest || ! ownField(e.target)) { return; }
+            var editSeq = 0;
 
-                dirty = true;
+            var markEdited = function () {
+                editSeq++;
+                clientDirty = true;
                 refresh();
+            };
+
+            var onEdit = function (e) {
+                if (! e.target || ! e.target.closest || notAnEdit(e.target) || ! editorField(e.target)) { return; }
+
+                markEdited();
             };
 
             document.addEventListener('input', onEdit, true);
             document.addEventListener('change', onEdit, true);
 
+            // Edits that fire no input/change of their own announce themselves (the section
+            // drag in legacy-tile-reorder).
+            document.addEventListener('sl-profile-edited', markEdited);
+
+            // The Form Builder questions live in a same-origin iframe whose events never
+            // reach this document. Listen inside it: a typed field, or any write request the
+            // builder sends (add / edit / delete / reorder an element), is an edit. The server
+            // sees the changed question set on the next response either way.
+            // Only the person's own actions count. The builder fires change events and write
+            // requests of its own while it loads - and it reloads after every save - which
+            // would re-light SAVE the moment it had gone off. A request counts when it follows
+            // a click or key press inside the builder (a drop or a dialog's OK can take a few
+            // seconds to send).
+            var watchFormBuilderFrame = function (frame) {
+                try {
+                    var win = frame.contentWindow;
+                    var doc = frame.contentDocument;
+                    if (! win || ! doc || doc.__slWatched) { return; }
+                    doc.__slWatched = true;
+                    var lastUserAction = 0;
+                    var noteUser = function (e) { if (e.isTrusted) { lastUserAction = Date.now(); } };
+                    doc.addEventListener('pointerdown', noteUser, true);
+                    doc.addEventListener('keydown', noteUser, true);
+                    var onFrameEdit = function (e) { if (e.isTrusted) { markEdited(); } };
+                    doc.addEventListener('input', onFrameEdit, true);
+                    doc.addEventListener('change', onFrameEdit, true);
+                    if (win.jQuery) {
+                        // On completion, not on send: the question is in the database by then,
+                        // so the next editor request is certain to see it.
+                        win.jQuery(doc).ajaxComplete(function (event, xhr, options) {
+                            var write = String((options && options.type) || 'GET').toUpperCase() !== 'GET';
+                            if (write && Date.now() - lastUserAction < 10000) { markEdited(); }
+                        });
+                    }
+                } catch (e) { /* cross-origin: the server answer still covers it */ }
+            };
+
+            var watchFormBuilderFrames = function () {
+                Array.prototype.forEach.call(
+                    document.querySelectorAll('.sl-form-builder-panel iframe, #iframe_frm_builder'),
+                    function (frame) {
+                        watchFormBuilderFrame(frame);
+                        if (! frame.__slLoadWatched) {
+                            frame.__slLoadWatched = true;
+                            frame.addEventListener('load', function () { watchFormBuilderFrame(frame); });
+                        }
+                    }
+                );
+            };
+
             var submit = function () {
                 // Judged from our own state, not from btn.disabled: a morph can re-apply the
                 // server's disabled attribute a moment before the click lands, and we would
                 // then turn away a button the person can plainly see is live.
-                if (saving || ! dirty || ! requiredControls().every(filled)) { return; }
+                if (saving || ! (clientDirty || serverDirty()) || ! requiredControls().every(filled)) { return; }
 
                 var btn = button();
                 var root = btn && btn.closest('[wire\\:id]');
@@ -637,34 +728,79 @@
                         bind();
                         refresh();
                         reposition();
+                        watchFormBuilderFrames();
                     });
                 });
 
-                // The form is clean again once the save has actually come back.
-                window.Livewire.hook('commit', function (payload) {
-                    var calls = (payload.commit && payload.commit.calls) || [];
+                // Livewire 4's message interceptor: its onSuccess fires for every response.
+                // (The older `commit` hook's succeed() only runs on some renders, so it missed
+                // saves - that is why SAVE never went back to disabled.)
+                var onEditorMessage = function (componentId, onSuccess, onFailure) {
+                    var editor = editorComponent();
 
-                    var isSave = calls.some(function (call) { return call.method === 'save'; });
+                    if (! editor || componentId !== editor.id) {
+                        return;
+                    }
 
-                    if (! isSave) { return; }
+                    var sentAt = editSeq;
 
-                    // The commit is the authority on "a save happened", whatever set it off.
-                    // Nothing here has to have seen the click for the form to count as clean
-                    // again, which is what makes the button reliably go back to disabled.
-                    payload.succeed(function () {
-                        // After the morph that follows, so the re-rendered form is not read as
-                        // a fresh edit.
+                    onSuccess(function () {
                         setTimeout(function () {
-                            dirty = false;
+                            if (editSeq === sentAt) { clientDirty = false; }
                             saving = false;
                             pendingSave = false;
                             refresh();
-                        }, 120);
+                        }, 0);
+                    });
+
+                    onFailure(function () {
+                        pendingSave = false;
+                        saving = false;
+                        refresh();
+                    });
+                };
+
+                if (typeof window.Livewire.interceptMessage === 'function') {
+                    window.Livewire.interceptMessage(function (m) {
+                        onEditorMessage(
+                            m.message && m.message.component && m.message.component.id,
+                            m.onSuccess,
+                            function (cb) { m.onError(cb); if (m.onCancel) { m.onCancel(cb); } }
+                        );
+                    });
+
+                    return;
+                }
+
+                window.Livewire.hook('commit', function (payload) {
+                    var editor = editorComponent();
+
+                    if (! editor || ! payload.component || payload.component.id !== editor.id) {
+                        return;
+                    }
+
+                    // Every request to the editor carries all of its pending edits, so once one
+                    // sent after the last local edit comes back, the server's answer covers
+                    // everything and the local flag can go. This is what turns SAVE off after
+                    // a save - whoever sent it (this button, or legacy-form-builder-assets,
+                    // which takes over the click to sync the Form Builder first) - without
+                    // having to recognise the save itself: Livewire 4 runs this hook before
+                    // the call list is filled in, so "was it a save?" cannot be read here.
+                    // An edit made while the request is in flight bumps the counter and keeps
+                    // the flag, as it should. Partial renders and islands included.
+                    var sentAt = editSeq;
+
+                    payload.succeed(function () {
+                        setTimeout(function () {
+                            if (editSeq === sentAt) { clientDirty = false; }
+                            saving = false;
+                            pendingSave = false;
+                            refresh();
+                        }, 0);
                     });
 
                     payload.fail(function () {
-                        // Validation refused it: leave the change pending so it can be
-                        // corrected and sent again.
+                        // Refused (validation, network): the edits are still pending.
                         pendingSave = false;
                         saving = false;
                         refresh();
@@ -687,25 +823,25 @@
 
             setTimeout(function () { clearInterval(waiting); }, 15000);
 
-            // The portal is an SPA panel: navigating swaps the page without reloading, and the
-            // hooks registered above belong to the Livewire instance that has just gone. Drop
-            // the latch and register again, or the first save on the new page has nothing
-            // listening for it to come back.
+            // The portal is an SPA panel: navigating swaps the page without reloading. The
+            // Livewire hooks above are global and stay registered (registering them again on
+            // every visit stacked duplicate handlers), so only this page's state is reset.
             document.addEventListener('livewire:navigated', function () {
-                booted = false;
                 boot();
 
-                dirty = false;
+                clientDirty = false;
                 saving = false;
                 pendingSave = false;
                 bind();
                 refresh();
                 reposition();
+                watchFormBuilderFrames();
             });
 
             bind();
             refresh();
             reposition();
+            watchFormBuilderFrames();
         })();
     </script>
 

@@ -21,6 +21,35 @@ class Weblink extends Model
     ];
 
     /**
+     * Where the button goes, or null for a placeholder.
+     *
+     * Legacy drew a button whenever "Add Button" was ticked, URL or not: clients add the
+     * buttons first and fill the addresses in later. A button without a URL is therefore a
+     * placeholder (drawn, not clickable). An address typed without a scheme ("google.com")
+     * gets https:// - written raw it resolved as a page on the ScanLink site and 404'd.
+     */
+    public function href(): ?string
+    {
+        $url = trim((string) $this->link_button_url);
+
+        if ($url === '') {
+            return null;
+        }
+
+        if (preg_match('#^[a-z][a-z0-9+.\-]*:#i', $url) === 1) {
+            return $url; // http:, https:, mailto:, tel:, ...
+        }
+
+        return 'https://'.ltrim($url, '/');
+    }
+
+    /** Legacy's only display rule: the "Add Button" box is ticked. */
+    public function isShown(): bool
+    {
+        return in_array($this->link_button, [true, 1, '1'], true);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected static function legacyNotNullDefaults(): array

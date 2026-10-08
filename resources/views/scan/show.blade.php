@@ -616,36 +616,8 @@
             </div>
         @endif
 
-        @php
-            $visibleWeblinks = $profile->weblinks->filter(function ($weblink): bool {
-                $enabled = $weblink->link_button === true
-                    || $weblink->link_button === 1
-                    || $weblink->link_button === '1';
-
-                return $enabled && filled($weblink->link_button_url);
-            });
-        @endphp
-        @if ($visibleWeblinks->isNotEmpty() && ! in_array($profile->typeSlug(), $slOrderedTileTypes, true))
-            <div class="tile-grid" style="display:block;">
-                @foreach ($visibleWeblinks as $weblink)
-                    @php
-                        $color = trim((string) ($weblink->link_button_color ?: '007A01'));
-                        $color = str_starts_with($color, '#') ? $color : '#'.$color;
-                        $align = in_array($weblink->link_button_align, ['left', 'center', 'right'], true)
-                            ? $weblink->link_button_align
-                            : 'left';
-                    @endphp
-                    <a
-                        class="btn btn-weblink"
-                        href="{{ $weblink->link_button_url }}"
-                        target="_blank"
-                        rel="noopener"
-                        style="background-color:{{ $color }};text-align:{{ $align }};"
-                    >
-                        {{ $weblink->link_button_text ?: 'Open link' }}
-                    </a>
-                @endforeach
-            </div>
+        @if (! in_array($profile->typeSlug(), $slOrderedTileTypes, true))
+            @include('scan.partials.weblinks', ['weblinks' => $profile->weblinks])
         @endif
 
         @if ($profile->display_share_link && ! in_array($profile->typeSlug(), $slOrderedTileTypes, true))

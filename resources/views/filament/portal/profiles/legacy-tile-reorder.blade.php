@@ -326,6 +326,9 @@
             var crossing = formInSections(currentOrder) !== wasInSections;
             if (crossing && droppedTile) { droppedTile.classList.add('sl-tile-moving'); }
             persistOrder(crossing);
+
+            // A drag fires no input/change: tell the SAVE bar the profile has changed.
+            document.dispatchEvent(new CustomEvent('sl-profile-edited'));
         }
 
         function attach(handle) {

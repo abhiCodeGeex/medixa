@@ -1802,11 +1802,10 @@ class PortalProfileForm
                 ->label('Button Link URL')
                 ->helperText('Start with http:// or https://')
                 ->placeholder('https://')
+                // Optional on purpose: clients add buttons as placeholders and fill the address
+                // in later (legacy did not require it either). A placeholder shows on the scanned
+                // page as a button that does nothing until it has a URL.
                 ->url()
-                // A button without a URL is never drawn on the scanned page (legacy skipped
-                // them too), so it saved silently and then "did not show" - profile 1933.
-                ->required(fn (Get $get): bool => in_array($get('link_button'), [true, 1, '1'], true))
-                ->validationMessages(['required' => 'Enter the link URL - a button without one is not shown on the scanned page.'])
                 ->maxLength(255)
                 ->autocomplete(false),
             Radio::make('link_button_align')
@@ -1854,8 +1853,8 @@ class PortalProfileForm
                     }
 
                     if ($text !== '') {
-                        // Saved before the URL became required: say why it is not on the page.
-                        return ($enabled ? '' : '(off) ').$text.($enabled ? ' — no URL, not shown on the scanned page' : '');
+                        // A placeholder: shown on the scanned page, but not clickable yet.
+                        return ($enabled ? '' : '(off) ').$text.' — no URL yet';
                     }
 
                     if ($url !== '') {

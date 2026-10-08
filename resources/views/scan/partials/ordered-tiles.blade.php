@@ -123,20 +123,7 @@
             @break
 
         @case('exhibit-6')
-            @php
-                $links = $profile->weblinks->filter(fn ($w): bool => ($w->link_button === true || $w->link_button === 1 || $w->link_button === '1') && filled($w->link_button_url));
-            @endphp
-            @if ($links->isNotEmpty())
-                <div class="tile-grid" style="display:block;">
-                    @foreach ($links as $w)
-                        @php
-                            $c = trim((string) ($w->link_button_color ?: '007A01')); $c = str_starts_with($c, '#') ? $c : '#' . $c;
-                            $a = in_array($w->link_button_align, ['left', 'center', 'right'], true) ? $w->link_button_align : 'left';
-                        @endphp
-                        <a class="btn btn-weblink" href="{{ $w->link_button_url }}" target="_blank" rel="noopener" style="background-color:{{ $c }};text-align:{{ $a }};">{{ $w->link_button_text ?: 'Open link' }}</a>
-                    @endforeach
-                </div>
-            @endif
+            @include('scan.partials.weblinks', ['weblinks' => $profile->weblinks])
             @break
 
         @case('exhibit-11')
