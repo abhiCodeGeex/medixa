@@ -22,6 +22,8 @@
               + '</div></div>';
             document.body.appendChild(overlay);
             msgEl = overlay.querySelector('.sl-dialog-msg');
+            // Messages are plain text; keep their line breaks (a reason on its own line).
+            msgEl.style.whiteSpace = 'pre-line';
             okBtn = overlay.querySelector('[data-sl-ok]');
             cancelBtn = overlay.querySelector('[data-sl-cancel]');
             okBtn.addEventListener('click', function () { settle(true); });

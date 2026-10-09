@@ -1064,11 +1064,32 @@ trait HasLegacyFormBuilderSidebar
     }
 
     /**
-     * Persist Enable immediately so phone preview + live scan URL show the form without waiting for Save.
+     * Enable takes effect on SAVE, like legacy - it is NOT written to the database here.
+     *
+     * It used to be written the moment it was ticked. Once on, the profile's SAVE requires a
+     * form name and a recipient (legacy exhibit/edit.php:1326, mirrored in
+     * legacy-form-builder-assets), so a single stray tick that was never followed through
+     * locked the whole profile: every save was refused - web link addresses included
+     * (profile 1933) - and reloading did not undo it, because the tick was already stored.
+     * Now a reload brings back the saved state, as in legacy. The phone preview does not
+     * need the write: it reads the draft (PortalProfilePreview), which carries this field.
      */
     public function updatedDataFormIsEnable(mixed $value): void
     {
-        $this->persistFormBuilderSidebarFlags(notifyEnable: true);
+        $profile = $this->sidebarProfile();
+
+        if (! $profile?->exists || ! filter_var($value, FILTER_VALIDATE_BOOLEAN) || $profile->formBuilderEntitled()) {
+            return;
+        }
+
+        // Not entitled: un-tick it straight away, as before.
+        data_set($this->data, 'form_is_enable', false);
+
+        Notification::make()
+            ->title('Purchase Form Builder activation first')
+            ->body('The primary account user can activate Form Builder for $'.number_format(\App\Support\PricingSettings::formBuilder(), 2).' AUD.')
+            ->warning()
+            ->send();
     }
 
     /**

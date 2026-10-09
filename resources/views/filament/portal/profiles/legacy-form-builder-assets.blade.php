@@ -507,12 +507,15 @@
             var enable = document.getElementById('enable_form');
             var enabled = enable ? !!enable.checked : false;
 
+            // Legacy refuses the whole profile save here (exhibit/edit.php:1326). Say why: with
+            // only "Please enter form name", people editing something else entirely - a web
+            // link address - read it as their change failing to save (profile 1933).
             if (enabled) {
                 if (formName === '') {
-                    return { formName: '', emailTag: '', recipients: [], error: 'Please enter form name', present: true };
+                    return { formName: '', emailTag: '', recipients: [], error: 'Please enter form name.\n\nForm Builder is switched on, so this profile cannot be saved without one. Enter a form name and a recipient email, or switch Form Builder off.', present: true };
                 }
                 if (recipients.length === 0) {
-                    return { formName: '', emailTag: '', recipients: [], error: 'Please enter at least one recipient email', present: true };
+                    return { formName: '', emailTag: '', recipients: [], error: 'Please enter at least one recipient email.\n\nForm Builder is switched on, so this profile cannot be saved without one. Add a recipient email, or switch Form Builder off.', present: true };
                 }
             }
 
@@ -542,6 +545,17 @@
 
         function isProfileSaveButton(btn) {
             if (! btn || btn.tagName !== 'BUTTON') {
+                return false;
+            }
+            // Only the profile's own SAVE. Matching by label alone also caught the
+            // "Save changes" button of every modal (Edit web link, contacts, ...): the click
+            // was swallowed and turned into a profile save, so the modal's own save never ran
+            // - the address was never applied, the modal stayed open, and "Saved" appeared
+            // for the profile instead (profile 1933).
+            if (btn.classList.contains('sl-top-save__btn')) {
+                return true;
+            }
+            if (btn.closest('.fi-modal, [role="dialog"], .sl-efm-overlay')) {
                 return false;
             }
             if (btn.classList.contains('sl-qr-download-btn') || btn.classList.contains('download_code_as')) {
