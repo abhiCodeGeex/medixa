@@ -38,6 +38,13 @@ class MobileProfileController extends Controller
 
     public function show(Request $request, string $clientUrl, int $profileId, ProfileQrService $qrService, AnalyticsApiService $analytics, MobileProfileViewResolver $views): View|RedirectResponse
     {
+        // A retired code (deleted profile - CodeReleaseService never reuses its number): every
+        // sticker and TinyURL ever made for it still leads here, so say plainly that it is no
+        // longer active rather than a bare 404.
+        if ($this->isRetiredCode($clientUrl, $profileId)) {
+            return view('scan.retired');
+        }
+
         $profile = $this->resolveProfile($clientUrl, $profileId, eager: true);
         $portalPreview = PortalProfilePreview::canBypassScanRestrictions($profile);
 
@@ -787,6 +794,15 @@ class MobileProfileController extends Controller
         Storage::disk('public')->put($path, $binary);
 
         return $path;
+    }
+
+    protected function isRetiredCode(string $clientUrl, int $profileId): bool
+    {
+        return Profile::query()
+            ->whereKey($profileId)
+            ->where('deleted', '1')
+            ->whereHas('client', fn ($q) => $q->where('url', $clientUrl))
+            ->exists();
     }
 
     protected function resolveProfile(string $clientUrl, int $profileId, bool $eager = false): Profile

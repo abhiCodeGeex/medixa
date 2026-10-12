@@ -64,7 +64,15 @@ class CodeReleaseService
     public function __construct(private readonly AnalyticsApiService $analytics) {}
 
     /**
-     * Put the code back on the client's balance. Returns the reset row.
+     * Put a code back on the client's balance - as a NEW code number. Returns the replacement.
+     *
+     * The deleted profile's number is retired for good: emptied, marked deleted, never claimed
+     * again. Its URL is what every sticker and TinyURL for it already encodes, so once
+     * retired, scanning any of them shows "no longer active" (MobileProfileController::show)
+     * instead of whatever profile would next have been set up on the same number - a client's
+     * customer had shared a deleted profile's QR and people landed on someone else's form.
+     * The client loses nothing: a replacement unused code with the same expiry, purchase and
+     * free/renewal flags takes its place on Code Balance.
      */
     public function release(Profile $profile): Profile
     {
@@ -85,7 +93,7 @@ class CodeReleaseService
             }
         }
 
-        DB::transaction(function () use ($profile, $profileId): void {
+        return DB::transaction(function () use ($profile, $profileId): Profile {
             $this->deleteFiles($profileId);
 
             foreach (self::CHILD_TABLES as $table => $column) {
@@ -112,9 +120,23 @@ class CodeReleaseService
             }
 
             $profile->forceFill($fill)->save();
-        });
 
-        return $profile->fresh() ?? $profile;
+            // The replacement: a copy of the now-blank row (so every NOT NULL legacy column is
+            // filled exactly as the live schema expects), with a new id. It keeps the client,
+            // owner, expiry and free/renewal flags; it is an unused code like any other.
+            $replacement = $profile->replicate();
+            $replacement->forceFill([
+                'update_or_not' => false,
+                'deleted' => false,
+            ]);
+            $replacement->save();
+
+            // Retire the old number. Marked deleted it is out of every list and can never be
+            // claimed again; the scan page answers its URL with the "no longer active" page.
+            $profile->forceFill(['deleted' => true])->save();
+
+            return $replacement->fresh() ?? $replacement;
+        });
     }
 
     /**

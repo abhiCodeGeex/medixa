@@ -132,23 +132,50 @@ class DeleteCodeReturnsToBalanceTest extends TestCase
         $this->assertDatabaseHas('weblink', ['profile_id' => $this->profile->id]);
     }
 
-    public function test_a_released_code_is_the_next_slot_a_new_profile_claims(): void
+    public function test_the_next_new_profile_gets_the_replacement_code_never_the_deleted_number(): void
     {
         Livewire::test(ListProfiles::class)->callTableAction('delete', $this->profile);
 
         $slot = app(ProfileDraftSlotService::class)->availableSlotForClient((int) $this->client->id);
 
         $this->assertNotNull($slot);
-        $this->assertSame((int) $this->profile->id, (int) $slot->id);
+        $this->assertNotSame((int) $this->profile->id, (int) $slot->id, 'a deleted number is never handed out again');
+        $this->assertSame((int) $this->replacement()->id, (int) $slot->id);
+    }
+
+    public function test_the_deleted_codes_url_says_it_is_no_longer_active(): void
+    {
+        Livewire::test(ListProfiles::class)->callTableAction('delete', $this->profile);
+
+        // Every sticker / TinyURL made for the deleted profile leads to this URL.
+        $this->get('/'.$this->client->url.'/'.$this->profile->id)
+            ->assertOk()
+            ->assertSee('This code has expired and is no longer active.')
+            ->assertDontSee('Forklift bay 3');
+    }
+
+    private function replacement(): Profile
+    {
+        return Profile::query()
+            ->where('client_id', $this->client->id)
+            ->where('id', '!=', $this->profile->id)
+            ->active()
+            ->openSlot()
+            ->sole();
     }
 
     private function assertCodeIsBlankAndOnBalance(): void
     {
-        $fresh = Profile::query()->find($this->profile->id);
+        // The deleted number is retired: kept (so its URL can answer), out of every list.
+        $retired = Profile::query()->find($this->profile->id);
+        $this->assertNotNull($retired);
+        $this->assertTrue((bool) $retired->deleted, 'the deleted number is retired, never reused');
 
-        $this->assertNotNull($fresh, 'the row must survive - it is the client\'s code');
-        $this->assertFalse((bool) $fresh->deleted, 'the row must not be archived');
-        $this->assertFalse((bool) $fresh->update_or_not, 'the code must read as unused again');
+        // Its place on Code Balance is taken by a new, unused code.
+        $fresh = $this->replacement();
+        $this->assertFalse((bool) $fresh->deleted);
+        $this->assertFalse((bool) $fresh->update_or_not, 'the replacement is an unused code');
+        $this->assertSame((int) $this->profile->user_id, (int) $fresh->user_id);
         // Legacy writes type_id = 0; a schema with a foreign key on the column (this test
         // database, not live) keeps the old type instead. Either way nothing reads it.
         $typeConstrained = collect(Schema::getForeignKeys('profiles'))
@@ -175,11 +202,13 @@ class DeleteCodeReturnsToBalanceTest extends TestCase
         );
 
         Livewire::test(CodeBalance::class)
-            ->assertSee((string) $this->profile->id);
+            ->assertSee((string) $fresh->id);
 
+        // Exactly one usable code on the balance - the retired number does not count.
         $this->assertSame(
             1,
-            (int) DB::table('profiles')->where('client_id', $this->client->id)->where('update_or_not', '0')->count(),
+            (int) DB::table('profiles')->where('client_id', $this->client->id)->where('deleted', '0')->where('update_or_not', '0')->count(),
         );
+        $this->assertSame(1, app(\App\Services\ProfileDraftSlotService::class)->slotCounts((int) $this->client->id)['open']);
     }
 }
