@@ -48,10 +48,8 @@ class ProfileQrService
         // destination yet, so a short link would just point at a dead URL. Fall back to raw.
         $canShorten = $isCustomQr || filled($profile->client?->url);
 
-        $token = config('scanlink.short_url_api_token');
-
-        if ($canShorten && $token) {
-            $short = $this->shortenUrl($targetUrl, $token);
+        if ($canShorten && $this->shorteningConfigured()) {
+            $short = $this->shorten($targetUrl, $profile);
 
             if ($short) {
                 $profile->update(['shorturl' => $short]);
@@ -473,7 +471,7 @@ class ProfileQrService
         if (
             ! $needsGenerate
             && blank($profile->shorturl)
-            && filled(config('scanlink.short_url_api_token'))
+            && $this->shorteningConfigured()
             && $this->canShorten($profile)
             && ! Cache::has($shortenLock)
         ) {
@@ -682,6 +680,61 @@ class ProfileQrService
             if (! is_writable($fullPath)) {
                 @unlink($fullPath);
             }
+        }
+    }
+
+    /**
+     * Whether any shortener is set up: the ScanLink TinyURL service (TINYURL_SERVICE_URL +
+     * TINYURL_SERVICE_KEY), or the TinyURL API token used until now.
+     */
+    public function shorteningConfigured(): bool
+    {
+        return $this->tinyUrlServiceConfigured() || filled(config('scanlink.short_url_api_token'));
+    }
+
+    protected function tinyUrlServiceConfigured(): bool
+    {
+        return filled(config('scanlink.tinyurl_service.url')) && filled(config('scanlink.tinyurl_service.key'));
+    }
+
+    /**
+     * The service takes over when it is configured; otherwise the TinyURL API as before.
+     * Either way null means "no short link" and the caller keeps the long URL.
+     */
+    protected function shorten(string $url, Profile $profile): ?string
+    {
+        if ($this->tinyUrlServiceConfigured()) {
+            return $this->shortenViaService($url, $profile);
+        }
+
+        return $this->shortenUrl($url, (string) config('scanlink.short_url_api_token'));
+    }
+
+    /**
+     * The separate TinyURL service: POST /api/v1/short-urls with this client's API key. The
+     * service keeps its own record of the link; ScanLink stores the returned short_url in
+     * profiles.shorturl exactly as it stored the TinyURL one.
+     */
+    protected function shortenViaService(string $url, Profile $profile): ?string
+    {
+        try {
+            $response = Http::timeout(10)
+                ->withToken((string) config('scanlink.tinyurl_service.key'))
+                ->acceptJson()
+                ->post(rtrim((string) config('scanlink.tinyurl_service.url'), '/').'/api/v1/short-urls', [
+                    'url' => $url,
+                    'external_id' => (string) $profile->id,
+                ]);
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $short = $response->json('data.short_url');
+
+            return is_string($short) && $short !== '' ? $short : null;
+        } catch (\Throwable) {
+            return null;
         }
     }
 

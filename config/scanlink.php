@@ -18,6 +18,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Separate TinyURL service (tinyurl-service/). When both are set, QR short links are
+    | requested from it over its API instead of from the TinyURL API above.
+    |--------------------------------------------------------------------------
+    */
+    'tinyurl_service' => [
+        'url' => env('TINYURL_SERVICE_URL'),
+        'key' => env('TINYURL_SERVICE_KEY'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Storage paths (relative to the public disk) matching legacy folders
     |--------------------------------------------------------------------------
     */

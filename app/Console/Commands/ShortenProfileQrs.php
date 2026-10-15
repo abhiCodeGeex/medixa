@@ -25,8 +25,8 @@ class ShortenProfileQrs extends Command
 
     public function handle(ProfileQrService $qr): int
     {
-        if (blank(config('scanlink.short_url_api_token'))) {
-            $this->error('No SCANLINK_SHORT_URL_API_TOKEN configured — shortening would just fall back to the long URL.');
+        if (! $qr->shorteningConfigured()) {
+            $this->error('No SCANLINK_SHORT_URL_API_TOKEN or TINYURL_SERVICE_URL/KEY configured — shortening would just fall back to the long URL.');
             $this->line('Set it in .env, run `php artisan config:clear`, then re-run.');
 
             return self::FAILURE;
