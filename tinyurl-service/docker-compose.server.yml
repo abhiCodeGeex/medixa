@@ -1,0 +1,32 @@
+# Server (staging EC2) setup for the TinyURL service, beside ScanLink in its own folder.
+#
+#   PHP-FPM reuses the ScanLink PHP image already on the server (set PHP_FPM_IMAGE in .env,
+#   see `docker images`), so nothing new is built on the nearly-full root disk.
+#   Its nginx listens on 127.0.0.1:8020 only; the host nginx terminates HTTPS for the short
+#   domain and proxies to it (docker/host-nginx/passlink.au.conf).
+#   The database is on RDS - DB_* come from .env.
+#
+#   docker compose -f docker-compose.server.yml up -d
+name: tinyurl-service
+
+services:
+  app:
+    image: ${PHP_FPM_IMAGE:?Set PHP_FPM_IMAGE in .env to the ScanLink app image}
+    container_name: tinyurl-service-app
+    entrypoint: ["php-fpm"]
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: tinyurl-service-nginx
+    ports:
+      - "127.0.0.1:8020:80"
+    volumes:
+      - ./:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    restart: unless-stopped
