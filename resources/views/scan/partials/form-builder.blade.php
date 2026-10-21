@@ -509,7 +509,8 @@
                                         totalBytes += (f && f.size) || 0;
                                     });
                                 });
-                                if (totalBytes > 50 * 1024 * 1024) {
+                                // post_max_size is 200M; stay under it so PHP never drops the whole body.
+                                if (totalBytes > 190 * 1024 * 1024) {
                                     e.preventDefault();
                                     e.stopImmediatePropagation();
                                     resetSubmitUi();
