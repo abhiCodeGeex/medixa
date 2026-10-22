@@ -44,8 +44,25 @@
 					config.enterMode = CKEDITOR.ENTER_BR;
 				}
 
-				if (CKEDITOR.instances[elementId]) {
-					CKEDITOR.instances[elementId].destroy(true);
+				// An editor is left registered under this id after its box is saved or closed
+				// (the box is removed from the page, the instance is not). Destroying it then
+				// throws ("reading 'clearCustomData'") because its element is gone, which used to
+				// abort this attach - so every SECOND edit of a Text block showed the raw HTML
+				// in a plain input. Drop a broken leftover from the registry instead.
+				var stale = CKEDITOR.instances[elementId];
+				if (stale) {
+					try {
+						stale.destroy(true);
+					} catch (staleError) {
+						// Its element is already gone; nothing to restore.
+					}
+					if (CKEDITOR.instances[elementId]) {
+						try {
+							CKEDITOR.remove(stale);
+						} catch (removeError) {
+							delete CKEDITOR.instances[elementId];
+						}
+					}
 				}
 
 				var editor = CKEDITOR.replace(elementId, config);
