@@ -225,16 +225,16 @@
                                             <input type="text" name="answers_meta[{{ $qid }}][name][]" value="{{ old('answers_meta.'.$qid.'.name.0') }}" {{ $required }}>
                                         @endif
                                         @if ($question->include_employer)
-                                            <label>Employer</label>
-                                            <input type="text" name="answers_meta[{{ $qid }}][employer][]" value="{{ old('answers_meta.'.$qid.'.employer.0') }}">
+                                            <label>Employer{!! $star !!}</label>
+                                            <input type="text" name="answers_meta[{{ $qid }}][employer][]" value="{{ old('answers_meta.'.$qid.'.employer.0') }}" {{ $required }}>
                                         @endif
                                         @if ($question->include_email)
-                                            <label>Email</label>
-                                            <input type="email" name="answers_meta[{{ $qid }}][email][]" value="{{ old('answers_meta.'.$qid.'.email.0') }}">
+                                            <label>Email{!! $star !!}</label>
+                                            <input type="email" name="answers_meta[{{ $qid }}][email][]" value="{{ old('answers_meta.'.$qid.'.email.0') }}" {{ $required }}>
                                         @endif
                                         @if ($question->include_phone)
-                                            <label>Phone</label>
-                                            <input type="text" name="answers_meta[{{ $qid }}][phone][]" value="{{ old('answers_meta.'.$qid.'.phone.0') }}">
+                                            <label>Phone{!! $star !!}</label>
+                                            <input type="text" name="answers_meta[{{ $qid }}][phone][]" value="{{ old('answers_meta.'.$qid.'.phone.0') }}" {{ $required }}>
                                         @endif
                                         <label>{{ $question->question_text }}{!! $star !!}</label>
                                         <div class="signature-wrap">
@@ -260,9 +260,10 @@
                                     {{-- With a signature pad this stays single-instance (one canvas). --}}
                                     <input type="text" name="answers[{{ $qid }}]" value="{{ is_string(old('answers.'.$qid)) ? old('answers.'.$qid) : '' }}" placeholder="Full name" {{ $required }}>
                                     @if ($question->participant_include_employer)
-                                        <label>Employer / company</label>
-                                        <input type="text" name="answers_meta[{{ $qid }}][employer]" value="{{ old('answers_meta.'.$qid.'.employer') }}">
+                                        <label>Employer / company{!! $star !!}</label>
+                                        <input type="text" name="answers_meta[{{ $qid }}][employer]" value="{{ old('answers_meta.'.$qid.'.employer') }}" {{ $required }}>
                                     @endif
+                                    <label>Signature{!! $star !!}</label>
                                     <div class="signature-wrap">
                                         <canvas id="sig-{{ $qid }}" width="320" height="120"></canvas>
                                         <input type="hidden" name="answers_meta[{{ $qid }}][signature]" id="sig-input-{{ $qid }}">
@@ -274,7 +275,7 @@
                                         <div class="sl-repeat-item">
                                             <input type="text" name="answers[{{ $qid }}][]" value="{{ old('answers.'.$qid.'.0') }}" placeholder="Full name" {{ $required }}>
                                             @if ($question->participant_include_employer)
-                                                <input type="text" name="answers_meta[{{ $qid }}][employer][]" value="{{ old('answers_meta.'.$qid.'.employer.0') }}" placeholder="Employer / company" style="margin-top:.35rem;">
+                                                <input type="text" name="answers_meta[{{ $qid }}][employer][]" value="{{ old('answers_meta.'.$qid.'.employer.0') }}" placeholder="Employer / company{{ $question->is_mandatory ? ' *' : '' }}" style="margin-top:.35rem;" {{ $required }}>
                                             @endif
                                         </div>
                                         <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.4rem;font-size:.9rem;color:#008C00;font-weight:600;">+ Add another</a>

@@ -537,19 +537,55 @@ class MobileProfileController extends Controller
                 }
             }
 
-            // Signature panel: a typed name is not a signature. Every entry needs its drawing.
+            // Signature panel: a typed name is not a signature. Every entry needs its drawing, and
+            // (legacy parity) every part switched on for it - name, employer, email, phone.
             if ($typeId === 16) {
                 $signatures = is_array($rawMeta['signature'] ?? null) ? $rawMeta['signature'] : [];
-                if ($signatures === [] || in_array(false, array_map(fn ($sig): bool => filled($sig), $signatures), true)) {
+                $incomplete = $signatures === [] || ! $this->allFilled($signatures);
+
+                $parts = array_filter([
+                    'name' => (bool) $question->include_name,
+                    'employer' => (bool) $question->include_employer,
+                    'email' => (bool) $question->include_email,
+                    'phone' => (bool) $question->include_phone,
+                ]);
+                foreach (array_keys($parts) as $part) {
+                    $values = is_array($rawMeta[$part] ?? null) ? $rawMeta[$part] : [];
+                    if (count($values) < max(1, count($signatures)) || ! $this->allFilled($values)) {
+                        $incomplete = true;
+                    }
+                }
+
+                if ($incomplete) {
                     $missingMandatory[(int) $questionId] = \App\Support\FormSubmissionPresenter::label($question);
                 }
 
                 continue;
             }
 
-            // Participant name with a signature pad: the name and the drawing are both required.
-            if ($typeId === 18 && $question->participant_include_signature && ! filled($rawMeta['signature'] ?? null)) {
-                $missingMandatory[(int) $questionId] = \App\Support\FormSubmissionPresenter::label($question);
+            // Participant name: the name, the employer (when switched on) and the drawing (when
+            // there is a pad) are all required - for every participant entered.
+            if ($typeId === 18) {
+                // The original names, not $answer: employer/signature text is merged into that.
+                $rawNames = $rawAnswers[$questionId] ?? null;
+                $names = is_array($rawNames) ? array_values($rawNames) : [$rawNames];
+                $incomplete = $names === [] || ! $this->allFilled($names);
+
+                if ($question->participant_include_employer) {
+                    $employers = $rawMeta['employer'] ?? null;
+                    $employers = is_array($employers) ? $employers : [$employers];
+                    if (count($employers) < count($names) || ! $this->allFilled($employers)) {
+                        $incomplete = true;
+                    }
+                }
+
+                if ($question->participant_include_signature && ! filled($rawMeta['signature'] ?? null)) {
+                    $incomplete = true;
+                }
+
+                if ($incomplete) {
+                    $missingMandatory[(int) $questionId] = \App\Support\FormSubmissionPresenter::label($question);
+                }
 
                 continue;
             }
@@ -672,6 +708,22 @@ class MobileProfileController extends Controller
         }
 
         return $response;
+    }
+
+    /**
+     * Every value present and non-blank (one per "Add another" entry).
+     *
+     * @param  array<int|string, mixed>  $values
+     */
+    protected function allFilled(array $values): bool
+    {
+        foreach ($values as $value) {
+            if (! filled(is_string($value) ? trim($value) : $value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

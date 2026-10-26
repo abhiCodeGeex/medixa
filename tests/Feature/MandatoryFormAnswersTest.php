@@ -123,6 +123,57 @@ class MandatoryFormAnswersTest extends TestCase
     }
 
     #[Test]
+    public function a_mandatory_signature_panel_needs_every_part_that_is_switched_on(): void
+    {
+        $this->question(707, 16, ['include_name' => true, 'include_employer' => true, 'include_email' => true, 'include_phone' => true]);
+        $full = ['name' => ['Ann'], 'employer' => ['Acme'], 'email' => ['ann@yopmail.com'], 'phone' => ['0400000000'], 'signature' => [self::SIG]];
+
+        foreach (['employer', 'email', 'phone'] as $part) {
+            $this->submit(['answers_meta' => [707 => array_merge($full, [$part => ['']])]])->assertSessionHasErrors('q_707');
+        }
+        $this->assertSame(0, FormBuilderAnswer::query()->count());
+
+        $this->submit(['answers_meta' => [707 => $full]])->assertSessionHasNoErrors();
+    }
+
+    #[Test]
+    public function a_mandatory_participant_needs_the_employer_when_it_is_switched_on(): void
+    {
+        // With a signature pad (single participant).
+        $this->question(708, 18, ['participant_include_signature' => true, 'participant_include_employer' => true]);
+
+        $this->submit(['answers' => [708 => 'Ann'], 'answers_meta' => [708 => ['employer' => '', 'signature' => self::SIG]]])
+            ->assertSessionHasErrors('q_708');
+
+        $this->submit(['answers' => [708 => 'Ann'], 'answers_meta' => [708 => ['employer' => 'Acme', 'signature' => self::SIG]]])
+            ->assertSessionHasNoErrors();
+    }
+
+    #[Test]
+    public function every_added_participant_needs_an_employer(): void
+    {
+        // Without a pad: "Add another" rows, each with its own employer.
+        $this->question(709, 18, ['participant_include_employer' => true]);
+
+        $this->submit(['answers' => [709 => ['Ann', 'Bob']], 'answers_meta' => [709 => ['employer' => ['Acme', '']]]])
+            ->assertSessionHasErrors('q_709');
+
+        $this->submit(['answers' => [709 => ['Ann', 'Bob']], 'answers_meta' => [709 => ['employer' => ['Acme', 'Beta']]]])
+            ->assertSessionHasNoErrors();
+    }
+
+    #[Test]
+    public function the_page_stars_and_requires_every_part_of_a_mandatory_participant(): void
+    {
+        $this->question(710, 18, ['participant_include_signature' => true, 'participant_include_employer' => true]);
+
+        $html = $this->get("/{$this->client->url}/{$this->profile->id}")->getContent();
+
+        $this->assertMatchesRegularExpression('/Employer \/ company <span class="mandatory_field">\*<\/span><\/label>\s*<input type="text" name="answers_meta\[710\]\[employer\]"[^>]*required/', $html);
+        $this->assertMatchesRegularExpression('/<label>Signature <span class="mandatory_field">\*<\/span><\/label>/', $html);
+    }
+
+    #[Test]
     public function the_page_marks_mandatory_questions_and_no_longer_requires_every_document(): void
     {
         $this->question(705, 4);
