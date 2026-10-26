@@ -40,7 +40,7 @@
             @if ($isVocUser)
                 Profiles linked to your VOC account.
             @else
-                VOC and survey profiles for your organisation.
+                VOCC profiles for your organisation.
             @endif
         </p>
 

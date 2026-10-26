@@ -33,6 +33,17 @@ class VocDashboard extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
+    /**
+     * A client sees their organisation's VOCC profiles here (legacy dashboard/voc, the client's
+     * VOCC tab with its Export List and expiry icons); only a card holder sees "the" VOC
+     * Dashboard. Titled apart so a signed-in client never looks as if they were in a card
+     * holder's session.
+     */
+    public function getTitle(): string
+    {
+        return ConfineVocCardHolder::fences(auth()->user()) ? 'VOC Dashboard' : 'VOCC Profiles';
+    }
+
     protected static ?int $navigationSort = -10;
 
     protected string $view = 'filament.portal.pages.voc-dashboard';
@@ -384,7 +395,9 @@ class VocDashboard extends Page
         }
 
         $vocTypeIds = EquipmentType::query()
-            ->whereIn('slag', ['voc', 'survey'])
+            // Legacy dashboard/voc listed VOC profiles only (getTypeBySlag('voc')); survey
+            // profiles have nothing to do with VOCC and belong to the Master Code List.
+            ->whereIn('slag', ['voc'])
             ->pluck('id');
 
         if ($vocTypeIds->isEmpty()) {
