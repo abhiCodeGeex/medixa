@@ -6,6 +6,7 @@ use App\Filament\Resources\ShortUrls\Pages\CreateShortUrl;
 use App\Filament\Resources\ShortUrls\Pages\EditShortUrl;
 use App\Filament\Resources\ShortUrls\Pages\ListShortUrls;
 use App\Filament\Resources\ShortUrls\Pages\ViewShortUrl;
+use App\Filament\Resources\ShortUrls\RelationManagers\HitsRelationManager;
 use App\Filament\Resources\ShortUrls\Schemas\ShortUrlForm;
 use App\Filament\Resources\ShortUrls\Schemas\ShortUrlInfolist;
 use App\Filament\Resources\ShortUrls\Tables\ShortUrlsTable;
@@ -52,7 +53,7 @@ class ShortUrlResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            HitsRelationManager::class,
         ];
     }
 

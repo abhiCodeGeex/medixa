@@ -32,6 +32,16 @@ class ShortUrlsTable
                     ->label('External reference')
                     ->placeholder('-')
                     ->searchable(),
+                TextColumn::make('hits_count')
+                    ->label('Hits')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('last_hit_at')
+                    ->label('Last hit')
+                    ->since()
+                    ->dateTimeTooltip()
+                    ->placeholder('Never')
+                    ->sortable(),
                 ToggleColumn::make('is_active')
                     ->label('Active'),
                 TextColumn::make('created_at')

@@ -27,6 +27,13 @@ class ShortUrlInfolist
                 IconEntry::make('is_active')
                     ->label('Active')
                     ->boolean(),
+                TextEntry::make('hits_count')
+                    ->label('Total hits')
+                    ->numeric(),
+                TextEntry::make('last_hit_at')
+                    ->label('Last hit')
+                    ->dateTime()
+                    ->placeholder('Never'),
                 TextEntry::make('created_at')
                     ->dateTime()
                     ->placeholder('-'),
