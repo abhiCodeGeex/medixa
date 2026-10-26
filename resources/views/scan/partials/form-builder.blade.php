@@ -19,7 +19,9 @@
                         $star = $question->is_mandatory ? ' <span class="mandatory_field">*</span>' : '';
                         $hasError = $errors->has('q_'.$qid);
                     @endphp
-                    <div id="fb-q-{{ $qid }}" class="{{ $hasError ? 'fb-q-error' : '' }}" style="margin-bottom:.5rem;">
+                    <div id="fb-q-{{ $qid }}" class="{{ $hasError ? 'fb-q-error' : '' }}" style="margin-bottom:.5rem;"
+                        data-sl-mandatory="{{ $question->is_mandatory ? 1 : 0 }}" data-sl-type="{{ $tid }}"
+                        data-sl-label="{{ \App\Support\FormSubmissionPresenter::label($question) }}">
                         @if ($hasError)
                             <div class="fb-q-error-msg">This field is required.</div>
                         @endif
@@ -72,7 +74,9 @@
                                     @foreach ($docChoices as $doc)
                                         <div style="margin-bottom:.35rem;">
                                             <label>
-                                                <input type="checkbox" name="answers[{{ $qid }}][]" value="{{ $doc['title'] }}" {{ $required }}>
+                                                {{-- No `required` per box: that would force EVERY document to be ticked.
+                                                     "At least one" is checked before submit (slMissingMandatory). --}}
+                                                <input type="checkbox" name="answers[{{ $qid }}][]" value="{{ $doc['title'] }}">
                                                 {{ $doc['title'] }}
                                             </label>
                                             @if ($doc['href'])
@@ -452,8 +456,78 @@
                         document.body.classList.add('sl-form-submitting');
                     }
 
+                    // Mandatory answers the browser cannot enforce on its own: a checkbox group or
+                    // document menu (at least one ticked), every row of a grid, and drawn signatures
+                    // (they live in hidden inputs). Without this the form went to the server, came
+                    // back with "required" errors, and the reload lost the visitor's photos and
+                    // signature. The server still checks all of these too.
+                    window.slMissingMandatory = function (scope) {
+                        var missing = [];
+                        scope.querySelectorAll('[data-sl-mandatory="1"]').forEach(function (q) {
+                            var type = parseInt(q.getAttribute('data-sl-type'), 10);
+                            var bad = false;
+                            if (type === 4 || type === 23) {
+                                var boxes = q.querySelectorAll('input[type="checkbox"]');
+                                bad = boxes.length > 0 && !q.querySelector('input[type="checkbox"]:checked');
+                            } else if (type === 7) {
+                                q.querySelectorAll('table.field-grid tbody tr').forEach(function (row) {
+                                    if (row.querySelector('input[type="radio"]') && !row.querySelector('input[type="radio"]:checked')) {
+                                        bad = true;
+                                    }
+                                });
+                            } else if (type === 16) {
+                                q.querySelectorAll('.sl-sig-input').forEach(function (sig) {
+                                    if (!sig.value) {
+                                        bad = true;
+                                    }
+                                });
+                            } else if (type === 18) {
+                                var sig18 = q.querySelector('input[type="hidden"][id^="sig-input-"]');
+                                bad = !!sig18 && !sig18.value;
+                            }
+                            if (bad) {
+                                missing.push(q);
+                            }
+                        });
+                        return missing;
+                    };
+
+                    function slFlagMissing(missing) {
+                        form.querySelectorAll('[data-sl-mandatory].fb-q-error').forEach(function (q) {
+                            q.classList.remove('fb-q-error');
+                            var old = q.querySelector(':scope > .fb-q-error-msg');
+                            if (old) {
+                                old.remove();
+                            }
+                        });
+                        missing.forEach(function (q) {
+                            q.classList.add('fb-q-error');
+                            if (!q.querySelector(':scope > .fb-q-error-msg')) {
+                                var msg = document.createElement('div');
+                                msg.className = 'fb-q-error-msg';
+                                msg.textContent = 'This field is required.';
+                                q.insertBefore(msg, q.firstChild);
+                            }
+                        });
+                        if (missing.length) {
+                            missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            var names = missing.map(function (q) { return q.getAttribute('data-sl-label') || 'a mandatory field'; });
+                            (window.slAlert || alert)('Please complete the highlighted mandatory field'
+                                + (names.length === 1 ? '' : 's') + ': ' + names.slice(0, 5).join(', ')
+                                + (names.length > 5 ? ' and ' + (names.length - 5) + ' more' : '') + '.');
+                        }
+                    }
+
                     form.addEventListener('submit', function (e) {
                         if (submitting) {
+                            e.preventDefault();
+                            e.stopImmediatePropagation();
+                            return;
+                        }
+
+                        var slMissing = window.slMissingMandatory(form);
+                        slFlagMissing(slMissing);
+                        if (slMissing.length) {
                             e.preventDefault();
                             e.stopImmediatePropagation();
                             return;

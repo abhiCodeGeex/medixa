@@ -512,6 +512,47 @@ class MobileProfileController extends Controller
 
             $questionId = $question->question_id;
             $answer = $answerMap[$questionId] ?? null;
+            $typeId = (int) $question->question_type_id;
+            $rawMeta = $validated['answers_meta'][$questionId] ?? $validated['answers_meta'][(string) $questionId] ?? [];
+            $rawMeta = is_array($rawMeta) ? $rawMeta : [];
+
+            // Grid: every row needs an answer, not just one of them.
+            if ($typeId === 7) {
+                $rowNames = $question->options
+                    ->where('question_option_type_id', 5)
+                    ->pluck('option_name')
+                    ->map(fn ($name): string => (string) $name)
+                    ->all();
+
+                if ($rowNames !== []) {
+                    $gridAnswer = is_array($rawAnswers[$questionId] ?? null) ? $rawAnswers[$questionId] : [];
+                    foreach ($rowNames as $rowName) {
+                        if (! filled($gridAnswer[$rowName] ?? null)) {
+                            $missingMandatory[(int) $questionId] = \App\Support\FormSubmissionPresenter::label($question);
+                            break;
+                        }
+                    }
+
+                    continue;
+                }
+            }
+
+            // Signature panel: a typed name is not a signature. Every entry needs its drawing.
+            if ($typeId === 16) {
+                $signatures = is_array($rawMeta['signature'] ?? null) ? $rawMeta['signature'] : [];
+                if ($signatures === [] || in_array(false, array_map(fn ($sig): bool => filled($sig), $signatures), true)) {
+                    $missingMandatory[(int) $questionId] = \App\Support\FormSubmissionPresenter::label($question);
+                }
+
+                continue;
+            }
+
+            // Participant name with a signature pad: the name and the drawing are both required.
+            if ($typeId === 18 && $question->participant_include_signature && ! filled($rawMeta['signature'] ?? null)) {
+                $missingMandatory[(int) $questionId] = \App\Support\FormSubmissionPresenter::label($question);
+
+                continue;
+            }
 
             if (is_array($answer)) {
                 $hasValue = false;
