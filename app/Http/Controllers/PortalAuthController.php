@@ -60,6 +60,10 @@ class PortalAuthController extends Controller
 
         [$user, $cardIds] = $result;
 
+        // Signing in at the VOCC door ends whatever login this browser already had - a client or
+        // admin session must not carry anything into the card holder's session.
+        $this->endExistingLogin($request);
+
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
@@ -81,6 +85,10 @@ class PortalAuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
+
+        // Same at the client door: a card holder (or anyone) already signed in is signed out first,
+        // so the new session starts clean and is only ever the role of the door used.
+        $this->endExistingLogin($request);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             // Accounts migrated from the legacy site whose password could not be carried
@@ -226,6 +234,18 @@ class PortalAuthController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+    }
+
+    /**
+     * Sign out whoever this browser is signed in as before a new login at either door, and drop
+     * everything their session held (door, VOC fence, card ids, panel state). One browser, one
+     * role at a time.
+     */
+    protected function endExistingLogin(Request $request): void
+    {
+        if (Auth::check()) {
+            $this->abandonSession($request);
+        }
     }
 
     /**

@@ -52,11 +52,17 @@ Route::redirect('/privacypolicy/index', '/privacy', 301);
 // Legacy voclogin.php was its own branded sign-in screen — the address printed on cards and
 // handed out at induction. Keep that entry point rather than bouncing it to the generic home.
 Route::get('/voclogin', function () {
-    if (\Illuminate\Support\Facades\Auth::check()) {
+    $user = \Illuminate\Support\Facades\Auth::user();
+
+    // Only a session that came in through THIS door goes straight to the card holder's card.
+    // A client or admin who is signed in used to be sent into the VOC dashboard too, without
+    // ever signing in as a card holder. They get the VOCC sign-in form instead; signing in
+    // there ends their current session first (PortalAuthController::vocLogin).
+    if ($user instanceof \App\Models\User && \App\Support\LoginEntrance::current($user) === \App\Support\LoginEntrance::VOC) {
         return redirect()->to(\App\Filament\Portal\Pages\VocDashboard::getUrl(panel: 'portal'));
     }
 
-    return view('marketing.voclogin');
+    return view('marketing.voclogin', ['signedInAs' => $user?->email]);
 })->name('marketing.voclogin');
 
 // Card holders sign in at their own address. The page above used to post to /portal-login,

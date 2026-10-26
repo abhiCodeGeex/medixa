@@ -22,6 +22,9 @@
                     @csrf
 
                     @if (session('status'))<p class="mkt__login-status">{{ session('status') }}</p>@endif
+                    @if (! empty($signedInAs))
+                        <p class="mkt__login-status">You are signed in as {{ $signedInAs }}. Signing in here as a card holder will sign you out of that account first.</p>
+                    @endif
                     @error('email')<span class="mkt__login-error">{{ $message }}</span>@enderror
                     @error('password')<span class="mkt__login-error">{{ $message }}</span>@enderror
 
