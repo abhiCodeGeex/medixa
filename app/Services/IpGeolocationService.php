@@ -62,6 +62,46 @@ class IpGeolocationService
     }
 
     /**
+     * The visitor IP's timezone (e.g. "Australia/Perth"), or null when it can't be resolved.
+     * Legacy set PHP's timezone to this on every scan-page request (controller/mobile.php
+     * before(), ipgeolocation.io time_zone.name), so submissions were saved in the
+     * submitter's local time. Uses ipgeolocation.io when a key is configured, else the
+     * scan-analytics lookup above (same cache entry, so no extra call).
+     */
+    public function timezoneFor(string $ip): ?string
+    {
+        $ip = trim($ip);
+
+        if (! (bool) config('scanlink.ip_geolocation_enabled', true)
+            || $ip === ''
+            || ! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return null;
+        }
+
+        $apiKey = (string) config('scanlink.ipgeolocation_api_key', '');
+
+        // A failed lookup returns null, which Cache::remember does not keep - the next request retries.
+        $zone = $apiKey !== ''
+            ? Cache::remember('ipgeo.tz.'.$ip, now()->addDay(), function () use ($ip, $apiKey): ?string {
+                try {
+                    $response = Http::timeout(3)->get('https://api.ipgeolocation.io/ipgeo', [
+                        'apiKey' => $apiKey,
+                        'ip' => $ip,
+                        'fields' => 'time_zone',
+                    ]);
+
+                    return $response->ok() ? $this->str($response->json('time_zone.name')) : null;
+                } catch (\Throwable) {
+                    return null;
+                }
+            })
+            : $this->locate($ip)['timezone'];
+
+        // ALL_WITH_BC also accepts older alias names (e.g. Asia/Calcutta) a provider may return.
+        return in_array($zone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true) ? $zone : null;
+    }
+
+    /**
      * Reverse-geocode precise browser GPS coordinates to country / state / city. This is
      * accurate to the visitor's real location, unlike IP geolocation which only resolves to
      * the ISP / mobile-carrier regional gateway (e.g. Gurugram for a Punjab user). Uses

@@ -53,6 +53,8 @@ return [
     // Visitor IP -> country/region/city for scan analytics (legacy used ipgeolocation.io).
     'ip_geolocation_enabled' => (bool) env('SCANLINK_IP_GEOLOCATION_ENABLED', true),
     'ip_geolocation_url' => env('SCANLINK_IP_GEOLOCATION_URL', 'http://ip-api.com/json'),
+    // The client's ipgeolocation.io key: submission times use the submitter's IP timezone, as legacy.
+    'ipgeolocation_api_key' => env('IPGEOLOCATION_API_KEY', ''),
 
     // Google Maps JS API key for the scan-analytics location map (legacy used Google Maps).
     // Leave empty to fall back to the OpenStreetMap/Leaflet map.

@@ -194,7 +194,7 @@ class MobileProfileController extends Controller
                 'surname' => $surname,
                 'mobile' => $mobile,
                 'email' => $email,
-                'created_at' => now(),
+                'created_at' => $this->visitorLocalTime($request),
             ]);
         }
 
@@ -632,6 +632,7 @@ class MobileProfileController extends Controller
         }
 
         $savedAnswers = [];
+        $submittedAt = $this->visitorLocalTime($request);
 
         foreach ($answerMap as $questionId => $answer) {
             $question = $questions->get((int) $questionId);
@@ -666,7 +667,7 @@ class MobileProfileController extends Controller
                 'profile_id' => $profile->id,
                 'question_answer' => (string) $answer,
                 'session_id' => $sessionId,
-                'date_time' => now(),
+                'date_time' => $submittedAt,
                 'app_user_firstname' => $validated['app_user_firstname'] ?? null,
                 'app_user_lastname' => $validated['app_user_lastname'] ?? null,
                 'app_user_email' => $validated['app_user_email'] ?? null,
@@ -1061,6 +1062,26 @@ class MobileProfileController extends Controller
     }
 
     /**
+     * "Now" on the submitter's local wall clock, as legacy saved scan-page data: its mobile
+     * controller set PHP's timezone from the visitor IP (ipgeolocation.io) before every save.
+     * When the IP's zone is unknown, Melbourne (the app timezone) - legacy fell back to Adelaide.
+     */
+    private function visitorLocalTime(Request $request): string
+    {
+        $zone = app(\App\Services\IpGeolocationService::class)->timezoneFor((string) ($request->ip() ?? ''));
+
+        return now($zone ?? config('app.timezone'))->format('Y-m-d H:i:s');
+    }
+
+    /** The time this submission was saved with, so the email and PDF show the same local time. */
+    private function savedSubmissionTime(string $sessionId): \Illuminate\Support\Carbon
+    {
+        $saved = FormBuilderAnswer::query()->where('session_id', $sessionId)->value('date_time');
+
+        return $saved ? \Illuminate\Support\Carbon::parse((string) $saved) : now();
+    }
+
+    /**
      * @param  Collection<int, FormBuilderQuestion>  $questions
      * @param  array<int, string>  $savedAnswers
      */
@@ -1123,7 +1144,7 @@ class MobileProfileController extends Controller
         $html = view('emails.form-submission', [
             'profile' => $profile,
             'profileName' => trim((string) ($profile->code_profile_name ?: $profile->name)),
-            'submittedAt' => now()->format('d/m/Y H:i'),
+            'submittedAt' => $this->savedSubmissionTime($sessionId)->format('d/m/Y H:i'),
             'sessionId' => $sessionId,
             'rows' => $rows,
             'profileLogo' => $profileLogo,
@@ -1279,7 +1300,7 @@ class MobileProfileController extends Controller
                 'logoUrl' => $logoUrl,
                 'sessions' => [[
                     'sessionId' => $sessionId,
-                    'submittedAt' => now()->format('d M Y H:i'),
+                    'submittedAt' => $this->savedSubmissionTime($sessionId)->format('d M Y H:i'),
                     'rows' => $rows,
                 ]],
                 'generatedAt' => now()->format('d M Y H:i'),
