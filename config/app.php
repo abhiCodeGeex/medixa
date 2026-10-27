@@ -59,13 +59,15 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Melbourne time, as the legacy site ran (bootstrap.php:
+    | date_default_timezone_set('Australia/Victoria')). The database holds
+    | years of legacy times written in Melbourne local time, so the app must
+    | write and show the same zone - under UTC, new form submissions showed
+    | 10-11 hours early (often the previous day) beside correct old ones.
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Australia/Melbourne'),
 
     /*
     |--------------------------------------------------------------------------
