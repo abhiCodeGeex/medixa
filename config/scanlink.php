@@ -93,6 +93,8 @@ return [
         'database' => env('LIVE_DB_DATABASE', 'scanlink_development'),
         'username' => env('LIVE_DB_USERNAME'),
         'password' => env('LIVE_DB_PASSWORD'),
+        // An existing connection name to read live from instead (tests); empty = build one from the above.
+        'connection' => env('LIVE_DB_CONNECTION', ''),
     ],
 
     /*
