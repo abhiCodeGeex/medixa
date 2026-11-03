@@ -183,6 +183,23 @@ class ClientPortalPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.hooks.force-light-auth')->render(),
             )
+            // Registration inside the site header and footer, as legacy had it.
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">'
+                    .'<link rel="stylesheet" href="'.asset('css/marketing.css').'?v=10">',
+                scopes: Register::class,
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_START,
+                fn (): string => view('filament.hooks.register-site-header')->render(),
+                scopes: Register::class,
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.hooks.register-site-footer')->render(),
+                scopes: Register::class,
+            )
             ->widgets([])
             ->middleware([
                 EncryptCookies::class,

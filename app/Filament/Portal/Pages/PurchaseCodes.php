@@ -159,14 +159,12 @@ class PurchaseCodes extends Page
             return 0;
         }
 
+        // The same balance as the Code Balance page (legacy showed one figure on both pages):
+        // unused, not deleted codes, expired ones included - they are listed there for renewal.
         return Profile::query()
             ->where('client_id', $client->id)
             ->active()
             ->openSlot()
-            ->where(function ($query): void {
-                $query->whereNull('expired_at')
-                    ->orWhere('expired_at', '>', now());
-            })
             ->count();
     }
 
