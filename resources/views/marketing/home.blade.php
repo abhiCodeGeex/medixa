@@ -276,7 +276,8 @@
     </section>
 
     {{-- ===================== Testimonials ===================== --}}
-    @if (!empty($testimonials) && count($testimonials))
+    {{-- Hidden for now at the client's request; SCANLINK_SHOW_TESTIMONIALS=true brings it back. --}}
+    @if (config('scanlink.show_testimonials') && !empty($testimonials) && count($testimonials))
     <section class="mkt__section">
         <div class="mkt__container">
             <div class="mkt__section-head">

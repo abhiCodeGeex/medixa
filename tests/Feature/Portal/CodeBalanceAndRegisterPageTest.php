@@ -70,8 +70,12 @@ class CodeBalanceAndRegisterPageTest extends TestCase
     }
 
     #[Test]
-    public function other_portal_pages_do_not_get_the_site_header(): void
+    public function the_forgotten_password_page_also_sits_inside_the_site_header_and_footer(): void
     {
-        $this->get('/portal/password-reset/request')->assertDontSee('class="mkt__header"', false);
+        // Legacy welcome.php action_forgot used the site template like every public page.
+        $this->get('/portal/password-reset/request')
+            ->assertOk()
+            ->assertSee('class="mkt__header"', false)
+            ->assertSee('class="mkt__footer"', false);
     }
 }

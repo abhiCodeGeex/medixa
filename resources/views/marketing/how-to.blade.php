@@ -1,29 +1,29 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>How to — ScanLink tutorials</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
-        h1 { color: #008C00; }
-        ul { padding-left: 1.25rem; }
-        li { margin-bottom: 0.75rem; }
-        a { color: #008C00; }
-    </style>
-</head>
-<body>
-    <h1>How to use ScanLink</h1>
-    <p>Video tutorials from the legacy ScanLink help menu. Each title opens the YouTube tutorial in a new tab.</p>
-    <ul>
-        @foreach ($tutorials as $tutorial)
-            <li>
-                <a href="{{ $tutorial['url'] }}" target="_blank" rel="noopener noreferrer" title="{{ $tutorial['title'] }}">
-                    {{ $tutorial['title'] }}
-                </a>
-            </li>
-        @endforeach
-    </ul>
-    <p><a href="{{ route('marketing.home') }}">Back to home</a></p>
-</body>
-</html>
+@extends('marketing.mkt-page')
+
+@section('title', 'How to — ScanLink tutorials')
+@section('meta_description', 'Video tutorials for creating and managing ScanLink codes.')
+
+@section('content')
+    <section class="mkt__page-hero">
+        <div class="mkt__container">
+            <span class="mkt__eyebrow">Help centre</span>
+            <h1>How to use ScanLink</h1>
+            <p>Short video tutorials. Choose one to watch it here.</p>
+        </div>
+    </section>
+
+    <section class="mkt__section">
+        <div class="mkt__container">
+            {{-- Legacy played each tutorial in a popup over the page. These are YouTube embed
+                 URLs, which YouTube refuses to play opened on their own in a new tab. --}}
+            <div class="mkt__faq">
+                @foreach ($tutorials as $tutorial)
+                    <article class="mkt__faq-item">
+                        <h3>{{ $tutorial['title'] }}</h3>
+                        <p><button type="button" class="btn btn-secondary" data-video="{{ $tutorial['url'] }}{{ str_contains($tutorial['url'], '?') ? '&' : '?' }}autoplay=1">Watch the video</button></p>
+                    </article>
+                @endforeach
+            </div>
+        </div>
+    </section>
+@endsection

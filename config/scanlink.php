@@ -50,6 +50,9 @@ return [
     // never blocks and key-dependent screens can proceed.
     'analytics_local_key_fallback' => (bool) env('SCANLINK_ANALYTICS_LOCAL_KEY_FALLBACK', true),
 
+    // Home page "What our clients say" section - hidden until the client asks for it back.
+    'show_testimonials' => (bool) env('SCANLINK_SHOW_TESTIMONIALS', false),
+
     // Visitor IP -> country/region/city for scan analytics (legacy used ipgeolocation.io).
     'ip_geolocation_enabled' => (bool) env('SCANLINK_IP_GEOLOCATION_ENABLED', true),
     'ip_geolocation_url' => env('SCANLINK_IP_GEOLOCATION_URL', 'http://ip-api.com/json'),

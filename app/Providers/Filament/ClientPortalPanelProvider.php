@@ -34,6 +34,13 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class ClientPortalPanelProvider extends PanelProvider
 {
+    /** Signed-out pages that show the public site's header and footer. */
+    private const SITE_CHROME_PAGES = [
+        Register::class,
+        \Filament\Auth\Pages\PasswordReset\RequestPasswordReset::class,
+        \Filament\Auth\Pages\PasswordReset\ResetPassword::class,
+    ];
+
     /**
      * How to submenu — DB catalog with legacy defaults fallback.
      *
@@ -183,22 +190,23 @@ class ClientPortalPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.hooks.force-light-auth')->render(),
             )
-            // Registration inside the site header and footer, as legacy had it.
+            // Registration and forgotten-password pages inside the site header and footer, as
+            // legacy had them (controller/register.php, welcome.php action_forgot).
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): string => '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">'
                     .'<link rel="stylesheet" href="'.asset('css/marketing.css').'?v=10">',
-                scopes: Register::class,
+                scopes: self::SITE_CHROME_PAGES,
             )
             ->renderHook(
                 PanelsRenderHook::BODY_START,
-                fn (): string => view('filament.hooks.register-site-header')->render(),
-                scopes: Register::class,
+                fn (): string => view('filament.hooks.register-site-header', ['howToLinks' => HowToTutorial::catalog()])->render(),
+                scopes: self::SITE_CHROME_PAGES,
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => view('filament.hooks.register-site-footer')->render(),
-                scopes: Register::class,
+                scopes: self::SITE_CHROME_PAGES,
             )
             ->widgets([])
             ->middleware([
