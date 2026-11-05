@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/marketing.css') }}?v=10">
+    <link rel="stylesheet" href="{{ asset('css/marketing.css') }}?v=11">
 </head>
 <body class="mkt">
 <a class="mkt__skip-link" href="#main">Skip to content</a>
@@ -31,7 +31,9 @@
             <a class="mkt__nav-link" href="{{ route('marketing.pricing') }}">Pricing</a>
             <a class="mkt__nav-link" href="{{ route('marketing.contact') }}">Contact us</a>
             <div class="mkt__dropdown">
-                <a class="mkt__nav-link" href="{{ route('marketing.how-to') }}" aria-haspopup="true">How to ▾</a>
+                {{-- Legacy: "How to" only opens its menu; it is not a link. A tap toggles it on touch screens. --}}
+                <button type="button" class="mkt__nav-link" aria-haspopup="true" aria-expanded="false"
+                        onclick="var m = this.nextElementSibling; if (m) { m.dataset.open = m.dataset.open === 'true' ? 'false' : 'true'; this.setAttribute('aria-expanded', m.dataset.open); }">How to ▾</button>
                 @if (!empty($howTo))
                     <ul class="mkt__dropdown-menu">
                         @foreach ($howTo as $howto)

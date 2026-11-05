@@ -13,7 +13,9 @@
             <a class="mkt__nav-link" href="{{ route('marketing.pricing') }}">Pricing</a>
             <a class="mkt__nav-link" href="{{ route('marketing.contact') }}">Contact us</a>
             <div class="mkt__dropdown">
-                <a class="mkt__nav-link" href="{{ route('marketing.how-to') }}" aria-haspopup="true">How to ▾</a>
+                {{-- Legacy: "How to" only opens its menu; it is not a link. A tap toggles it on touch screens. --}}
+                <button type="button" class="mkt__nav-link" aria-haspopup="true" aria-expanded="false"
+                        onclick="var m = this.nextElementSibling; if (m) { m.dataset.open = m.dataset.open === 'true' ? 'false' : 'true'; this.setAttribute('aria-expanded', m.dataset.open); }">How to ▾</button>
                 @if (!empty($howTo))
                     <ul class="mkt__dropdown-menu">
                         @foreach ($howTo as $howto)

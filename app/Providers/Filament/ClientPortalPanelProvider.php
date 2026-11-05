@@ -195,7 +195,7 @@ class ClientPortalPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): string => '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">'
-                    .'<link rel="stylesheet" href="'.asset('css/marketing.css').'?v=10">',
+                    .'<link rel="stylesheet" href="'.asset('css/marketing.css').'?v=11">',
                 scopes: self::SITE_CHROME_PAGES,
             )
             ->renderHook(
