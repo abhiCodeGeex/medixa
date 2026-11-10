@@ -26,7 +26,9 @@ class ContactFormTest extends TestCase
             ->assertSee('Contact us')
             ->assertSee('Verification Code:')
             ->assertSee('+61 0364314025')
-            ->assertSee('Emu Heights');
+            // The street address was removed at the client's request.
+            ->assertDontSee('Wattle Ave')
+            ->assertDontSee('Emu Heights');
     }
 
     public function test_captcha_image_is_available(): void

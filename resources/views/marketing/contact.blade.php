@@ -52,11 +52,6 @@
                     <h3>ScanLink</h3>
                     <p>Submit your enquiry with the form, or call us during business hours Monday to Friday.</p>
                     <p class="tel">+61 03 6431 4025</p>
-                    <p>
-                        5 Wattle Ave,<br>
-                        Emu Heights, Tasmania, 7320<br>
-                        Australia
-                    </p>
                 </aside>
             </div>
         </div>

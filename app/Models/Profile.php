@@ -58,6 +58,21 @@ class Profile extends Model
             }
         });
 
+        // A URL profile has no Code Profile Name field - its title is "Application" (name). The
+        // dashboard sorts on code_profile_name, so copy the title across or URL profiles sort as
+        // blanks.
+        static::saving(function (Profile $profile): void {
+            if (! $profile->isDirty(['name', 'type_id']) && filled(trim((string) $profile->code_profile_name))) {
+                return;
+            }
+
+            $slug = EquipmentType::query()->whereKey($profile->type_id)->value('slag');
+
+            if ($slug === 'code') {
+                $profile->code_profile_name = trim((string) $profile->name);
+            }
+        });
+
         static::retrieved(function (Profile $profile): void {
             foreach (['activation_start_date', 'activation_end_date', 'voc_dob'] as $column) {
                 $raw = $profile->getAttributes()[$column] ?? null;

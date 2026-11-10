@@ -81,15 +81,8 @@
                     Submit your enquiry with the 'contact us' form or
                     alternatively call us during business hours from Monday to Friday on...
                 </section>
-                <section class="sl-portal-contact__box-section">
-                    <span class="sl-portal-contact__tel">+61 0364314025</span>
-                </section>
                 <section class="sl-portal-contact__box-section sl-portal-contact__box-section--last">
-                    <span class="sl-portal-contact__address">
-                        <strong>ScanLink</strong><br/>
-                        5 Wattle Ave,<br/>
-                        Emu Heights, Tasmania, 7320
-                    </span>
+                    <span class="sl-portal-contact__tel">+61 0364314025</span>
                 </section>
             </section>
         </div>
