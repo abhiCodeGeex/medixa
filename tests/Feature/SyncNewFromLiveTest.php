@@ -15,8 +15,8 @@ use Tests\TestCase;
 
 /**
  * scanlink:sync-new-from-live against a second database standing in for live (legacy schema:
- * portal users in `users`). Ids start above the 11 Sep import's (clients 516, client_users 647,
- * profiles 6590, qrimage 10509).
+ * portal users in `users`). Ids start above the 13 Nov 2026 export's (clients 518, client_users 652,
+ * profiles 6943, qrimage 10679).
  */
 class SyncNewFromLiveTest extends TestCase
 {
