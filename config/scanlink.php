@@ -100,6 +100,10 @@ return [
         'connection' => env('LIVE_DB_CONNECTION', ''),
     ],
 
+    // Nightly scanlink:sync-new-from-live. Off: galadb1 is not reachable from our servers and no
+    // access will be given, so new live data arrives as export files instead (run the command by hand).
+    'live_sync_enabled' => (bool) env('SCANLINK_LIVE_SYNC_ENABLED', false),
+
     /*
     |--------------------------------------------------------------------------
     | Physical QR label prices (AUD) — legacy dashboard constants

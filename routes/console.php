@@ -18,6 +18,8 @@ Schedule::command(SendAccountExpiryNotices::class)->dailyAt('06:15');
 Schedule::command(SendParticipantReminders::class)->dailyAt('07:00');
 Schedule::command(SendVocDocumentExpiryNotifications::class)->dailyAt('06:30');
 // New rows from the live (legacy) database, converted as the import did. Midnight, app timezone.
+// Paused unless SCANLINK_LIVE_SYNC_ENABLED=true (no network access to the live DB).
 Schedule::command(SyncNewFromLive::class)->dailyAt('00:00')
+    ->when(fn (): bool => (bool) config('scanlink.live_sync_enabled'))
     ->withoutOverlapping(180)
     ->appendOutputTo(storage_path('logs/live-sync.log'));

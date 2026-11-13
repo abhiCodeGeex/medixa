@@ -158,6 +158,20 @@ class SyncNewFromLiveTest extends TestCase
     }
 
     #[Test]
+    public function the_nightly_run_is_paused_unless_switched_on(): void
+    {
+        $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->first(fn ($e) => str_contains((string) $e->command, 'scanlink:sync-new-from-live'));
+        $this->assertNotNull($event, 'still scheduled, only gated');
+
+        config(['scanlink.live_sync_enabled' => false]);
+        $this->assertFalse($event->filtersPass($this->app));
+
+        config(['scanlink.live_sync_enabled' => true]);
+        $this->assertTrue($event->filtersPass($this->app));
+    }
+
+    #[Test]
     public function a_dry_run_writes_nothing(): void
     {
         $this->seedLiveCustomer();
