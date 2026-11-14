@@ -199,7 +199,8 @@
                 <p>Click any card to download a PDF information sheet.</p>
             </div>
             @php
-                $pdfBase = 'https://scanlink.com.au/download_file.php';
+                // Served from our own copy of the legacy images/brochure folder (/mnt/efs/legacy via
+                // public/images/brochure). The old site's download_file.php is no longer reachable.
                 $apps = [
                     ['ScanLink-Hotel-Surveys.pdf', 'ScanLink-Hotel-Surveys.jpg', 'Hotel Surveys'],
                     ['Museum-Flyer.pdf', 'Museum-Flyer.jpg', 'Arts & Culture'],
@@ -212,7 +213,7 @@
             @endphp
             <div class="mkt__apps">
                 @foreach ($apps as $app)
-                    <a class="mkt__app-card" href="{{ $pdfBase }}?filename={{ urlencode($app[0]) }}&filepath=images/brochure" target="_blank" rel="noopener">
+                    <a class="mkt__app-card" href="{{ asset('images/brochure/'.$app[0]) }}" download>
                         <span class="mkt__app-thumb"><img src="{{ asset('images/'.$app[1]) }}?v=2" alt="{{ $app[2] }} information sheet"></span>
                         <p>{{ $app[2] }}</p>
                     </a>
