@@ -40,6 +40,11 @@ return [
     | Galatech / legacy analytics API (public scan ping + charts)
     |--------------------------------------------------------------------------
     */
+    // Off: the old site and Galatech API hosts no longer answer, and every call waited up to
+    // 10s per URL (on public scans, profile saves and deletes). Scans are recorded and read
+    // locally (ana_item_analytics) and keys fall back to local ones. Set true only if a
+    // remote analytics API comes back.
+    'analytics_api_enabled' => (bool) env('SCANLINK_ANALYTICS_API_ENABLED', false),
     'analytics_api_url' => env('SCANLINK_ANALYTICS_API_URL', 'https://www.scanlink.com.au/api/web/api.php/'),
     'analytics_api_fallback_urls' => array_values(array_filter([
         env('SCANLINK_ANALYTICS_API_FALLBACK_URL'),

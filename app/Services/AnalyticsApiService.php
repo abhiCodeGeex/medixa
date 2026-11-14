@@ -42,6 +42,14 @@ class AnalyticsApiService
 
     protected function get(string $path, array $query = []): mixed
     {
+        // Remote API switched off (config scanlink.analytics_api_enabled): answer "no data" at
+        // once so callers use their local fallbacks without waiting on dead hosts.
+        if (! (bool) config('scanlink.analytics_api_enabled', false)) {
+            static::$remoteAvailable = false;
+
+            return null;
+        }
+
         $lastError = null;
 
         foreach ($this->baseUrls() as $baseUrl) {

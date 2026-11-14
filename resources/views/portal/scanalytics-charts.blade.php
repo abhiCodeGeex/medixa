@@ -72,7 +72,7 @@
         <div class="clear" style="clear:both;"></div>
         <div id="switcher" style="position:relative; height:5%; float:left;"></div>
         <button onclick="window.print()" class="print-btn" style="float:left; margin-left:10px;">
-            <img src="https://scanlink.com.au/images/print.png" alt="Print" onerror="this.style.display='none'" />
+            @svg('heroicon-o-printer', '', ['style' => 'width:28px;height:28px;vertical-align:middle;', 'aria-label' => 'Print'])
         </button>&nbsp;
         <button onclick="window.print()" class="print-btn">Download PDF</button>
         <div class="clear" style="clear:both;"></div>

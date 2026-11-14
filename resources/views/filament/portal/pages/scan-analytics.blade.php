@@ -874,7 +874,7 @@
                         @php($scanPct = $analyticsCount == 0 ? ($formSubmissionCount == 0 ? '0%' : '100%') : number_format((($formSubmissionCount * 100) / $analyticsCount), 2).'%')
                         <div>
                             <h2 style="padding-left:50px;font-size:35px;">
-                                <img align="top" src="https://scanlink.com.au/images/pie_icon.png" width="50" onerror="this.style.display='none'" />&nbsp;&nbsp;Form Analytics
+                                @svg('heroicon-o-chart-pie', '', ['style' => 'width:50px;height:50px;vertical-align:top;display:inline-block;color:#008c00;', 'aria-hidden' => 'true'])&nbsp;&nbsp;Form Analytics
                             </h2>
                             <button type="button" wire:click="exportAnalytics" style="border:0;background:none;padding:0;cursor:pointer;">
                                 <div class="export-analytics-btn">EXPORT ANALYTICS</div>
