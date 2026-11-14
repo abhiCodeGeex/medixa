@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Mail\AccountRenewalNotification;
 use App\Models\ClientUser;
-use App\Models\Setting;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 
@@ -56,7 +55,10 @@ class UserRenewalService
             return;
         }
 
-        $fromEmail = Setting::valueFor('contact_email') ?? config('mail.from.address');
+        // Every outgoing email is sent as the site's own sender (MAIL_FROM_ADDRESS, info@ on
+        // live). The contact_email setting is where enquiries are delivered, not a sender: the
+        // mail service only accepts addresses on the verified scanlink.com.au domain.
+        $fromEmail = config('mail.from.address');
 
         try {
             Mail::to($user->email)

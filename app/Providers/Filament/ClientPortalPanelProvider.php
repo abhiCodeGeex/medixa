@@ -101,10 +101,10 @@ class ClientPortalPanelProvider extends PanelProvider
                 'primary' => Color::hex('#008C00'),
             ])
             ->brandName('ScanLink')
-            ->brandLogo(asset('images/scanlink-logo.png'))
-            ->darkModeBrandLogo(asset('images/scanlink-logo.png'))
+            ->brandLogo('/images/scanlink-logo.png')
+            ->darkModeBrandLogo('/images/scanlink-logo.png')
             ->brandLogoHeight('2.75rem')
-            ->favicon(asset('images/scanlink-logo.png'))
+            ->favicon('/images/scanlink-logo.png')
             ->sidebarCollapsibleOnDesktop()
             ->sidebarFullyCollapsibleOnDesktop()
             ->collapsedSidebarWidth('3.25rem')

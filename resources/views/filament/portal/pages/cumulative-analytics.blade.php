@@ -360,10 +360,9 @@
 
                 @if ($viewMode === 'charts')
                     <div class="sl-ca__section-title">
-                        @if (file_exists(public_path('images/pie_icon.png')))
-                            <img src="{{ asset('images/pie_icon.png') }}" alt="">
-                        @endif
-                        Form Analytics
+                        {{-- Legacy showed images/pie_icon.png here; that file never came across, so the
+                             same pie icon the Scanalytics page uses is drawn instead. --}}
+                        @svg('heroicon-o-chart-pie', '', ['style' => 'width:50px;height:50px;vertical-align:top;display:inline-block;color:#008c00;', 'aria-hidden' => 'true'])&nbsp;&nbsp;Form Analytics
                     </div>
 
                     @if ($formCharts === [])
