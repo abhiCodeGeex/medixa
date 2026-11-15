@@ -231,11 +231,11 @@
                     <h2>The Hellenic Museum brings exhibitions to life</h2>
                     <p>See how the Hellenic Museum uses ScanLink to create engaging mobile interactive exhibitions.</p>
                     <div class="mkt__hero-cta">
-                        <button type="button" class="btn btn-primary" data-video="https://www.youtube.com/embed/kzARc58KXTA?rel=0&autoplay=1">Watch the video</button>
+                        <button type="button" class="btn btn-primary" data-video="https://www.youtube.com/embed/Tgq2qBexQO8?rel=0&start=14&autoplay=1">Watch the video</button>
                     </div>
                 </div>
                 <div class="mkt__video">
-                    <iframe src="https://www.youtube.com/embed/kzARc58KXTA?rel=0" title="Hellenic Museum uses ScanLink" allowfullscreen loading="lazy"></iframe>
+                    <iframe src="https://www.youtube.com/embed/Tgq2qBexQO8?rel=0&start=14" title="Mobile Interactive Hellenic Museum" allowfullscreen loading="lazy"></iframe>
                 </div>
             </div>
         </div>
@@ -357,11 +357,11 @@
                     <h2>5 tips to help make your QR code initiative a success</h2>
                     <p>Practical advice for placement, calls to action and measuring results.</p>
                     <div class="mkt__hero-cta">
-                        <button type="button" class="btn btn-primary" data-video="https://www.youtube.com/embed/5c8EnTAMEl4?rel=0&autoplay=1">Watch the video</button>
+                        <button type="button" class="btn btn-primary" data-video="https://www.youtube.com/embed/P_Ytz8Ym4O0?rel=0&autoplay=1">Watch the video</button>
                     </div>
                 </div>
                 <div class="mkt__video">
-                    <iframe src="https://www.youtube.com/embed/5c8EnTAMEl4?rel=0" title="5 tips for QR code success" allowfullscreen loading="lazy"></iframe>
+                    <iframe src="https://www.youtube.com/embed/P_Ytz8Ym4O0?rel=0" title="QR Code Best Practices - Rules of Engagement" allowfullscreen loading="lazy"></iframe>
                 </div>
             </div>
         </div>

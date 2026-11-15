@@ -11,7 +11,7 @@
             <p>Build forms that are completed on a smartphone or tablet, then submitted and recorded instantly.</p>
             <div class="mkt__hero-cta">
                 <a class="btn btn-primary btn-lg" href="{{ $register }}">Get started free</a>
-                <button type="button" class="btn btn-secondary btn-lg" data-video="https://www.youtube.com/embed/MK6pIu_gf0A?rel=0&autoplay=1">Give it a try</button>
+                <button type="button" class="btn btn-secondary btn-lg" data-video="https://www.youtube.com/embed/pY_CUrVuN1M?rel=0&autoplay=1">Give it a try</button>
             </div>
         </div>
     </section>
@@ -32,11 +32,11 @@
                     <h2>Scan, complete, recorded</h2>
                     <p>Create your mobile interactive form and print your code. Mobile and tablet users scan it to instantly access the form and complete it on their device. The date, time, device type, location and response are recorded instantly.</p>
                     <div class="mkt__hero-cta">
-                        <button type="button" class="btn btn-primary" data-video="https://www.youtube.com/embed/MK6pIu_gf0A?rel=0&autoplay=1">Watch it in action</button>
+                        <button type="button" class="btn btn-primary" data-video="https://www.youtube.com/embed/pY_CUrVuN1M?rel=0&autoplay=1">Watch it in action</button>
                     </div>
                 </div>
                 <div class="mkt__video">
-                    <iframe src="https://www.youtube.com/embed/MK6pIu_gf0A?rel=0" title="ScanLink Form Builder" allowfullscreen loading="lazy"></iframe>
+                    <iframe src="https://www.youtube.com/embed/pY_CUrVuN1M?rel=0" title="ScanLink Mobile Interactive Forms" allowfullscreen loading="lazy"></iframe>
                 </div>
             </div>
         </div>

@@ -150,10 +150,13 @@ class MarketingController extends Controller
 
     public function enquiry(): View
     {
-        return view('marketing.enquiry', $this->marketingLayoutData());
+        return view('marketing.enquiry', [
+            ...$this->marketingLayoutData(),
+            'recaptcha' => app(RecaptchaService::class),
+        ]);
     }
 
-    public function submitEnquiry(Request $request): RedirectResponse
+    public function submitEnquiry(Request $request, ContactCaptchaService $captcha, RecaptchaService $recaptcha): RedirectResponse
     {
         $companyName = trim((string) $request->input('companyName', ''));
         $contactName = trim((string) $request->input('contactName', ''));
@@ -162,15 +165,35 @@ class MarketingController extends Controller
         if ($companyName === '' || $contactName === '' || $email === '') {
             return redirect()
                 ->route('marketing.enquiry')
-                ->withInput()
+                ->withInput($request->except('captcha'))
                 ->withErrors(['form' => 'Company name, contact name and email are required.']);
         }
 
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return redirect()
                 ->route('marketing.enquiry')
-                ->withInput()
+                ->withInput($request->except('captcha'))
                 ->withErrors(['email' => 'Please enter a valid email address.']);
+        }
+
+        // The solutions enquiry had no captcha at all, so bots posted junk straight through.
+        // Same rule as the contact form: invisible reCAPTCHA v3 when the keys are set, the
+        // picture captcha when they are not. Checked before any mail goes out.
+        $usesRecaptcha = $recaptcha->enabled();
+
+        $passed = $usesRecaptcha
+            ? $recaptcha->verify((string) $request->input('g-recaptcha-response'), $request)
+            : $captcha->valid(trim((string) $request->input('captcha', '')));
+
+        if (! $passed) {
+            return redirect()
+                ->route('marketing.enquiry')
+                ->withInput($request->except('captcha'))
+                ->withErrors([
+                    'captcha' => $usesRecaptcha
+                        ? 'We could not verify that you are human. Please try again.'
+                        : 'Invalid Verification Code...',
+                ]);
         }
 
         $interestLabels = [
