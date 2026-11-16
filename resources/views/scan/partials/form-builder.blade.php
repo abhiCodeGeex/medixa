@@ -404,7 +404,20 @@
                         @endswitch
                     </div>
                 @endforeach
-                <p style="margin-top:.5rem;"><input class="submit-btn" type="submit" value="Submit"></p>
+                @php
+                    // Legacy (views/mobile/index.php) printed Submit only when the form had at least
+                    // one field to fill in ($input_count > 0). Text, headings, images, dividers,
+                    // spacers and web-link / document buttons are display-only, so a form made of
+                    // just those (e.g. a page of buttons) has nothing to submit - showing the button
+                    // there sent customers empty submissions.
+                    $slDisplayOnlyTypes = [2, 10, 11, 12, 13, 14, 20, 21];
+                    $slHasInputs = $questions->contains(
+                        fn ($q): bool => ! in_array((int) $q->question_type_id, $slDisplayOnlyTypes, true)
+                    );
+                @endphp
+                @if ($slHasInputs)
+                    <p style="margin-top:.5rem;"><input class="submit-btn" type="submit" value="Submit"></p>
+                @endif
                 @if ($errors->any())
                     <script>
                         // Bring the visitor straight to the problem after the redirect back.
