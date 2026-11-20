@@ -459,6 +459,26 @@
                 try { return !! (c && c.get('profileIsDirty')); } catch (e) { return false; }
             };
 
+            // Re-judge the button whenever the server's answer changes. The request hooks
+            // below call refresh() as the response lands, but before Livewire has applied the
+            // new profileIsDirty - so an edit that fires no input/change event and redraws
+            // nothing (Filament's pop-up date picker: profile 6582) left SAVE disabled although
+            // the server had said "changed". Ids, not a flag on the component: Livewire.find()
+            // returns $wire, where setting a property would send it to the server.
+            var watchedEditors = {};
+
+            var watchServerDirty = function () {
+                var c = editorComponent();
+
+                if (! c || watchedEditors[c.id] || typeof c.$watch !== 'function') { return; }
+
+                watchedEditors[c.id] = true;
+
+                try {
+                    c.$watch('profileIsDirty', function () { refresh(); });
+                } catch (e) { watchedEditors[c.id] = false; }
+            };
+
             // Controls that are not part of the profile: typing in them changes nothing SAVE
             // would persist. The server would say "clean" anyway; this just avoids lighting
             // the button up for a moment.
@@ -704,6 +724,8 @@
 
                 booted = true;
 
+                watchServerDirty();
+
                 // Fields appear and disappear as the form reacts, and a morph re-renders the
                 // button from server markup, so both need re-judging afterwards.
                 // morph.updated fires once per patched NODE - well over a thousand times when a
@@ -725,6 +747,7 @@
                         // the person's hands.
                         if (pendingSave) { settle(); }
 
+                        watchServerDirty();
                         bind();
                         refresh();
                         reposition();
@@ -828,6 +851,7 @@
             // every visit stacked duplicate handlers), so only this page's state is reset.
             document.addEventListener('livewire:navigated', function () {
                 boot();
+                watchServerDirty();
 
                 clientDirty = false;
                 saving = false;
