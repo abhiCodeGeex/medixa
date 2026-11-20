@@ -117,4 +117,27 @@ class ProfileUnsavedChangesTest extends TestCase
 
         $this->assertTrue($page->instance()->profileHasUnsavedChanges());
     }
+
+    /**
+     * Profile 6582: picking new activation dates left SAVE disabled. Filament's pop-up calendar
+     * fires no input/change event and kept the day client-side, so neither the page nor the
+     * server heard of it. The two date fields are live now: a pick syncs at once.
+     */
+    public function test_the_activation_dates_sync_on_pick_and_arm_save(): void
+    {
+        $page = Livewire::test(EditProfile::class, ['record' => $this->profile->id]);
+
+        $fields = $page->instance()->form->getFlatFields(withHidden: true);
+
+        foreach (['activation_start_date', 'activation_end_date'] as $name) {
+            $this->assertArrayHasKey($name, $fields, $name.' should be on the exhibit editor');
+            $this->assertTrue($fields[$name]->isLive(), $name.' must be live, or a picked day never reaches the server');
+        }
+
+        $page->set('data.activation_start_date', now()->addDay()->toDateString())
+            ->set('data.activation_end_date', now()->addDays(10)->toDateString());
+
+        $this->assertTrue($page->instance()->profileHasUnsavedChanges());
+        $page->assertSet('profileIsDirty', true);
+    }
 }

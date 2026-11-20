@@ -273,16 +273,21 @@ class Profile extends Model
     /**
      * The logo shown in the footer of this card, or null for the "Powered by ScanLink" default.
      *
-     * Legacy took it from the user who owns the code (mobile.php:201) and nowhere else, so a
-     * client whose codes are spread across several admins saw the logo on one admin's cards and
-     * the default on the rest. The account owner's logo now stands in for anyone who has not set
-     * one of their own: the company mark covers every card, and an admin who uploads their own
-     * still overrides it for theirs, which is the behaviour legacy allowed.
+     * One logo per account: the account owner's (the role-5 user, set on My Account), on every
+     * card the account has, whoever created the card. Legacy took it from the code's owner
+     * instead (mobile.php:201), so cards made by a sub-user kept showing whatever old logo that
+     * sub-user once had (profile 6754: HIA's new logo on 2,251 cards, an old one on the 10 made
+     * by sub-user 145). Only an account with no owner row at all falls back to the card's owner.
      */
     public function footerLogoUrl(): ?string
     {
-        return $this->owner?->footerLogoUrl()
-            ?? $this->client?->primaryUser?->footerLogoUrl();
+        $accountOwner = $this->client?->primaryUser;
+
+        if ($accountOwner !== null) {
+            return $accountOwner->footerLogoUrl();
+        }
+
+        return $this->owner?->footerLogoUrl();
     }
 
     public function equipmentType(): BelongsTo

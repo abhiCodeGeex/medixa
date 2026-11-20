@@ -245,6 +245,9 @@ class EditAccount extends Page implements HasTable
                             ->extraAttributes(['class' => 'sl-logo-upload'])
                             ->helperText('Upload Company Logo: (File type JPG, JPEG, PNG, GIF) (Max file size 1MB)')
                             ->maxSize(1024)
+                            // Every card shows the account owner's footer logo (Profile::footerLogoUrl),
+                            // so only the owner is offered the field; anyone else's would do nothing.
+                            ->visible(fn (): bool => $this->currentClientUser()?->role === ClientUserRole::Primary)
                             ->columnSpanFull()),
                     ]),
             ]);
@@ -409,7 +412,10 @@ class EditAccount extends Page implements HasTable
             'town' => $data['town'],
             'phone' => $data['phone'] ?: 0,
             'postal_code' => $data['postal_code'] ?: 0,
-            'footer_logo' => $this->imageToStore($data, 'footer_logo', (string) $member->footer_logo, 'logos'),
+            // The field is only on the form for the account owner; anyone else keeps what is stored.
+            'footer_logo' => $member->role === ClientUserRole::Primary
+                ? $this->imageToStore($data, 'footer_logo', (string) $member->footer_logo, 'logos')
+                : (string) $member->footer_logo,
         ]);
 
         $clientPayload = [

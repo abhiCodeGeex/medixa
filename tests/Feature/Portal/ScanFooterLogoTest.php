@@ -71,8 +71,9 @@ class ScanFooterLogoTest extends TestCase
     }
 
     #[Test]
-    public function an_admin_who_set_their_own_logo_keeps_it(): void
+    public function an_admins_own_logo_no_longer_overrides_the_account_logo(): void
     {
+        // One logo per account (client's choice, 2026-11-20): the owner's, on every card.
         [$client, $owner] = $this->clientWithOwner();
         Storage::disk('public')->put('logos/01COMPANY.png', 'png');
         Storage::disk('public')->put('logos/01THEIRS.png', 'png');
@@ -86,8 +87,47 @@ class ScanFooterLogoTest extends TestCase
 
         $this->get($this->cardUrl($client, $this->cardOwnedBy($client, $otherAdmin)))
             ->assertSuccessful()
-            ->assertSee(Storage::disk('public')->url('logos/01THEIRS.png'), false)
-            ->assertDontSee(Storage::disk('public')->url('logos/01COMPANY.png'), false);
+            ->assertSee(Storage::disk('public')->url('logos/01COMPANY.png'), false)
+            ->assertDontSee(Storage::disk('public')->url('logos/01THEIRS.png'), false);
+    }
+
+    #[Test]
+    public function a_sub_users_old_legacy_logo_gives_way_to_the_account_logo(): void
+    {
+        // Profile 6754: made by a sub-user who still had an old logo from the legacy site.
+        [$client, $owner] = $this->clientWithOwner();
+        Storage::disk('public')->put('logos/01NEWCOMPANY.png', 'png');
+        Storage::disk('legacy_media')->put('logo/5dd25e4b7fc09.png', 'png');
+        $owner->update(['footer_logo' => '01NEWCOMPANY.png']);
+
+        $subUser = ClientUser::factory()->subUser()->create([
+            'client_id' => $client->id,
+            'is_sub_user' => true,
+            'footer_logo' => '5dd25e4b7fc09.png',
+        ]);
+
+        $this->get($this->cardUrl($client, $this->cardOwnedBy($client, $subUser)))
+            ->assertSuccessful()
+            ->assertSee(Storage::disk('public')->url('logos/01NEWCOMPANY.png'), false)
+            ->assertDontSee('5dd25e4b7fc09.png', false);
+    }
+
+    #[Test]
+    public function an_account_without_a_logo_shows_the_default_even_if_a_sub_user_has_one(): void
+    {
+        [$client] = $this->clientWithOwner();
+        Storage::disk('legacy_media')->put('logo/5dd25e4b7fc09.png', 'png');
+
+        $subUser = ClientUser::factory()->subUser()->create([
+            'client_id' => $client->id,
+            'is_sub_user' => true,
+            'footer_logo' => '5dd25e4b7fc09.png',
+        ]);
+
+        $this->get($this->cardUrl($client, $this->cardOwnedBy($client, $subUser)))
+            ->assertSuccessful()
+            ->assertSee('PoweredbyScanLink.png', false)
+            ->assertDontSee('5dd25e4b7fc09.png', false);
     }
 
     #[Test]

@@ -94,9 +94,14 @@ class PortalProfileForm
                                 '<span class="set-activation-period" style="color:#e67e22;font-size:12px;">Set activation period (optional)<br>Leave date fields blank if this does not apply.</span>'
                             ))
                             ->columnSpanFull(),
+                        // live(): Filament's pop-up calendar fires no input/change event and keeps
+                        // the picked day client-side until something else syncs, so neither side
+                        // of the SAVE button's change check saw a new date (profile 6582). A live
+                        // field syncs on pick, and TracksUnsavedProfileChanges arms SAVE.
                         DatePicker::make('activation_start_date')
                             ->label('Start Date')
                             ->native(false)
+                            ->live()
                             ->displayFormat('d-m-Y')
                             // Legacy: if one activation date is set, the other is required.
                             ->required(fn (Get $get): bool => filled($get('activation_end_date')))
@@ -109,6 +114,7 @@ class PortalProfileForm
                         DatePicker::make('activation_end_date')
                             ->label('End Date')
                             ->native(false)
+                            ->live()
                             ->displayFormat('d-m-Y')
                             ->required(fn (Get $get): bool => filled($get('activation_start_date')))
                             ->afterOrEqual('activation_start_date')
