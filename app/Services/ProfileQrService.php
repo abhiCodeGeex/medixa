@@ -544,12 +544,46 @@ class ProfileQrService
             return $binary;
         }
 
-        // TIFF/EPS need ImageMagick. Rather than hand out a PNG under a .tiff/.eps name
+        // TIFF/EPS: legacy shelled out to ImageMagick (`convert code.png code.eps`). The image
+        // ships the `magick` CLI (Dockerfile), so do the same when the PHP extension is absent.
+        $cli = $this->imageMagickBinary();
+
+        if ($cli !== null) {
+            $process = new \Symfony\Component\Process\Process(
+                [$cli, $sourcePath, ($extension === 'jpg' ? 'jpeg' : $extension).':-'],
+                timeout: 60,
+            );
+            $process->run();
+            $binary = $process->getOutput();
+
+            if ($process->isSuccessful() && $binary !== '') {
+                return $binary;
+            }
+
+            throw new \RuntimeException('ImageMagick could not convert the QR code to '.strtoupper($extension).': '
+                .trim($process->getErrorOutput()));
+        }
+
+        // No ImageMagick at all. Rather than hand out a PNG under a .tiff/.eps name
         // (a corrupt file), fail clearly so the UI can ask for a supported format.
         throw new \App\Exceptions\UnsupportedDownloadFormatException(
             'The '.strtoupper($extension).' format requires ImageMagick, which is not available on this server. '
             .'Please choose PDF, PNG or JPG instead.'
         );
+    }
+
+    /** ImageMagick's command-line tool: `magick` (v7), or `convert` (v6, what legacy used). */
+    protected function imageMagickBinary(): ?string
+    {
+        foreach (['magick', 'convert'] as $name) {
+            $path = (new \Symfony\Component\Process\ExecutableFinder)->find($name);
+
+            if ($path !== null) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 
     /**

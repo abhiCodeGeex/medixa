@@ -29,6 +29,11 @@ RUN set -eux; \
     apk del --no-network $PHPIZE_DEPS; \
     rm -rf /tmp/pear /var/cache/apk/*
 
+# QR "Download As" TIFF / EPS (legacy ran ImageMagick's `convert` for these). The `magick`
+# CLI with its TIFF and PostScript coders (Ghostscript for PS/EPS); ProfileQrService shells
+# out to it. A layer of its own so adding it does not rebuild the PHP layer above.
+RUN apk add --no-cache imagemagick imagemagick-tiff imagemagick-jpeg imagemagick-pdf ghostscript
+
 COPY docker/php/conf.d/zz-performance.ini /usr/local/etc/php/conf.d/zz-performance.ini
 COPY docker/php/docker-entrypoint.sh /usr/local/bin/scanlink-entrypoint.sh
 
