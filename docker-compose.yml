@@ -4,6 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: scanlink-laravel-app
+    restart: unless-stopped
     working_dir: /var/www/html
     volumes:
       - ./:/var/www/html
@@ -78,9 +79,29 @@ services:
       REDIS_CLIENT: phpredis
       REDIS_HOST: redis
 
+  # Works off the Redis queue (QUEUE_CONNECTION=redis). Without it anything queued is never
+  # sent - which is how password-reset emails went missing in Nov 2026. A copy of `scheduler`
+  # (same image, code, volumes and environment, including any server-only edits made to that
+  # block) that runs queue:work instead. --max-time makes it exit hourly so it picks up new
+  # code; restart: unless-stopped (from scheduler) brings it straight back, and after reboots.
+  queue:
+    extends:
+      service: scheduler
+    image: scanlink-scheduler
+    container_name: scanlink-laravel-queue
+    entrypoint: ["sh", "-c", "cd /var/www/html && exec php artisan queue:work redis --queue=default --sleep=3 --tries=3 --timeout=120 --max-time=3600"]
+    environment:
+      CONTAINER_ROLE: queue
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
   nginx:
     image: nginx:1.27-alpine
     container_name: scanlink-laravel-nginx
+    restart: unless-stopped
     ports:
       - "8000:80"
     volumes:
@@ -97,6 +118,7 @@ services:
     container_name: scanlink-laravel-mysql
     ports:
       - "3307:3306"
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: scanlink_laravel
@@ -113,12 +135,14 @@ services:
   redis:
     image: redis:7-alpine
     container_name: scanlink-laravel-redis
+    restart: unless-stopped
     ports:
       - "6379:6379"
 
   mailpit:
     image: axllent/mailpit:latest
     container_name: scanlink-laravel-mailpit
+    restart: unless-stopped
     ports:
       - "1025:1025"
       - "8025:8025"
