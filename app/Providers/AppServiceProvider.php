@@ -37,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
             \App\Http\Responses\FilamentLogoutResponse::class,
         );
 
+        // Password reset emails go out at once: Filament's are queued, and no queue worker runs.
+        $this->app->bind(
+            \Filament\Auth\Notifications\ResetPassword::class,
+            \App\Notifications\SendNowResetPassword::class,
+        );
+
         // One record of "already emailed" per request, so no recipient can be sent the same
         // transactional message twice within a single purchase or renewal.
         $this->app->singleton(\App\Support\TransactionalMailer::class);
