@@ -77,6 +77,8 @@
                         <option value="pdf">PDF</option>
                         <option value="png">PNG</option>
                         <option value="jpg">JPG</option>
+                        <option value="tiff">TIFF</option>
+                        <option value="eps">EPS</option>
                     </select>
                     <button
                         type="button"
@@ -105,6 +107,8 @@
                             <option value="pdf">PDF</option>
                             <option value="png">PNG</option>
                             <option value="jpg">JPG</option>
+                            <option value="tiff">TIFF</option>
+                            <option value="eps">EPS</option>
                         </select>
                         <button
                             type="button"
