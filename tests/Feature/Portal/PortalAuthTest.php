@@ -35,6 +35,35 @@ class PortalAuthTest extends TestCase
             ->assertRedirect('/');
     }
 
+    /**
+     * /portal/login was answering some signed-in requests from the portal with a 500 ("View
+     * [app] not found") while Livewire rendered the page it was about to redirect away from.
+     * RedirectPortalLoginPage answers every GET before Livewire is involved.
+     */
+    public function test_portal_login_page_sends_a_signed_in_user_into_the_portal_without_rendering(): void
+    {
+        $client = Client::factory()->create();
+        $member = ClientUser::factory()->primary()->create([
+            'client_id' => $client->id,
+            'email' => 'signed-in@yopmail.com',
+            'status' => true,
+            'is_password_change' => true,
+        ]);
+        $member->refresh();
+
+        $user = User::query()->findOrFail($member->auth_user_id);
+        $user->update(['user_type' => UserType::Portal, 'admin_role' => null]);
+
+        $this->actingAs($user)
+            ->get('/portal/login', ['Referer' => url('/portal/profiles'), 'X-Livewire-Navigate' => '1'])
+            ->assertRedirect(\Filament\Facades\Filament::getPanel('portal')->getUrl());
+
+        $this->actingAs($user)
+            ->withSession(['url.intended' => url('/portal/profiles')])
+            ->get('/portal/login')
+            ->assertRedirect(url('/portal/profiles'));
+    }
+
     public function test_portal_register_and_password_reset_remain_available(): void
     {
         $this->get('/portal/register')->assertOk();

@@ -219,6 +219,8 @@ class ClientPortalPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                // Before Livewire renders the login page at all (it only ever redirects).
+                \App\Http\Middleware\RedirectPortalLoginPage::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
