@@ -32,9 +32,18 @@
                                 @break
 
                             @case(2)
-                            @case(13)
-                            @case(14)
                                 <div class="display-html">{!! $question->question_text !!}</div>
+                                @break
+
+                            {{-- Legacy (views/mobile/index.php): a Line Divider is an <hr> and Blank Space is
+                                 two line breaks. Neither has any text, so printing question_text (as Text
+                                 does) drew nothing - profile 6567's dividers vanished from the card. --}}
+                            @case(13)
+                                <hr class="sl-fb-divider">
+                                @break
+
+                            @case(14)
+                                <br><br>
                                 @break
 
                             @case(10)
