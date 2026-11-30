@@ -157,4 +157,30 @@ class TwoFactorAuthenticationTest extends TestCase
         $this->assertTrue(Filament::auth()->check() || Auth::check());
         $this->assertAuthenticatedAs($user->fresh());
     }
+
+    public function test_a_non_admin_with_2fa_is_sent_back_to_the_email_step_with_a_message(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        User::factory()->create(); // keep the carer off id 1, which counts as the original admin
+        $user = User::factory()->create(['email' => 'carer@example.com', 'password' => 'Carer@12345', 'user_type' => \App\Enums\UserType::Portal]);
+        $appAuth = collect(Filament::getPanel('admin')->getMultiFactorAuthenticationProviders())->first();
+        $user->saveAppAuthenticationSecret($appAuth->generateSecret());
+        $user = $user->fresh();
+
+        $login = Livewire::test(\App\Filament\Auth\AdminLogin::class)
+            ->set('data.email', 'carer@example.com')
+            ->set('data.password', 'Carer@12345')
+            ->call('authenticate');
+        $this->assertNotEmpty($login->get('userUndertakingMultiFactorAuthentication'));
+
+        Cache::flush();
+        $login->set('data.multiFactor.app.code', $appAuth->getCurrentCode($user))
+            ->call('authenticate')
+            ->assertHasErrors(['data.email'])
+            ->assertSet('userUndertakingMultiFactorAuthentication', null)
+            ->assertSee('This account cannot open the admin panel.');
+
+        $this->assertGuest();
+    }
 }

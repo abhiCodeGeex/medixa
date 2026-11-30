@@ -5,6 +5,7 @@ namespace App\Filament\Auth;
 use App\Support\LoginEntrance;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -33,5 +34,23 @@ class AdminLogin extends Login
 
             throw $exception;
         }
+    }
+
+    /**
+     * Filament checks canAccessPanel() only after the 2FA code is accepted, and reports a refusal on
+     * the email field, which is hidden on the code step, so the button looked dead. When we get here
+     * mid-challenge the password and code were both right: go back to the email step and say why.
+     */
+    protected function throwFailureValidationException(): never
+    {
+        if (filled($this->userUndertakingMultiFactorAuthentication)) {
+            $this->userUndertakingMultiFactorAuthentication = null;
+
+            throw ValidationException::withMessages([
+                'data.email' => __('This account cannot open the admin panel. Care users sign in at :url.', ['url' => url('/care/login')]),
+            ]);
+        }
+
+        parent::throwFailureValidationException();
     }
 }
