@@ -160,6 +160,10 @@ class TeamController extends Controller
         $newLevel = (int) $data['level'];
         $manageLevel = (int) config('medixa.manage_level', 4);
 
+        // Nobody sets their own level: another manager must do it (use "Leave organisation" to go).
+        if ((int) $member->user_id === (int) $request->user()->id) {
+            return back()->withErrors(['level' => "You can't change your own level. Ask another level-{$manageLevel} member."]);
+        }
         if ((int) $member->user_id === (int) $organisation->owner_user_id && $newLevel < $manageLevel) {
             return back()->withErrors(['level' => "The organisation's owner always keeps level {$manageLevel}."]);
         }
@@ -182,6 +186,9 @@ class TeamController extends Controller
         $organisation = $this->managedOrganisation($request);
         abort_unless((int) $member->organisation_id === (int) $organisation->id, 404);
 
+        if ((int) $member->user_id === (int) $request->user()->id) {
+            return back()->withErrors(['member' => 'Use "Leave organisation" to remove yourself.']);
+        }
         if ($error = $this->removalProblem($organisation, $member)) {
             return back()->withErrors(['member' => $error]);
         }

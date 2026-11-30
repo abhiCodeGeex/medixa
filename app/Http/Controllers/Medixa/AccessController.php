@@ -82,6 +82,13 @@ class AccessController extends Controller
         $newLevel = (int) $data['level'];
         $manageLevel = (int) config('medixa.manage_level', 4);
 
+        // Nobody sets their own level, and the participant's owner always keeps manager level.
+        if ((int) $access->user_id === (int) $request->user()->id) {
+            return back()->withErrors(['level' => "You can't change your own level. Ask another level-{$manageLevel} manager."]);
+        }
+        if ((int) $access->user_id === (int) $participant->owner_user_id && $newLevel < $manageLevel) {
+            return back()->withErrors(['level' => "The participant's owner always keeps level {$manageLevel}."]);
+        }
         if ($access->level >= $manageLevel && $newLevel < $manageLevel && $this->managerCount($participant) <= 1) {
             return back()->withErrors(['level' => 'This is the only person who can manage access. Give someone else level '.$manageLevel.' first.']);
         }
@@ -101,6 +108,9 @@ class AccessController extends Controller
         $this->authorizeManage($request, $participant);
         abort_unless((int) $access->participant_id === (int) $participant->id, 404);
 
+        if ((int) $access->user_id === (int) $request->user()->id) {
+            return back()->withErrors(['access' => "You can't remove your own access. Ask another manager."]);
+        }
         if ((int) $access->user_id === (int) $participant->owner_user_id) {
             return back()->withErrors(['access' => "The participant's owner can't be removed."]);
         }

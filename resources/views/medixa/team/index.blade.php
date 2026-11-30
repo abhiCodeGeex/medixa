@@ -57,7 +57,7 @@
                     </td>
                     <td>{{ $member->user?->email }}</td>
                     <td>
-                        @if ($canManage && ! $memberIsOwner)
+                        @if ($canManage && ! $memberIsOwner && (int) $member->user_id !== (int) auth()->id())
                             <form method="post" action="{{ route('medixa.team.members.update', $member) }}" class="mx-team-actions">
                                 @csrf @method('PUT')
                                 <select name="level" aria-label="Team level for {{ $member->user?->name }}">

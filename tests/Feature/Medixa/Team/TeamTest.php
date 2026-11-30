@@ -248,9 +248,9 @@ class TeamTest extends TestCase
         $this->actingAs($manager)->post(route('medixa.team.leave'))->assertSessionHasErrors('member');
         $this->assertSame(4, $managerMember->fresh()->level);
 
-        // With another level-4 member it is allowed.
-        $this->member($organisation, 4);
-        $this->actingAs($manager)->put(route('medixa.team.members.update', $managerMember), ['level' => 2])->assertSessionHasNoErrors();
+        // With another level-4 member, that member can lower it (nobody changes their own level).
+        $second = $this->member($organisation, 4);
+        $this->actingAs($second)->put(route('medixa.team.members.update', $managerMember), ['level' => 2])->assertSessionHasNoErrors();
         $this->assertSame(2, $managerMember->fresh()->level);
     }
 

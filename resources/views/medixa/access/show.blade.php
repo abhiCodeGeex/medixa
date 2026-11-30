@@ -33,20 +33,30 @@
                         @if ((int) $grant->user_id === (int) auth()->id())<span class="mx-badge mx-badge-muted">You</span>@endif
                     </td>
                     <td>{{ $grant->user?->email }}</td>
+                    @php
+                        $isSelf = (int) $grant->user_id === (int) auth()->id();
+                        $isOwnerRow = (int) $grant->user_id === (int) $participant->owner_user_id;
+                    @endphp
                     <td>
-                        <form method="post" action="{{ route('medixa.participants.access.update', [$participant, $grant]) }}" class="mx-access-actions">
-                            @csrf @method('PUT')
-                            <select name="level" aria-label="Level for {{ $grant->user?->name }}">
-                                @foreach ($levels as $value => $label)
-                                    <option value="{{ $value }}" @selected($grant->level === (int) $value)>{{ $value }} · {{ $label }}</option>
-                                @endforeach
-                            </select>
-                            <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Save</button>
-                        </form>
+                        @if ($isSelf || $isOwnerRow)
+                            {{-- Nobody changes their own level; the owner always keeps manager level. --}}
+                            <span class="mx-badge">{{ $grant->level }} · {{ $levels[$grant->level] ?? 'Level '.$grant->level }}</span>
+                            <div class="mx-muted" style="font-size:12px;margin-top:4px">{{ $isSelf ? 'Another manager can change your level.' : 'The owner always keeps this level.' }}</div>
+                        @else
+                            <form method="post" action="{{ route('medixa.participants.access.update', [$participant, $grant]) }}" class="mx-access-actions">
+                                @csrf @method('PUT')
+                                <select name="level" aria-label="Level for {{ $grant->user?->name }}">
+                                    @foreach ($levels as $value => $label)
+                                        <option value="{{ $value }}" @selected($grant->level === (int) $value)>{{ $value }} · {{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Save</button>
+                            </form>
+                        @endif
                     </td>
                     <td>{{ $grant->created_at?->format('j M Y') }}@if ($grant->grantedBy)<br><span class="mx-muted">by {{ $grant->grantedBy->name }}</span>@endif</td>
                     <td>
-                        @if ((int) $grant->user_id !== (int) $participant->owner_user_id)
+                        @if (! $isOwnerRow && ! $isSelf)
                             <form method="post" action="{{ route('medixa.participants.access.destroy', [$participant, $grant]) }}" onsubmit="return confirm('Remove access for {{ e($grant->user?->name) }}?')">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="mx-btn mx-btn-danger mx-btn-sm">Remove</button>
