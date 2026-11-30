@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    {{-- Legacy ScanLink create/edit: form left (500px), iPhone + Form Builder right (450px) --}}
+    {{-- Legacy Medixa create/edit: form left (500px), iPhone + Form Builder right (450px) --}}
     @php
         $previewData = $this->legacyPreviewData();
         // Keep class + styles in sync for create (?type=code) and edit (slag=code).
@@ -383,13 +383,13 @@
             text-transform: uppercase;
             border: 0;
             border-radius: 3px;
-            background: #008C00;
+            background: #0B52CC;
             color: #fff;
             cursor: pointer;
             transition: opacity .15s ease, background-color .15s ease;
         }
         .sl-top-save__btn:hover:not(:disabled) {
-            background: #007600;
+            background: #0A44A8;
         }
         /* Off, not faded: a translucent green washed out against the panel behind it and read
            as a rendering fault rather than a button that is deliberately unavailable. */

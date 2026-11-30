@@ -345,7 +345,7 @@ trait HasLegacyFormBuilderSidebar
                     .($q->include_employer ? '<label>Employer</label><input type="text" disabled>' : '')
                     .($q->include_email ? '<label>Email</label><input type="text" disabled>' : '')
                     .($q->include_phone ? '<label>Phone</label><input type="text" disabled>' : ''),
-                $tid === 17 => '<label>'.($label !== '' ? $label : 'Upload').$req.'</label><div class="sl-fp-btn" style="background:#007A01;">Upload</div>',
+                $tid === 17 => '<label>'.($label !== '' ? $label : 'Upload').$req.'</label><div class="sl-fp-btn" style="background:#0A44A8;">Upload</div>',
                 $tid === 18 => '<label>'.($label !== '' ? $label : 'Participant name').$req.'</label><input type="text" disabled placeholder="Full name">',
                 $tid === 19 => '<label>'.($label !== '' ? $label : 'Location').$req.'</label><input type="text" disabled placeholder="Location">'
                     .'<div class="sl-fp-btn" style="background:#808080;">MAP</div>',
@@ -354,7 +354,7 @@ trait HasLegacyFormBuilderSidebar
                 $tid === 22 => '<label>'.($label !== '' ? $label : 'SWMS Hazard / Risk').$req.'</label><div class="sl-fp-btn" style="background:#808080;">SWMS Hazard/Risk</div>',
                 $tid === 23 => '<label>'.e($q->doc_title ?: 'Select documents').$req.'</label><div class="sl-fp-btn" style="background:#808080;">Document Menu</div>',
                 $tid === 24 => '<label>'.($label !== '' ? $label : 'Additional recipient email').$req.'</label><input type="text" disabled placeholder="Email">',
-                $tid === 25 => '<div class="sl-fp-btn" style="background:#007A01;">COVID CHECK-IN</div>',
+                $tid === 25 => '<div class="sl-fp-btn" style="background:#0A44A8;">COVID CHECK-IN</div>',
                 default => '<label>'.$label.$req.'</label><input type="text" disabled>',
             };
 

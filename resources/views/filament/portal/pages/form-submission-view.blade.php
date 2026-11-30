@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     <style>
         .sl-fsview {
-            --fs-green: #008901;
+            --fs-green: #0B52CC;
             --fs-border: #e5e7eb;
             --fs-muted: #6b7280;
             --fs-text: #111827;
@@ -108,7 +108,7 @@
             padding: 9px 16px;
             transition: background .15s ease;
         }
-        .sl-fsview__btn:hover { background: #006b01; }
+        .sl-fsview__btn:hover { background: #0A44A8; }
         .sl-fsview__btn--ghost { background: #fff; color: #374151 !important; border: 1px solid #d1d5db; }
         .sl-fsview__btn--ghost:hover { background: #f3f4f6; }
         @media (max-width: 560px) {
@@ -119,14 +119,14 @@
             .sl-fsview__q { flex: none; max-width: none; }
         }
         /* Dark mode: the presenter emits INLINE colors (#111827 values, #6b7280 labels,
-           #008901 headings) that vanish on the dark card — override them by matching the
+           #0B52CC headings) that vanish on the dark card — override them by matching the
            inline style attribute (CSS !important beats non-important inline styles). */
         html.dark .sl-fsview__a [style*="#111827"],
         html.dark .sl-fsview__sec-body [style*="#111827"] { color: rgb(229 231 235) !important; }
         html.dark .sl-fsview__a [style*="#6b7280"],
         html.dark .sl-fsview__sec-body [style*="#6b7280"] { color: rgb(156 163 175) !important; }
-        html.dark .sl-fsview__a [style*="#008901"],
-        html.dark .sl-fsview__sec-body [style*="#008901"],
+        html.dark .sl-fsview__a [style*="#0B52CC"],
+        html.dark .sl-fsview__sec-body [style*="#0B52CC"],
         html.dark .sl-fsview__a [style*="#065f06"],
         html.dark .sl-fsview__sec-body [style*="#065f06"] { color: rgb(74 222 128) !important; }
         html.dark .sl-fsview__a [style*="#4b5563"],

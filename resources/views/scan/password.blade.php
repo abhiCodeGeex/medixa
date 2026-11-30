@@ -3,11 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login — ScanLink</title>
+    <title>Login — Medixa</title>
     <style>
         :root {
-            --sl-green: #008c00;
-            --sl-green-dark: #007000;
+            --sl-green: #0B52CC;
+            --sl-green-dark: #0A44A8;
             --sl-ink: #1f2933;
             --sl-muted: #5f6b7a;
             --sl-line: #d8dee6;
@@ -22,7 +22,7 @@
             font-family: "Segoe UI", Arial, Helvetica, sans-serif;
             color: var(--sl-ink);
             background:
-                radial-gradient(circle at top right, rgba(0, 140, 0, 0.08), transparent 42%),
+                radial-gradient(circle at top right, rgba(11, 82, 204, 0.08), transparent 42%),
                 linear-gradient(180deg, #fafbfc 0%, #f0f3f6 100%);
         }
 
@@ -102,7 +102,7 @@
 
         input[type="password"]:focus {
             border-color: var(--sl-green);
-            box-shadow: 0 0 0 3px rgba(0, 140, 0, 0.15);
+            box-shadow: 0 0 0 3px rgba(11, 82, 204, 0.15);
         }
 
         .error {
@@ -127,7 +127,7 @@
             letter-spacing: .06em;
             text-transform: uppercase;
             cursor: pointer;
-            box-shadow: 0 6px 14px rgba(0, 140, 0, 0.22);
+            box-shadow: 0 6px 14px rgba(11, 82, 204, 0.22);
         }
 
         .btn:hover {

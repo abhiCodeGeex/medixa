@@ -130,7 +130,7 @@
             @if ($profile->display_share_link)
                 @php
                     $shareUrl = filled($profile->shorturl) ? (string) $profile->shorturl : url('/' . $clientUrl . '/' . $profile->id);
-                    $shareText = trim((string) ($profile->name ?: $profile->code_profile_name ?: 'ScanLink'));
+                    $shareText = trim((string) ($profile->name ?: $profile->code_profile_name ?: 'Medixa'));
                 @endphp
                 <div class="shareNav-mob">
                     <a class="shareFB" href="https://www.facebook.com/share.php?u={{ urlencode($shareUrl) }}" target="_blank" rel="noopener" title="Facebook">Facebook</a>
@@ -214,13 +214,13 @@
                                 $expLabel = $expCarbon ? $expCarbon->format('d/m/Y') : '';
                                 // Legacy diff_date_expiry colour: green (>30 days / none),
                                 // orange (1-30 days), red (expired / due today).
-                                $docColor = '#007A01';
+                                $docColor = '#0A44A8';
                                 if ($expCarbon) {
                                     $today = \Illuminate\Support\Carbon::today();
                                     $expDay = $expCarbon->copy()->startOfDay();
                                     $docColor = $expDay->lte($today)
                                         ? '#c0392b'
-                                        : ($expDay->lte($today->copy()->addDays(30)) ? '#e08600' : '#007A01');
+                                        : ($expDay->lte($today->copy()->addDays(30)) ? '#e08600' : '#0A44A8');
                                 }
                             @endphp
                             <a class="btn btn-document" href="{{ $u }}" target="_blank" rel="noopener" style="background-color:{{ $docColor }};text-align:left;">{{ $vd->name ?: 'Document' }}@if ($expLabel !== '') (Expires {{ $expLabel }})@endif</a>

@@ -1,14 +1,14 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Solutions Enquiry — ScanLink')
-@section('meta_description', 'Tell us about your business and which ScanLink solutions you are interested in. We will be in touch.')
+@section('title', 'Solutions Enquiry — Medixa')
+@section('meta_description', 'Tell us about your business and which Medixa solutions you are interested in. We will be in touch.')
 
 @section('content')
     <section class="mkt__page-hero">
         <div class="mkt__container">
             <span class="mkt__eyebrow">Enquiry</span>
-            <h1>ScanLink Solutions Enquiry</h1>
-            <p>Tell us about your business and the ScanLink applications you're interested in, and our team will be in touch.</p>
+            <h1>Medixa Solutions Enquiry</h1>
+            <p>Tell us about your business and the Medixa applications you're interested in, and our team will be in touch.</p>
         </div>
     </section>
 
@@ -59,7 +59,7 @@
                     </div>
 
                     <fieldset class="mkt__checkset">
-                        <legend>Tick the ScanLink application(s) you're interested in:</legend>
+                        <legend>Tick the Medixa application(s) you're interested in:</legend>
                         @php
                             $interests = [
                                 'facilityAsset' => 'Facility Asset Management',

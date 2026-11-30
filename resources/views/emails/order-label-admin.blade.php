@@ -1,4 +1,4 @@
-<x-emails.layout title="Scanlink Order Label">
+<x-emails.layout title="Medixa Order Label">
 <p>Dear Administrator,</p>
 <p>User has purchased Order Label at scanlink.</p>
 <br />
@@ -21,19 +21,19 @@
 	  <td>{{ $lastName }}</td>
 	</tr>
 	<tr>
-	  <th align="left">ScanLink Label/s 50x40mm: </th>
+	  <th align="left">Medixa Label/s 50x40mm: </th>
 	  <td>{{ $qtySmall }}</td>
 	</tr>
 	<tr>
-	  <th align="left">Amount ScanLink Label/s 50x40mm : </th>
+	  <th align="left">Amount Medixa Label/s 50x40mm : </th>
 	  <td>${{ $amountSmall }} AUD</td>
 	</tr>
 	<tr>
-	  <th align="left">ScanLink Label/s 100x75mm: </th>
+	  <th align="left">Medixa Label/s 100x75mm: </th>
 	  <td>{{ $qtyLarge }}</td>
 	</tr>
 	<tr>
-	  <th align="left" >Amount ScanLink Label/s 100x75mm : </th>
+	  <th align="left" >Amount Medixa Label/s 100x75mm : </th>
 	  <td>${{ $amountLarge }} AUD</td>
 	</tr>
 	<tr>

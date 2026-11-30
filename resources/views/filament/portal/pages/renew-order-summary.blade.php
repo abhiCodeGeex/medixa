@@ -14,7 +14,7 @@
             html.dark .legacy-purchase-page .renew-code-list { color: rgb(156 163 175); }
 
             .legacy-purchase-page .proceed-btn {
-                background: #008401 !important;
+                background: #0B52CC !important;
                 color: #fff !important;
                 border: 0 !important;
                 border-radius: 6px !important;
@@ -66,7 +66,7 @@
                             </div>
                             <div class="AgreeRadioText">
                                 By Invoice <br>
-                                ScanLink will mail an invoice to you. Terms are 14 days.
+                                Medixa will mail an invoice to you. Terms are 14 days.
                             </div>
                             <div class="clear"></div>
                         </div>

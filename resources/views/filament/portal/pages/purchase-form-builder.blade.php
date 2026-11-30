@@ -23,7 +23,7 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.06em;
-            color: #008C00;
+            color: #0B52CC;
             margin: 26px 0 14px;
             padding-bottom: 8px;
             border-bottom: 1px solid #eef0f2;
@@ -58,8 +58,8 @@
         .sl-fbp__control:hover { border-color: #b6bcc4; }
         .sl-fbp__control:focus {
             outline: none;
-            border-color: #008C00;
-            box-shadow: 0 0 0 3px rgba(0, 140, 0, 0.15);
+            border-color: #0B52CC;
+            box-shadow: 0 0 0 3px rgba(11, 82, 204, 0.15);
         }
 
         select.sl-fbp__control {
@@ -81,7 +81,7 @@
             gap: 8px;
             height: 46px;
             padding: 0 30px;
-            background: #008C00;
+            background: #0B52CC;
             color: #ffffff;
             border: 0;
             border-radius: 9px;
@@ -90,9 +90,9 @@
             letter-spacing: 0.01em;
             cursor: pointer;
             transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
-            box-shadow: 0 4px 12px rgba(0, 140, 0, 0.25);
+            box-shadow: 0 4px 12px rgba(11, 82, 204, 0.25);
         }
-        .sl-fbp__btn:hover { background: #00a300; }
+        .sl-fbp__btn:hover { background: #1F6FE5; }
         .sl-fbp__btn:active { transform: translateY(1px); }
         .sl-fbp__btn:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
 

@@ -18,7 +18,7 @@ class Phase2Seeder extends Seeder
         User::query()->updateOrCreate(
             ['email' => 'admin@scanlink.com'],
             [
-                'name' => 'ScanLink Admin',
+                'name' => 'Medixa Admin',
                 'password' => 'Admin@12345',
                 'admin_role' => AdminRole::SuperAdmin,
             ],

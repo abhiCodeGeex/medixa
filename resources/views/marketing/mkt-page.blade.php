@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'ScanLink')</title>
-    <meta name="description" content="@yield('meta_description', 'ScanLink — QR code generator and mobile engagement platform.')">
+    <title>@yield('title', 'Medixa')</title>
+    <meta name="description" content="@yield('meta_description', 'Medixa — QR code generator and mobile engagement platform.')">
     <link rel="icon" href="{{ asset('images/logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

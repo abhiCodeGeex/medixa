@@ -93,7 +93,7 @@ class SendAccountExpiryNotices extends Command
 
         app(TransactionalMailer::class)->sendOnce(
             (string) $member->email,
-            new ScanlinkMail('ScanLink re-new account notification.', 'emails.account-expiry', [
+            new ScanlinkMail('Medixa re-new account notification.', 'emails.account-expiry', [
                 'firstName' => (string) ($member->first_name ?? ''),
                 'lastName' => (string) ($member->last_name ?? ''),
                 'expiryDate' => $expiryDate,
@@ -106,7 +106,7 @@ class SendAccountExpiryNotices extends Command
         SystemNotifier::toMember(
             $member,
             'Account expiring',
-            'Your ScanLink account expires on '.$expiryDate.'. Contact admin to renew it.',
+            'Your Medixa account expires on '.$expiryDate.'. Contact admin to renew it.',
             'heroicon-o-exclamation-triangle',
             $stage === self::FINAL_WARNING ? 'danger' : 'warning',
         );

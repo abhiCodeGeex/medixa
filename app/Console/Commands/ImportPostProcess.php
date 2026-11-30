@@ -18,7 +18,7 @@ class ImportPostProcess extends Command
 
     public function handle(): int
     {
-        $this->info('ScanLink live import post-processing');
+        $this->info('Medixa live import post-processing');
         $this->newLine();
 
         $force = (bool) $this->option('force');
@@ -50,7 +50,7 @@ class ImportPostProcess extends Command
 
             if ($result !== self::SUCCESS) {
                 $this->warn('Host phpMyAdmin sync skipped/failed — Docker data is still available on port 3307.');
-                $this->line('In WAMP phpMyAdmin choose server: Docker ScanLink (3307) / scanlink / scanlink');
+                $this->line('In WAMP phpMyAdmin choose server: Docker Medixa (3307) / scanlink / scanlink');
             }
         }
 
@@ -59,7 +59,7 @@ class ImportPostProcess extends Command
         $this->line('Admin: '.$this->option('ensure-admin').' / '.$this->option('default-password'));
         $this->line('App: http://localhost:8000/admin');
         $this->line('Docker phpMyAdmin: http://localhost:8080');
-        $this->line('WAMP phpMyAdmin: use server "Docker ScanLink (3307)" or host DB after --sync-phpmyadmin');
+        $this->line('WAMP phpMyAdmin: use server "Docker Medixa (3307)" or host DB after --sync-phpmyadmin');
 
         return self::SUCCESS;
     }

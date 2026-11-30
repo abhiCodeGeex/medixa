@@ -11,7 +11,7 @@
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;border-collapse:collapse;">
     <tr>
         <td style="padding:0 0 14px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;background:#008901;border-radius:8px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;background:#0B52CC;border-radius:8px;">
                 <tr>
                     <td style="padding:13px 18px;">
                         <span style="font-size:17px;color:#ffffff;font-weight:bold;">Form Submission</span>

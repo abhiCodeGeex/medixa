@@ -12,7 +12,7 @@
         $slIconIos = $slClient?->shortcutIconUrl(1);
         $slIconAndroid = $slClient?->shortcutIconUrl(2);
     @endphp
-    <title>{{ $slShortcutTitle !== '' ? $slShortcutTitle : $profile->name.' — ScanLink' }}</title>
+    <title>{{ $slShortcutTitle !== '' ? $slShortcutTitle : $profile->name.' — Medixa' }}</title>
     @if ($slIconIos)
         <link rel="apple-touch-icon" sizes="180x180" href="{{ $slIconIos }}">
         <link rel="apple-touch-startup-image" href="{{ $slIconIos }}">
@@ -45,8 +45,8 @@
         .MobileBottomText p { margin: 0 0 7px 0; color: #555755; }
         h1 { color: #222; margin: 0 0 .5rem; font-size: 1.25rem; }
         h2 { font-size: 1.1rem; margin-top: .6rem; margin-bottom: .3rem; }
-        .btn { display: inline-block; background: #008C00; color: #fff; padding: .6rem 1rem; border-radius: 8px; text-decoration: none; border: 0; cursor: pointer; margin: .25rem .25rem .25rem 0; }
-        .btn-outline { background: #fff; color: #008C00; border: 1px solid #008C00; }
+        .btn { display: inline-block; background: #0B52CC; color: #fff; padding: .6rem 1rem; border-radius: 8px; text-decoration: none; border: 0; cursor: pointer; margin: .25rem .25rem .25rem 0; }
+        .btn-outline { background: #fff; color: #0B52CC; border: 1px solid #0B52CC; }
         /* Legacy View Map (.gray-mob-btn): solid grey button floated right. */
         .gray-mob-btn { display: inline-block; float: right; background: #808080; color: #fff !important; height: 40px; line-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; font-weight: bold; text-decoration: none; }
         .gray-mob-btn:hover { background: #777; }
@@ -109,7 +109,7 @@
         .sl-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
         .sl-dialog-btn { border: 0; border-radius: 9px; padding: 9px 20px; cursor: pointer; font-size: 13px; font-weight: 700; }
         .sl-dialog-btn--ghost { background: #f3f4f6; color: #374151; }
-        .sl-dialog-btn--primary { background: #008C00; color: #fff; }
+        .sl-dialog-btn--primary { background: #0B52CC; color: #fff; }
         /* Validation feedback: banner + per-question highlight (submission must never fail silently). */
         .sl-form-errors {
             background: #fef2f2;
@@ -135,7 +135,7 @@
             width: 100%;
             margin: .75rem 0 0;
             padding: .65rem 1rem;
-            background: #008C00;
+            background: #0B52CC;
             color: #fff;
             border: 0;
             border-radius: 8px;
@@ -144,7 +144,7 @@
             cursor: pointer;
             transition: background .15s ease;
         }
-        .frm_builder .submit-btn:hover { background: #00a300; }
+        .frm_builder .submit-btn:hover { background: #1F6FE5; }
         .frm_builder .submit-btn:disabled {
             opacity: .65;
             cursor: not-allowed;
@@ -270,7 +270,7 @@
         /* Location Function (type 19): text + Locate me (GPS) + View map. */
         .sl-loc-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
         .sl-loc-row .sl-loc-input { flex: 1 1 150px; min-width: 0; margin-top: 0; }
-        .sl-loc-btn { display: inline-flex; align-items: center; gap: .3rem; padding: .5rem .7rem; border: 1px solid #008C00; border-radius: 6px; background: #fff; color: #008C00; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .sl-loc-btn { display: inline-flex; align-items: center; gap: .3rem; padding: .5rem .7rem; border: 1px solid #0B52CC; border-radius: 6px; background: #fff; color: #0B52CC; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
         .sl-loc-btn:hover { background: #f0fbf0; }
         .sl-loc-btn[disabled] { opacity: .55; cursor: default; }
         .sl-loc-map { font-size: .82rem; color: #278b28; font-weight: 600; text-decoration: none; white-space: nowrap; }
@@ -306,7 +306,7 @@
         @if (session('form_submitted'))
             <div class="success-popup" style="text-align:center;padding:1.5rem 1rem;margin-bottom:1rem;border:1px solid #cde9cd;background:#e8f5e9;border-radius:8px;">
                 <svg width="46" height="46" viewBox="0 0 24 24" style="margin-bottom:.35rem;" aria-hidden="true">
-                    <circle cx="12" cy="12" r="11" fill="#008C00"/>
+                    <circle cx="12" cy="12" r="11" fill="#0B52CC"/>
                     <path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <h2 style="margin:.15rem 0;color:#1b5e20;font-size:1.1rem;">Thank You</h2>
@@ -625,7 +625,7 @@
                 // Legacy: Facebook shares the live page URL; Twitter/Email use the short URL.
                 $liveUrl = url('/'.$clientUrl.'/'.$profile->id);
                 $shareUrl = filled($profile->shorturl) ? (string) $profile->shorturl : $liveUrl;
-                $shareText = trim((string) ($profile->name ?: $profile->code_profile_name ?: 'ScanLink'));
+                $shareText = trim((string) ($profile->name ?: $profile->code_profile_name ?: 'Medixa'));
             @endphp
             <div class="shareNav-mob">
                 <a

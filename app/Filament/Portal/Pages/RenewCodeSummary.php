@@ -280,9 +280,9 @@ class RenewCodeSummary extends Page
         // Exactly one admin notification per renewal, whatever mix of own and reseller codes
         // it contains. It used to be sent once for the member's own codes and again for every
         // reseller group, so a renewal spanning three resellers put four near-identical
-        // "Scanlink Renew Code" messages in the admin inbox for a single order.
-        $this->trySend($adminEmail, new ScanlinkMail('Scanlink Renew Code', 'emails.admin-code', [
-            'title' => 'Scanlink Renew Code',
+        // "Medixa Renew Code" messages in the admin inbox for a single order.
+        $this->trySend($adminEmail, new ScanlinkMail('Medixa Renew Code', 'emails.admin-code', [
+            'title' => 'Medixa Renew Code',
             'verb' => 'renewed',
             'email' => $memberEmail,
             'firstName' => (string) ($member->first_name ?? ''),
@@ -295,7 +295,7 @@ class RenewCodeSummary extends Page
 
         // Own (non-reseller) codes.
         if ($ownCount > 0) {
-            $this->trySend($memberEmail, new ScanlinkMail('ScanLink order confirmation', 'emails.order-confirmation', [
+            $this->trySend($memberEmail, new ScanlinkMail('Medixa order confirmation', 'emails.order-confirmation', [
                 'firstName' => (string) ($member->first_name ?? ''),
                 'lastName' => (string) ($member->last_name ?? ''),
                 'noOfCodes' => $ownCount,
@@ -337,7 +337,7 @@ class RenewCodeSummary extends Page
             // A member renewing codes bought with their own reseller code is one person, and
             // already had the confirmation above.
             if ($resellerEmail !== $memberEmail) {
-                $this->trySend($resellerEmail, new ScanlinkMail('ScanLink order confirmation', 'emails.order-confirmation', [
+                $this->trySend($resellerEmail, new ScanlinkMail('Medixa order confirmation', 'emails.order-confirmation', [
                     'firstName' => $resellerName !== '' ? $resellerName : $resellerEmail,
                     'lastName' => '',
                     'noOfCodes' => $count,

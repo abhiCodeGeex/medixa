@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Code expired — ScanLink</title>
+    <title>Code expired — Medixa</title>
     <style>
         body { font-family: system-ui, sans-serif; margin: 0; background: #f5f5f5; color: #222; }
         .wrap { max-width: 480px; margin: 4rem auto; padding: 1.5rem; }

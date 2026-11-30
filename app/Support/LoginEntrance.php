@@ -9,7 +9,7 @@ use App\Models\User;
 /**
  * Which login door this session came through — and so which role the person is acting in.
  *
- * One person can hold several roles under a single login: a ScanLink admin who is also a VOCC
+ * One person can hold several roles under a single login: a Medixa admin who is also a VOCC
  * card holder, a client member who also holds a card. Legacy kept a credential store per role,
  * so the door you used *was* the role. The rebuild merged them into one `users` row with one
  * `user_type`, which can only name one role and so locked multi-role people out of every door

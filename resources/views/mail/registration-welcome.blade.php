@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Welcome to ScanLink</title>
+    <title>Welcome to Medixa</title>
 </head>
 <body style="font-family:calibri, Arial, Helvetica, sans-serif;">
     <p>
@@ -11,7 +11,7 @@
     </p>
     <hr>
     <p>Hi {{ $firstName }} {{ $lastName }}</p>
-    <p>Thank you for registering with ScanLink.</p>
+    <p>Thank you for registering with Medixa.</p>
     <p>
         To complete your account registration please
         <a href="{{ $loginUrl }}">click here</a>
@@ -24,9 +24,9 @@
     <br>
     <p>Sincerely,</p>
     <p>Customer Support Team</p>
-    <p><a href="{{ url('/') }}">ScanLink</a></p>
+    <p><a href="{{ url('/') }}">Medixa</a></p>
     <p style="text-align:center;font-size:11px;">
-        ScanLink is a division of NWIT Services ABN 12 838 792 695
+        Medixa is a division of NWIT Services ABN 12 838 792 695
     </p>
 </body>
 </html>

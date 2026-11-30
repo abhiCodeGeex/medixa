@@ -1,5 +1,5 @@
 <style>
-    h1 { font-size: 16px; color: #008C00; }
+    h1 { font-size: 16px; color: #0B52CC; }
     h2 { font-size: 12px; margin: 12px 0 4px; }
     .meta { font-size: 10px; color: #555; }
     table { width: 100%; border-collapse: collapse; font-size: 8px; }

@@ -252,8 +252,8 @@ class FormSubmissions extends Page
     protected function renderSessionsPdf(Profile $profile, array $sessionIds, string $filename): StreamedResponse
     {
         $pdf = new \TCPDF;
-        $pdf->SetCreator('ScanLink');
-        $pdf->SetAuthor('ScanLink');
+        $pdf->SetCreator('Medixa');
+        $pdf->SetAuthor('Medixa');
         $pdf->SetTitle('Form Submissions — '.$profile->id);
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
@@ -263,7 +263,7 @@ class FormSubmissions extends Page
         $pdf->SetFont('helvetica', '', 10);
 
         // Company logo as an inline base64 data URI (TCPDF renders those reliably, unlike the
-        // http URL the browser view uses or some local file paths); falls back to ScanLink logo.
+        // http URL the browser view uses or some local file paths); falls back to Medixa logo.
         $logoUrl = $this->profilePdfLogoSrc($profile);
 
         // Collect every submission up-front so the whole report renders as ONE flowing
@@ -400,7 +400,7 @@ class FormSubmissions extends Page
             ];
         }
 
-        // Company logo for the printed report header (falls back to the ScanLink logo).
+        // Company logo for the printed report header (falls back to the Medixa logo).
         $logo = \App\Models\Logo::query()->where('profile_id', $profile->id)->orderBy('id')->first();
         $logoUrl = $logo?->logo_name
             ? \App\Support\PublicMediaPath::url($logo->logo_name)
@@ -525,7 +525,7 @@ class FormSubmissions extends Page
      * http URL the browser view uses AND at loading some local file paths, but it renders inline
      * data URIs dependably (same approach used for signatures). The stored logo_name is
      * normalized the same way the scan page resolves it, with legacy public/ locations and the
-     * bundled ScanLink logo as fallbacks. Returns null when no usable image exists.
+     * bundled Medixa logo as fallbacks. Returns null when no usable image exists.
      */
     public static function profilePdfLogoSrc(Profile $profile): ?string
     {
@@ -551,7 +551,7 @@ class FormSubmissions extends Page
             $candidates[] = public_path($name);
         }
 
-        // Bundled ScanLink logo fallbacks.
+        // Bundled Medixa logo fallbacks.
         foreach (['images/logo.png', 'images/scanlink-logo.png', 'images/email-logo.png'] as $fallback) {
             $candidates[] = public_path($fallback);
         }

@@ -73,7 +73,7 @@ html.dark .fi-no-database .fi-no-notification-date {
 
 html.dark .fi-panel-portal .fi-badge,
 html.dark .fi-panel-portal .fi-topbar .fi-badge {
-    --bg: #008c00 !important;
+    --bg: #0B52CC !important;
     --text: #fff !important;
 }
 

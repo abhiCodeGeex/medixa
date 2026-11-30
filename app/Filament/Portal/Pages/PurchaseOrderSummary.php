@@ -196,7 +196,7 @@ class PurchaseOrderSummary extends Page
         $reseller = ($isReseller && $resellerId > 0) ? Client::query()->find($resellerId) : null;
 
         // Buyer confirmation.
-        $this->trySendMail($buyerEmail, new ScanlinkMail('ScanLink order confirmation', 'emails.order-confirmation', [
+        $this->trySendMail($buyerEmail, new ScanlinkMail('Medixa order confirmation', 'emails.order-confirmation', [
             'firstName' => $firstName,
             'lastName' => $lastName,
             'noOfCodes' => $qty,
@@ -217,8 +217,8 @@ class PurchaseOrderSummary extends Page
         );
 
         // Admin notification.
-        $this->trySendMail($adminEmail, new ScanlinkMail('Scanlink Purchase Code', 'emails.admin-code', [
-            'title' => 'Scanlink Purchase Code',
+        $this->trySendMail($adminEmail, new ScanlinkMail('Medixa Purchase Code', 'emails.admin-code', [
+            'title' => 'Medixa Purchase Code',
             'verb' => 'purchased',
             'email' => $buyerEmail,
             'firstName' => $firstName,
@@ -243,7 +243,7 @@ class PurchaseOrderSummary extends Page
             // A client buying with their own reseller code is one person: they have already
             // had the confirmation above and must not receive a second one.
             if ($resellerEmail !== $buyerEmail) {
-                $this->trySendMail($resellerEmail, new ScanlinkMail('ScanLink order confirmation', 'emails.order-confirmation', [
+                $this->trySendMail($resellerEmail, new ScanlinkMail('Medixa order confirmation', 'emails.order-confirmation', [
                     'firstName' => (string) $reseller->client_name,
                     'lastName' => '',
                     'noOfCodes' => $qty,
@@ -257,7 +257,7 @@ class PurchaseOrderSummary extends Page
 
             // No second admin email here. One purchase is one admin notification, and the one
             // sent above already carries resellerName — this duplicate is what put two
-            // "Scanlink Purchase Code" messages in the admin inbox for a single order.
+            // "Medixa Purchase Code" messages in the admin inbox for a single order.
 
             // Notify the reseller account owner that their code was used.
             SystemNotifier::toClientPrimary(

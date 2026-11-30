@@ -1,13 +1,13 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'How to — ScanLink tutorials')
-@section('meta_description', 'Video tutorials for creating and managing ScanLink codes.')
+@section('title', 'How to — Medixa tutorials')
+@section('meta_description', 'Video tutorials for creating and managing Medixa codes.')
 
 @section('content')
     <section class="mkt__page-hero">
         <div class="mkt__container">
             <span class="mkt__eyebrow">Help centre</span>
-            <h1>How to use ScanLink</h1>
+            <h1>How to use Medixa</h1>
             <p>Short video tutorials. Choose one to watch it here.</p>
         </div>
     </section>

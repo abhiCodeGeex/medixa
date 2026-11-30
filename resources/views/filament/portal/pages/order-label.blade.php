@@ -146,22 +146,22 @@
         }
         .sl-ol__btn {
             display: inline-block;
-            background: #008901;
+            background: #0B52CC;
             color: #fff !important;
             font-weight: bold;
             font-size: 14px;
             text-transform: uppercase;
             text-decoration: none !important;
-            border: 1px solid #006201;
+            border: 1px solid #0A2F70;
             border-radius: 5px;
             padding: 9px 28px;
             cursor: pointer;
             line-height: 1.2;
             margin: 4px 0 18px;
         }
-        .sl-ol__btn:hover { background: #00a001; }
+        .sl-ol__btn:hover { background: #1F6FE5; }
         .sl-ol__custom-title {
-            color: #008401;
+            color: #0B52CC;
             font-size: 20px;
             margin: 8px 0 6px;
             font-weight: bold;
@@ -172,7 +172,7 @@
             margin-bottom: 6px;
         }
         .sl-ol__custom-link a {
-            color: #008401;
+            color: #0B52CC;
             font-size: 17px;
             text-decoration: underline;
         }
@@ -187,7 +187,7 @@
         }
         .sl-ol__btn--ghost {
             background: #fff;
-            color: #008901 !important;
+            color: #0B52CC !important;
             margin-left: 8px;
         }
         .sl-ol__btn--ghost:hover {
@@ -220,7 +220,7 @@
         }
         .sl-os__row--noborder { border-top: 0; }
         .sl-os__row--head {
-            background: #004a00;
+            background: #0A2F70;
             color: #fff;
             font-size: 13px;
             font-weight: bold;
@@ -371,11 +371,11 @@
                             <li class="sl-os__row sl-os__row--head">Item</li>
                             <li class="sl-os__row sl-os__row--noborder">
                                 <span class="sl-os__amount">${{ number_format($sum['tot_small'], 2) }} AUD</span>
-                                <span class="sl-os__desc">QTY {{ $sum['qty_small'] }} ScanLink Label/s 50 x 40 mm</span>
+                                <span class="sl-os__desc">QTY {{ $sum['qty_small'] }} Medixa Label/s 50 x 40 mm</span>
                             </li>
                             <li class="sl-os__row sl-os__row--noborder">
                                 <span class="sl-os__amount">${{ number_format($sum['tot_large'], 2) }} AUD</span>
-                                <span class="sl-os__desc">QTY {{ $sum['qty_large'] }} ScanLink Label/s 100 x 75 mm</span>
+                                <span class="sl-os__desc">QTY {{ $sum['qty_large'] }} Medixa Label/s 100 x 75 mm</span>
                             </li>
                             <li class="sl-os__row">
                                 <span class="sl-os__amount">${{ number_format($sum['postage'], 2) }} AUD</span>
@@ -391,7 +391,7 @@
                                     <input type="radio" checked disabled class="sl-os__radio">
                                     <div class="sl-os__pay-text">
                                         <b>By Invoice</b><br>
-                                        ScanLink will mail an invoice to you. Terms are 14 days.
+                                        Medixa will mail an invoice to you. Terms are 14 days.
                                     </div>
                                 </div>
                                 <div class="sl-os__agree">

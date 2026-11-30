@@ -307,6 +307,12 @@ class MarketingController extends Controller
 
     public function home(): View
     {
+        // Medixa holding page with the portal login. The full marketing site is a later step;
+        // the ScanLink home stays available behind MEDIXA_HOME_PAGE=scanlink.
+        if (config('medixa.home_page') === 'medixa') {
+            return view('medixa.home');
+        }
+
         return view('marketing.home', [
             'testimonials' => Testimonial::query()->latest('id')->limit(6)->get(),
             'gallery' => Gallery::query()->latest('id')->limit(8)->get(),

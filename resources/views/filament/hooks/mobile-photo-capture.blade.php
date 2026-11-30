@@ -20,13 +20,13 @@
         font-weight: 600;
         line-height: 1.1;
         color: #fff;
-        background: #008C00;
+        background: #0B52CC;
         border: 0;
         border-radius: .5rem;
         cursor: pointer;
         transition: background .15s;
     }
-    .sl-take-photo-btn:hover { background: #00a000; }
+    .sl-take-photo-btn:hover { background: #1F6FE5; }
     .dark .sl-take-photo-btn { background: #16a34a; }
     .dark .sl-take-photo-btn:hover { background: #15803d; }
 </style>

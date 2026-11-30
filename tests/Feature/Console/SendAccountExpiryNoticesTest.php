@@ -31,7 +31,7 @@ class SendAccountExpiryNoticesTest extends TestCase
         $this->artisan('scanlink:send-account-expiry-notices')->assertSuccessful();
 
         Mail::assertSent(ScanlinkMail::class, fn (ScanlinkMail $mail): bool => $mail->hasTo($member->email)
-            && $mail->subjectLine === 'ScanLink re-new account notification.');
+            && $mail->subjectLine === 'Medixa re-new account notification.');
 
         $this->assertSame(1, (int) $member->fresh()->notice, 'stage 1 recorded');
     }

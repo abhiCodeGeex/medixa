@@ -172,7 +172,7 @@
         >
             <div class="sl-alert-dialog" role="alertdialog" aria-modal="true" x-on:click.stop>
                 <div class="sl-alert-dialog__head">
-                    <span class="sl-alert-dialog__brand">ScanLink</span>
+                    <span class="sl-alert-dialog__brand">Medixa</span>
                     <button type="button" class="sl-alert-dialog__close" x-on:click="closeAlert()" aria-label="Close">&times;</button>
                 </div>
                 <div class="sl-alert-dialog__body" x-text="alertMessage"></div>

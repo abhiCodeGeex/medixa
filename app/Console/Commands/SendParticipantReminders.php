@@ -50,7 +50,7 @@ class SendParticipantReminders extends Command
                     "Participants not yet completed for {$profile->name}:\n\n".implode("\n", $names),
                     fn ($message) => $message
                         ->to($email)
-                        ->subject("ScanLink participant reminder — {$profile->name}"),
+                        ->subject("Medixa participant reminder — {$profile->name}"),
                 );
                 $sent++;
             }

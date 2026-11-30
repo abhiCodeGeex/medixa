@@ -47,14 +47,14 @@ class SyncToPhpMyAdmin extends Command
 
         if (! $this->hostIsReachable($host, $port, $username, $password)) {
             $this->error("Cannot connect to host MySQL at {$host}:{$port}.");
-            $this->line('Use WAMP phpMyAdmin → server "Docker ScanLink (3307)" instead (same Docker data).');
+            $this->line('Use WAMP phpMyAdmin → server "Docker Medixa (3307)" instead (same Docker data).');
 
             return self::FAILURE;
         }
 
         if ($this->hostIsReadOnly($host, $port, $username, $password)) {
             $this->error('Host MySQL is read-only (innodb_force_recovery > 0).');
-            $this->line('Fix WAMP my.ini (set innodb_force_recovery=0) and restart MySQL, or use phpMyAdmin server "Docker ScanLink (3307)".');
+            $this->line('Fix WAMP my.ini (set innodb_force_recovery=0) and restart MySQL, or use phpMyAdmin server "Docker Medixa (3307)".');
 
             return self::FAILURE;
         }
@@ -194,7 +194,7 @@ class SyncToPhpMyAdmin extends Command
 
         if (! $import->isSuccessful()) {
             $this->error('Host import failed: '.$import->getErrorOutput());
-            $this->line('Tip: retry with --skip-analytics, or use phpMyAdmin "Docker ScanLink (3307)".');
+            $this->line('Tip: retry with --skip-analytics, or use phpMyAdmin "Docker Medixa (3307)".');
 
             return false;
         }

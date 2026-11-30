@@ -67,19 +67,19 @@
         }
         .sl-fslog__btn {
             display: inline-block;
-            background: #008901;
+            background: #0B52CC;
             color: #fff !important;
             font-weight: bold;
             font-size: 13px;
             text-transform: uppercase;
             text-decoration: none !important;
-            border: 1px solid #006201;
+            border: 1px solid #0A2F70;
             border-radius: 5px;
             padding: 8px 14px;
             cursor: pointer;
             line-height: 1.2;
         }
-        .sl-fslog__btn:hover { background: #00a001; }
+        .sl-fslog__btn:hover { background: #1F6FE5; }
         .sl-fslog__btn--wide { min-width: 115px; text-align: center; }
         /* Wide logs scroll horizontally inside the card instead of pushing the page sideways. */
         .sl-fslog__table-scroll {
@@ -126,7 +126,7 @@
         }
         .sl-fslog__paging button {
             margin: 0 4px;
-            background: #008901;
+            background: #0B52CC;
             color: #fff;
             border: 0;
             border-radius: 4px;

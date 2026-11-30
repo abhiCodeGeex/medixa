@@ -35,7 +35,7 @@
 <table cellpadding="0" cellspacing="0" width="100%">
     <tr>
         <td width="62%" style="vertical-align:middle;">@if (! empty($logoUrl))<img src="{{ $logoUrl }}" height="42">@endif</td>
-        <td width="38%" align="right" style="vertical-align:middle;"><span style="font-size:15pt;color:#008901;"><b>Form Submission{{ count($sessions) === 1 ? '' : 's' }}</b></span></td>
+        <td width="38%" align="right" style="vertical-align:middle;"><span style="font-size:15pt;color:#0B52CC;"><b>Form Submission{{ count($sessions) === 1 ? '' : 's' }}</b></span></td>
     </tr>
 </table>
 <table cellpadding="2" cellspacing="0" width="100%">
@@ -64,8 +64,8 @@
         @endif
         <table cellpadding="9" cellspacing="0" width="100%">
             <tr nobr="true">
-                <td width="70%" style="background-color:#008901;color:#ffffff;font-size:11.5pt;"><b>SUBMISSION {{ $i + 1 }} OF {{ count($sessions) }}</b></td>
-                <td width="30%" align="right" style="background-color:#008901;color:#d8f5d8;font-size:9pt;">Submitted {{ $s['submittedAt'] }}</td>
+                <td width="70%" style="background-color:#0B52CC;color:#ffffff;font-size:11.5pt;"><b>SUBMISSION {{ $i + 1 }} OF {{ count($sessions) }}</b></td>
+                <td width="30%" align="right" style="background-color:#0B52CC;color:#d8f5d8;font-size:9pt;">Submitted {{ $s['submittedAt'] }}</td>
             </tr>
         </table>
         <br>

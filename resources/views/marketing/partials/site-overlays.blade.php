@@ -7,7 +7,7 @@
 <div class="mkt__overlay" id="mkt-login" role="dialog" aria-modal="true" aria-labelledby="mkt-login-title" @if ($errors->any() && ! request()->routeIs('marketing.voclogin') && ! request()->is('portal/*')) data-open="true" @endif>
     <div class="mkt__modal">
         <button type="button" class="mkt__modal-close" data-close aria-label="Close login">&times;</button>
-        <h2 id="mkt-login-title">Log in to ScanLink</h2>
+        <h2 id="mkt-login-title">Log in to Medixa</h2>
         {{-- Session-expiry and other non-field errors. Without this the CSRF redirect
              reopened the modal with no explanation at all. --}}
         @error('form')<span class="mkt__login-error">{{ $message }}</span>@enderror

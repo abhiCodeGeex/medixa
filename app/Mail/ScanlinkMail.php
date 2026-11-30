@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Generic ScanLink transactional email: a subject + a Blade view + data.
+ * Generic Medixa transactional email: a subject + a Blade view + data.
  * Used for renewal and expiry notification families (legacy mailsend.php /
  * profileexpiry.php) so each message is just a view template.
  */

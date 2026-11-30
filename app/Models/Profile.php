@@ -271,7 +271,7 @@ class Profile extends Model
     }
 
     /**
-     * The logo shown in the footer of this card, or null for the "Powered by ScanLink" default.
+     * The logo shown in the footer of this card, or null for the "Powered by Medixa" default.
      *
      * One logo per account: the account owner's (the role-5 user, set on My Account), on every
      * card the account has, whoever created the card. Legacy took it from the code's owner

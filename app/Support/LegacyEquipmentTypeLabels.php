@@ -66,6 +66,17 @@ class LegacyEquipmentTypeLabels
     }
 
     /**
+     * Medixa offers only the templates listed in config('medixa.enabled_templates');
+     * the rest are hidden, not removed. An empty list or "*" shows every template.
+     */
+    public static function isEnabled(string $slag): bool
+    {
+        $enabled = (array) config('medixa.enabled_templates', []);
+
+        return $enabled === [] || in_array('*', $enabled, true) || in_array($slag, $enabled, true);
+    }
+
+    /**
      * @return Collection<int, EquipmentType>
      */
     public static function navTypes(): Collection
@@ -73,6 +84,7 @@ class LegacyEquipmentTypeLabels
         return EquipmentType::query()
             ->whereIn('slag', self::TAB_ORDER)
             ->get()
+            ->filter(fn (EquipmentType $type): bool => self::isEnabled((string) $type->slag))
             ->sortBy(fn (EquipmentType $type): int => self::sortIndex((string) $type->slag))
             ->values();
     }

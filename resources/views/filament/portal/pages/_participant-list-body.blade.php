@@ -238,8 +238,8 @@
 
 <style>
     .sl-plist {
-        --sl-green: #008901;
-        --sl-green-dark: #006b01;
+        --sl-green: #0B52CC;
+        --sl-green-dark: #0A44A8;
         --sl-green-soft: #e8f6e8;
         --sl-border: #e5e7eb;
         --sl-muted: #6b7280;
@@ -323,7 +323,7 @@
     .sl-plist__input:focus {
         outline: none;
         border-color: var(--sl-green);
-        box-shadow: 0 0 0 3px rgba(0, 137, 1, 0.14);
+        box-shadow: 0 0 0 3px rgba(11, 82, 204, 0.14);
     }
     .sl-plist__input--name { min-width: 200px; }
     .sl-plist__input--due {
@@ -402,7 +402,7 @@
     .sl-plist__btn:disabled { opacity: 0.6; cursor: default; }
     .sl-plist__btn--primary {
         background: var(--sl-green);
-        background-image: linear-gradient(180deg, #009a02 0%, var(--sl-green) 100%);
+        background-image: linear-gradient(180deg, #1F6FE5 0%, var(--sl-green) 100%);
     }
     .sl-plist__btn--primary:hover { background: var(--sl-green-dark); background-image: none; }
     .sl-plist__btn--muted {
@@ -538,15 +538,15 @@
         background: var(--sl-surface);
     }
 
-    /* Flatpickr — ScanLink green theme, above modal content.
+    /* Flatpickr — Medixa green theme, above modal content.
        The calendar is appended to <body>, OUTSIDE .sl-plist, so the palette declared on
        .sl-plist never reached it: var(--sl-green) resolved to nothing, the background
        declaration was dropped as invalid, and the surviving `color:#fff` rendered the
        selected day white-on-white — invisible. Redeclare the palette here and state the
        day colours literally so this cannot silently break again. */
     .flatpickr-calendar {
-        --sl-green: #008901;
-        --sl-green-dark: #006b01;
+        --sl-green: #0B52CC;
+        --sl-green-dark: #0A44A8;
         --sl-green-soft: #e8f6e8;
         z-index: 100001 !important;
         border: 1px solid var(--sl-border) !important;
@@ -571,18 +571,18 @@
     .flatpickr-day.startRange:hover,
     .flatpickr-day.endRange:hover,
     .flatpickr-day.selected:focus {
-        background: #008901 !important;
-        background-color: #008901 !important;
-        border-color: #006b01 !important;
+        background: #0B52CC !important;
+        background-color: #0B52CC !important;
+        border-color: #0A44A8 !important;
         color: #fff !important;
         font-weight: 700 !important;
         border-radius: 6px !important;
-        box-shadow: 0 0 0 2px rgba(0, 137, 1, 0.25) !important;
+        box-shadow: 0 0 0 2px rgba(11, 82, 204, 0.25) !important;
     }
     /* Today, when it is not the selection, gets an outlined box rather than a filled one. */
     .flatpickr-day.today:not(.selected) {
-        border-color: #008901 !important;
-        color: #008901 !important;
+        border-color: #0B52CC !important;
+        color: #0B52CC !important;
         font-weight: 700 !important;
     }
     .flatpickr-day:hover:not(.selected) {

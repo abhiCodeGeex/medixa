@@ -257,7 +257,7 @@ class SyncAllUsers extends Command
         }
 
         $user = User::query()->firstOrNew(['email' => $email]);
-        $user->name = $user->name ?: 'ScanLink Admin';
+        $user->name = $user->name ?: 'Medixa Admin';
         $user->user_type = UserType::Admin;
         $user->admin_role = AdminRole::SuperAdmin;
         $user->password = $password;

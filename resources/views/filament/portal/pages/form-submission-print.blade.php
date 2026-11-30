@@ -34,7 +34,7 @@
         }
         .head img.logo { max-height: 64px; max-width: 240px; width: auto; height: auto; display: block; }
         .meta { text-align: right; }
-        .meta .title { font-size: 17px; font-weight: 700; color: #008901; margin: 0 0 4px; }
+        .meta .title { font-size: 17px; font-weight: 700; color: #0B52CC; margin: 0 0 4px; }
         .meta .line { font-size: 13px; color: #6b7280; margin: 1px 0; }
         .meta .line b { color: #111827; }
         .body { padding: 8px 30px 14px; }
@@ -52,7 +52,7 @@
             word-break: break-word;
         }
         .a { flex: 1; min-width: 0; line-height: 1.5; overflow-wrap: break-word; }
-        .a a { color: #008901; font-weight: 600; }
+        .a a { color: #0B52CC; font-weight: 600; }
         /* Natural-size thumbnails, never upscaled — the image links open the full file. */
         .a img { width: auto !important; max-width: min(260px, 100%) !important; height: auto !important; border-radius: 6px; }
         .a img[alt="Signature"] { max-width: min(340px, 100%) !important; }
@@ -68,13 +68,13 @@
             margin: 0 0 10px;
         }
         .sec-body { line-height: 1.5; overflow-wrap: break-word; }
-        .sec-body a { color: #008901; font-weight: 600; }
+        .sec-body a { color: #0B52CC; font-weight: 600; }
         .sec-body img { width: auto !important; max-width: min(260px, 100%) !important; height: auto !important; border-radius: 6px; }
         .sec-body img[alt="Signature"] { max-width: min(340px, 100%) !important; }
         .sec-body table { width: 100% !important; table-layout: fixed; }
         .print-bar { max-width: 660px; margin: 0 auto 14px; text-align: right; }
         .print-btn {
-            background: #008901;
+            background: #0B52CC;
             color: #fff;
             border: 0;
             border-radius: 8px;
@@ -83,7 +83,7 @@
             font-size: 13px;
             cursor: pointer;
         }
-        .print-btn:hover { background: #006b01; }
+        .print-btn:hover { background: #0A44A8; }
         @media print {
             body { background: #fff; padding: 0; }
             .print-bar { display: none; }

@@ -98,13 +98,13 @@ class ClientPortalPanelProvider extends PanelProvider
                 ? ProfileResource::getUrl('index')
                 : VocDashboard::getUrl(panel: 'portal'))
             ->colors([
-                'primary' => Color::hex('#008C00'),
+                'primary' => Color::hex(config('medixa.brand.primary')),
             ])
-            ->brandName('ScanLink')
-            ->brandLogo('/images/scanlink-logo.png')
-            ->darkModeBrandLogo('/images/scanlink-logo.png')
-            ->brandLogoHeight('2.75rem')
-            ->favicon('/images/scanlink-logo.png')
+            ->brandName(config('medixa.brand.name'))
+            ->brandLogo(config('medixa.brand.logo'))
+            ->darkModeBrandLogo(config('medixa.brand.logo')) // logo sits on a white tile in both themes
+            ->brandLogoHeight('2.5rem')
+            ->favicon(config('medixa.brand.icon'))
             ->sidebarCollapsibleOnDesktop()
             ->sidebarFullyCollapsibleOnDesktop()
             ->collapsedSidebarWidth('3.25rem')
@@ -175,8 +175,8 @@ class ClientPortalPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/filament/scanlink-theme.css').'?v=85">'
-                    .'<link rel="stylesheet" href="'.asset('css/filament/portal-dark.css').'?v=15">',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/filament/scanlink-theme.css').'?v=85-mx2">'
+                    .'<link rel="stylesheet" href="'.asset('css/filament/portal-dark.css').'?v=15-mx2">',
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,

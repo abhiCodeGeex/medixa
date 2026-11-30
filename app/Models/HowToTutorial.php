@@ -29,7 +29,7 @@ class HowToTutorial extends Model
     public static function defaults(): array
     {
         return [
-            ['title' => 'Create a ScanLink account', 'url' => 'https://www.youtube.com/embed/9aTjweHyAWw?rel=0'],
+            ['title' => 'Create a Medixa account', 'url' => 'https://www.youtube.com/embed/9aTjweHyAWw?rel=0'],
             ['title' => 'Getting Started', 'url' => 'https://www.youtube.com/embed/o6NxTt0CmYI?rel=0'],
             ['title' => 'Register a new code', 'url' => 'https://www.youtube.com/embed/GZ12nXTO7_w?rel=0'],
             ['title' => 'Upload a logo', 'url' => 'https://www.youtube.com/embed/hGrBYsys2Oo?rel=0'],

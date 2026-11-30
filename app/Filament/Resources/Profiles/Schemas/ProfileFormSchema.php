@@ -174,7 +174,7 @@ class ProfileFormSchema
                         $href = 'https://maps.google.com?q='.rawurlencode($address);
 
                         return new HtmlString(
-                            '<a href="'.e($href).'" target="_blank" rel="noopener" class="view-map text-sm font-semibold text-[#008901]">View Map</a>'
+                            '<a href="'.e($href).'" target="_blank" rel="noopener" class="view-map text-sm font-semibold text-[#0B52CC]">View Map</a>'
                         );
                     }),
                 Textarea::make('description')->label('Description:')->columnSpanFull(),
@@ -221,7 +221,7 @@ class ProfileFormSchema
                         $href = 'https://maps.google.com?q='.rawurlencode($address);
 
                         return new HtmlString(
-                            '<a href="'.e($href).'" target="_blank" rel="noopener" class="view-map text-sm font-semibold text-[#008901]">View Map</a>'
+                            '<a href="'.e($href).'" target="_blank" rel="noopener" class="view-map text-sm font-semibold text-[#0B52CC]">View Map</a>'
                         );
                     }),
                 Checkbox::make('show_telephone')->label('Telephone:')->inline()->default(false),

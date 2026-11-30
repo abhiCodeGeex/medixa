@@ -96,7 +96,7 @@
 
             <section class="sl-portal-contact__box">
                 <h2 class="sl-portal-contact__box-title">
-                    <img src="{{ asset('images/img2.png') }}" alt="" />&nbsp;ScanLink
+                    <img src="{{ asset('images/img2.png') }}" alt="" />&nbsp;Medixa
                 </h2>
                 <section class="sl-portal-contact__box-section">
                     Submit your enquiry with the 'contact us' form or

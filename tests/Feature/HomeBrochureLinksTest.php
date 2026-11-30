@@ -15,6 +15,8 @@ class HomeBrochureLinksTest extends TestCase
 
     public function test_use_case_cards_download_our_own_brochures(): void
     {
+        config(['medixa.home_page' => 'scanlink']); // Medixa serves its own home page by default
+
         $response = $this->get(route('marketing.home'))->assertOk()->assertDontSee('download_file.php', false);
 
         foreach ([

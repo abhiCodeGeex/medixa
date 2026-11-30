@@ -7,7 +7,7 @@
             .legacy-purchase-page .registerli { min-width: 450px; }
             .legacy-purchase-page .purchase-div-submit { width: 150px; }
             .legacy-purchase-page .next-btn {
-                background: #008401 !important;
+                background: #0B52CC !important;
                 color: #fff !important;
                 border: 0 !important;
                 border-radius: 6px !important;

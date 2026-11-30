@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="robots" content="noindex,nofollow">
-    <title>{{ $profile->code_profile_name ?: $profile->name ?: 'ScanLink' }}</title>
+    <title>{{ $profile->code_profile_name ?: $profile->name ?: 'Medixa' }}</title>
     <style>
         body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #fff; color: #555755; font-size: 14px; line-height: 22px; }
         .wrap { max-width: 640px; margin: 0 auto; padding: 1.5rem; text-align: center; }
@@ -13,7 +13,7 @@
         form { text-align: left; margin: 1rem auto 0; max-width: 360px; }
         label { display: block; margin-top: .75rem; font-weight: 600; }
         input { width: 100%; padding: .6rem; margin-top: .25rem; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-        .btn { display: inline-block; background: #008C00; color: #fff; padding: .7rem 1.75rem; border: 0; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 1.25rem; }
+        .btn { display: inline-block; background: #0B52CC; color: #fff; padding: .7rem 1.75rem; border: 0; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 1.25rem; }
     </style>
 </head>
 <body>

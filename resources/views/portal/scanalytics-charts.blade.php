@@ -15,8 +15,8 @@
     <script src="{{ asset('js/chart/js/jquery.ddchart.js') }}"></script>
     <style>
         html, body { margin: 0; padding: 12px 16px 20px; background: #fff; font-family: Arial, Helvetica, sans-serif; color: #333; }
-        .link-button { display: inline-block; background: #007a01; color: #fff !important; border: 1px solid #006201; border-radius: 6px; text-transform: uppercase; font-weight: bold; font-size: 12px; padding: 8px 12px; text-decoration: none; cursor: pointer; line-height: 1.2; }
-        .link-button:hover { background: #008901; }
+        .link-button { display: inline-block; background: #0A44A8; color: #fff !important; border: 1px solid #0A2F70; border-radius: 6px; text-transform: uppercase; font-weight: bold; font-size: 12px; padding: 8px 12px; text-decoration: none; cursor: pointer; line-height: 1.2; }
+        .link-button:hover { background: #0B52CC; }
         .scananalytic-buttons { margin: 0; padding: 0; }
         .scananalytic-buttons li { float: left; list-style: none; margin: 0; padding-left: 8px; }
         .print-btn { background: #eee; border: 1px solid #bbb; border-radius: 3px; padding: 5px 9px; cursor: pointer; font-weight: bold; font-size: 12px; }

@@ -1,7 +1,7 @@
 {{-- Customer-facing mail (form submissions) carries the customer's logo only: no link back to
-     ScanLink on the logo and no ScanLink footer. Legacy's client_mail_for_formbuilder_answer()
+     Medixa on the logo and no Medixa footer. Legacy's client_mail_for_formbuilder_answer()
      had neither; the system mails (welcome, reminders) keep both. --}}
-@props(['title' => 'ScanLink', 'division' => 'NWIT Services', 'font' => 'calibri', 'logo' => null, 'logoLink' => true, 'footer' => true])
+@props(['title' => 'Medixa', 'division' => 'NWIT Services', 'font' => 'calibri', 'logo' => null, 'logoLink' => true, 'footer' => true])
 @php($base = rtrim(config('scanlink.portal_url'), '/').'/')
 <html>
 <head>
@@ -12,8 +12,8 @@
 <hr/>
 {{ $slot }}
 @if ($footer)
-<p><a href="{{ $base }}">ScanLink</a></p>
-<p style="text-align:center;font-size:11px;">ScanLink is a division of {{ $division }} ABN 12 838 792 695</p>
+<p><a href="{{ $base }}">Medixa</a></p>
+<p style="text-align:center;font-size:11px;">Medixa is a division of {{ $division }} ABN 12 838 792 695</p>
 @endif
 </body>
 </html>

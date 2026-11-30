@@ -5,7 +5,7 @@
             .fi-page-header { display: none !important; }
             .legacy-purchase-page { font-family: Arial, Helvetica, sans-serif; max-width: 980px; }
             .legacy-purchase-page .clear { clear: both; }
-            .legacy-purchase-page .secondstep-title-purchase { color: #008601; margin-top: 20px; }
+            .legacy-purchase-page .secondstep-title-purchase { color: #0B52CC; margin-top: 20px; }
             .legacy-purchase-page .SectionTitle-purchase-right { width: 150px; float: right; }
             .legacy-purchase-page .tab-btn {
                 border: 0;
@@ -33,7 +33,7 @@
             .legacy-purchase-page .content-button-register .text-fi,
             .legacy-purchase-page .secondstep-submit .text-fi,
             .legacy-purchase-page #exit.text-fi {
-                background: #008401 !important;
+                background: #0B52CC !important;
                 color: #fff !important;
                 border: 0 !important;
                 border-radius: 6px !important;

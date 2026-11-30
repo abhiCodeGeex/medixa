@@ -701,7 +701,7 @@ class FormSubmissionPresenter
         $value = (string) ($row['value'] ?? '');
 
         return match ((int) ($row['type_id'] ?? 0)) {
-            10 => new HtmlString('<div style="font-size:18px;font-weight:700;color:#008901;margin:4px 0;">'.e(strip_tags($value)).'</div>'),
+            10 => new HtmlString('<div style="font-size:18px;font-weight:700;color:#0B52CC;margin:4px 0;">'.e(strip_tags($value)).'</div>'),
             12 => new HtmlString('<div style="font-size:15px;font-weight:700;color:#111827;margin:4px 0;">'.e(strip_tags($value)).'</div>'),
             default => new HtmlString('<div style="font-size:13.5px;line-height:1.5;">'.self::tameScreenRichText($value).'</div>'),
         };
@@ -727,7 +727,7 @@ class FormSubmissionPresenter
         $value = (string) ($row['value'] ?? '');
 
         return match ((int) ($row['type_id'] ?? 0)) {
-            10 => '<span style="font-size:13pt;color:#008901;"><b>'.e(strip_tags($value)).'</b></span>',
+            10 => '<span style="font-size:13pt;color:#0B52CC;"><b>'.e(strip_tags($value)).'</b></span>',
             12 => '<span style="font-size:11pt;color:#111827;"><b>'.e(strip_tags($value)).'</b></span>',
             default => '<span style="font-size:10pt;color:#111827;">'.self::tamePdfRichText($value).'</span>',
         };
@@ -767,7 +767,7 @@ class FormSubmissionPresenter
             $divider = $i > 0 ? '<br>' : '';
             $heading = $multi
                 ? '<table cellpadding="2" cellspacing="0" border="0" width="100%"><tr>'
-                    .'<td style="color:#008901;font-size:9pt;"><b>Signature #'.($i + 1).'</b></td>'
+                    .'<td style="color:#0B52CC;font-size:9pt;"><b>Signature #'.($i + 1).'</b></td>'
                     .'</tr></table>'
                 : '';
 
@@ -806,7 +806,7 @@ class FormSubmissionPresenter
             $divider = $i > 0 ? '<br>' : '';
             $heading = $multi
                 ? '<table cellpadding="2" cellspacing="0" border="0" width="100%"><tr>'
-                    .'<td style="color:#008901;font-size:9pt;"><b>SWMS #'.($i + 1).'</b></td>'
+                    .'<td style="color:#0B52CC;font-size:9pt;"><b>SWMS #'.($i + 1).'</b></td>'
                     .'</tr></table>'
                 : '';
 

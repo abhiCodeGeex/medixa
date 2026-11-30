@@ -266,6 +266,8 @@ class VocLoginUrlTest extends TestCase
     #[Test]
     public function the_card_holder_url_still_appears_in_the_public_menu(): void
     {
+        config(['medixa.home_page' => 'scanlink']); // Medixa serves its own home page by default
+
         $this->get('/')->assertSuccessful()->assertSee(url('/voclogin'), false);
         $this->get('/pricing')->assertSuccessful()->assertSee(url('/voclogin'), false);
     }

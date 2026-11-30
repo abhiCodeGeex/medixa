@@ -44,17 +44,16 @@ class AdminPanelProvider extends PanelProvider
             ->multiFactorAuthentication([
                 ScanLinkAppAuthentication::make()
                     ->recoverable()
-                    ->brandName('ScanLink'),
+                    ->brandName(config('medixa.brand.name')),
             ])
             ->colors([
-                // Legacy ScanLink portal green (nav bar from brand screenshot).
-                'primary' => Color::hex('#008C00'),
+                'primary' => Color::hex(config('medixa.brand.primary')),
             ])
-            ->brandName('ScanLink Admin')
-            ->brandLogo('/images/scanlink-logo.png')
-            ->darkModeBrandLogo('/images/scanlink-logo.png')
-            ->brandLogoHeight('2.75rem')
-            ->favicon('/images/scanlink-logo.png')
+            ->brandName(config('medixa.brand.name').' Admin')
+            ->brandLogo(config('medixa.brand.logo'))
+            ->darkModeBrandLogo(config('medixa.brand.logo')) // logo sits on a white tile in both themes
+            ->brandLogoHeight('2.5rem')
+            ->favicon(config('medixa.brand.icon'))
             ->sidebarCollapsibleOnDesktop()
             ->sidebarFullyCollapsibleOnDesktop()
             ->collapsedSidebarWidth('3.25rem')
@@ -128,7 +127,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): string => '<link rel="stylesheet" href="'.asset('css/filament/scanlink-theme.css').'?v=81">',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/filament/scanlink-theme.css').'?v=81-mx2">',
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,

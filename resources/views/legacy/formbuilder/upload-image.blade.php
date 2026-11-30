@@ -9,7 +9,7 @@
         html, body { margin: 0; padding: 6px 8px; background: #f1f1f1; font: 12px Arial, sans-serif; }
         .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
         input[type=file] { max-width: 220px; }
-        button { background: #008901; color: #fff; border: 1px solid #006201; padding: 4px 10px; cursor: pointer; font-weight: bold; }
+        button { background: #0B52CC; color: #fff; border: 1px solid #0A2F70; padding: 4px 10px; cursor: pointer; font-weight: bold; }
         .hint { color: #666; font-size: 11px; }
     </style>
 </head>

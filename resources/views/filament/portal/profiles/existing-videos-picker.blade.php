@@ -88,7 +88,7 @@
         .sl-existing-videos td { padding: 7px 8px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
         .sl-existing-videos tr:hover td { background: #f7faf7; }
         .sl-existing-videos .sl-ev-title { font-weight: 600; color: #111827; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .sl-existing-videos a.sl-ev-watch { color: #008C00; font-weight: 600; text-decoration: none; font-size: 12px; }
+        .sl-existing-videos a.sl-ev-watch { color: #0B52CC; font-weight: 600; text-decoration: none; font-size: 12px; }
         .sl-existing-videos a.sl-ev-watch:hover { text-decoration: underline; }
         .sl-existing-videos .sl-ev-remove {
             border: 1px solid #fecaca; color: #b91c1c; background: #fff; border-radius: 6px;
@@ -102,7 +102,7 @@
         }
         .sl-existing-videos .sl-ev-paging button:disabled { opacity: .45; cursor: default; }
         .sl-existing-videos .sl-ev-empty { color: #6b7280; padding: 10px 4px; }
-        .sl-existing-videos input[type="radio"] { accent-color: #008C00; width: 15px; height: 15px; cursor: pointer; }
+        .sl-existing-videos input[type="radio"] { accent-color: #0B52CC; width: 15px; height: 15px; cursor: pointer; }
     </style>
 
     <template x-if="videos.length === 0">

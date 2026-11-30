@@ -29,7 +29,7 @@
         flex-wrap: wrap;
         font-size: 18px;
         font-weight: normal;
-        color: #009401;
+        color: #1F6FE5;
         padding: 0;
         margin: 0 0 6px;
         border-bottom: 0;
@@ -78,7 +78,7 @@
         transition: left 0.15s ease;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
-    .sl-form-builder-panel .activate-for-profile input[type="checkbox"]:checked { background: #008C00; }
+    .sl-form-builder-panel .activate-for-profile input[type="checkbox"]:checked { background: #0B52CC; }
     .sl-form-builder-panel .activate-for-profile input[type="checkbox"]:checked::after { left: 21px; }
 
     .sl-form-builder-panel .existing-item {
@@ -95,7 +95,7 @@
     .sl-form-builder-panel .existing-item input[type="radio"] {
         width: 16px;
         height: 16px;
-        accent-color: #008C00;
+        accent-color: #0B52CC;
         cursor: pointer;
         margin: 1px 0 0;
         flex: 0 0 auto;
@@ -167,10 +167,10 @@
         height: 42px;
         margin: 0;
         padding: 0 16px;
-        border: 1px solid #006201;
+        border: 1px solid #0A2F70;
         border-radius: 6px;
-        background: #008901;
-        background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+        background: #0B52CC;
+        background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
         color: #fff;
         font-family: Arial, Helvetica, sans-serif;
         font-size: 13px;
@@ -185,8 +185,8 @@
         -webkit-appearance: none;
     }
     .sl-form-builder-panel .sl-fb-activate-btn:hover {
-        background: #009a01;
-        background: linear-gradient(to bottom, #009a01 0%, #008901 100%);
+        background: #1F6FE5;
+        background: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%);
     }
     .sl-form-builder-panel .sl-fb-activate-btn:disabled {
         opacity: 0.7;

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'ScanLink')</title>
+    <title>@yield('title', 'Medixa')</title>
     <link rel="icon" href="{{ asset('images/logo.png') }}">
     <link rel="stylesheet" href="{{ asset('styles/style.css') }}" media="screen">
     <script src="{{ asset('js/jquery.min.js') }}"></script>
@@ -23,10 +23,10 @@
             font-weight: bold;
             text-transform: uppercase;
             color: #fff;
-            border: 1px solid #006201;
+            border: 1px solid #0A2F70;
             border-radius: 6px;
             cursor: pointer;
-            background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+            background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
         }
         .contact-form .captcha {
             display: inline-block;
@@ -46,7 +46,7 @@
         <section class="header-in clearfix">
             <h1 id="logo">
                 <a href="{{ route('marketing.home') }}">
-                    <img src="{{ asset('images/logo.png') }}" alt="ScanLink" />
+                    <img src="{{ asset('images/logo.png') }}" alt="Medixa" />
                 </a>
             </h1>
         </section>
@@ -154,7 +154,7 @@
             <section class="footer-left">
                 <ul>
                     <li><a href="{{ route('marketing.home') }}">Home</a></li>
-                    <li><a href="{{ route('marketing.home') }}#content" class="scan-link">What is ScanLink?</a></li>
+                    <li><a href="{{ route('marketing.home') }}#content" class="scan-link">What is Medixa?</a></li>
                     <li><a href="{{ route('marketing.faq') }}">FAQ</a></li>
                     <li><a href="{{ route('marketing.contact') }}">Contact us</a></li>
                     <li><a href="{{ route('marketing.terms') }}">Terms and Conditions</a></li>
@@ -172,7 +172,7 @@
                             <img src="{{ asset('images/img3.png') }}" alt="" />
                         </a>
                     </figure>
-                    <span>Powered by <a href="{{ route('marketing.home') }}">ScanLink Technologies</a></span>
+                    <span>Powered by <a href="{{ route('marketing.home') }}">Medixa Technologies</a></span>
                 </div>
             </section>
         </footer>

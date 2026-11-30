@@ -1,6 +1,6 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Mobile Video Production — ScanLink')
+@section('title', 'Mobile Video Production — Medixa')
 @section('meta_description', 'Affordable mobile-optimised video and animation production — scriptwriting, filming, editing, animation, voice-over and music services.')
 
 @section('content')
@@ -46,7 +46,7 @@
                 @endphp
                 @foreach ($services as $s)
                     <article class="mkt__feature">
-                        <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#008c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m23 7-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+                        <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#0B52CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m23 7-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
                         <h3>{!! $s[0] !!}</h3>
                         <p>{{ $s[1] }}</p>
                     </article>

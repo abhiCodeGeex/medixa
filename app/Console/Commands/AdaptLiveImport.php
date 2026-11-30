@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * After importing a live ScanLink dump: rename legacy portal `users` → `client_users`,
+ * After importing a live Medixa dump: rename legacy portal `users` → `client_users`,
  * create Filament `users`, and baseline migrations so additive migrations can run.
  */
 class AdaptLiveImport extends Command

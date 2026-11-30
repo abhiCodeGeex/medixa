@@ -212,3 +212,6 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         );
     })->name('portal.form-submissions.print');
 });
+
+// Medixa care app, scan pages and marketing site.
+require __DIR__.'/medixa.php';

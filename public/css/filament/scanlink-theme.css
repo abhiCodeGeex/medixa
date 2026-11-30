@@ -9,8 +9,8 @@
  */
 
 :root {
-    --scanlink-green: #008c00;
-    --scanlink-green-hover: #007000;
+    --scanlink-green: #0B52CC;
+    --scanlink-green-hover: #0A44A8;
     --scanlink-green-soft: rgb(0 140 0 / 0.07);
     --scanlink-green-muted: rgb(0 140 0 / 0.12);
     --scanlink-green-ring: rgb(0 140 0 / 0.22);
@@ -354,18 +354,18 @@ html:not(.dark) .fi-simple-layout .fi-btn-color-primary {
 .fi-header-actions .fi-btn.fi-color-primary,
 .fi-page-header-actions .fi-btn.fi-color-primary,
 button.fi-btn[type="submit"]:not(.fi-outlined):not(.fi-color-gray) {
-    --bg: #008c00 !important;
+    --bg: #0B52CC !important;
     --text: #ffffff !important;
-    --hover-bg: #007000 !important;
+    --hover-bg: #0A44A8 !important;
     --hover-text: #ffffff !important;
-    --dark-bg: #008c00 !important;
+    --dark-bg: #0B52CC !important;
     --dark-text: #ffffff !important;
-    --dark-hover-bg: #007000 !important;
+    --dark-hover-bg: #0A44A8 !important;
     --dark-hover-text: #ffffff !important;
-    background: #008c00 !important;
-    background-color: #008c00 !important;
+    background: #0B52CC !important;
+    background-color: #0B52CC !important;
     color: #ffffff !important;
-    border-color: #008c00 !important;
+    border-color: #0B52CC !important;
 }
 
 /* Label text + icons inside primary CTAs (Create / Save / Delete) */
@@ -382,7 +382,7 @@ button.fi-btn[type="submit"]:not(.fi-outlined):not(.fi-color-gray) {
 .fi-btn.fi-color-info:not(.fi-outlined):hover,
 .fi-ac-btn-action.fi-color-primary:not(.fi-outlined):hover,
 button.fi-btn[type="submit"]:not(.fi-outlined):not(.fi-color-gray):hover {
-    background-color: #007000 !important;
+    background-color: #0A44A8 !important;
     color: #ffffff !important;
 }
 
@@ -850,8 +850,8 @@ html:not(.dark) .fi-topbar-collapse-sidebar-btn-ctn .fi-icon-btn:hover {
 /* Selected template tab — match Add a New Code green CTA */
 .sl-sub-navigation li.is-active,
 .sl-sub-navigation li:has(> a.active) {
-    background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
-    border-left-color: #006201;
+    background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
+    border-left-color: #0A2F70;
 }
 
 .sl-sub-navigation li a.active,
@@ -882,7 +882,7 @@ html:not(.dark) .fi-topbar-collapse-sidebar-btn-ctn .fi-icon-btn:hover {
     top: 32px;
     left: 50%;
     transform: translateX(-50%);
-    background: #003e00;
+    background: #0A2F70;
     color: #fff;
     font-size: 11px;
     padding: 2px 8px;
@@ -933,8 +933,8 @@ html:not(.dark) .fi-topbar-collapse-sidebar-btn-ctn .fi-icon-btn:hover {
 }
 
 .sl-mainbox--filterable.is-active {
-    border-color: #006201;
-    background: rgba(0, 137, 1, 0.12);
+    border-color: #0A2F70;
+    background: rgba(11, 82, 204, 0.12);
 }
 
 .sl-mainbox:disabled {
@@ -947,10 +947,10 @@ html:not(.dark) .fi-topbar-collapse-sidebar-btn-ctn .fi-icon-btn:hover {
     align-items: center;
     margin-left: 2px;
     padding: 6px 12px;
-    border: 1px solid #006201;
+    border: 1px solid #0A2F70;
     border-radius: 6px;
     background: #fff;
-    color: #006201;
+    color: #0A2F70;
     font-size: 12px;
     font-weight: 700;
     line-height: 1.2;
@@ -1157,7 +1157,7 @@ tr.sl-row-active {
     align-items: center !important;
     gap: 6px 10px !important;
     font-size: 18px !important;
-    color: #009401 !important;
+    color: #1F6FE5 !important;
     line-height: 34px !important;
     font-weight: normal !important;
     padding: 0 !important;
@@ -1325,7 +1325,7 @@ tr.sl-row-active {
 
 .sl-open-form-builder {
     display: inline-block;
-    background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+    background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
     color: #fff !important;
     font-weight: bold;
     font-size: 13px;
@@ -1377,7 +1377,7 @@ tr.sl-row-active {
 }
 
 .sl-fb-order-success-body .nearly-done-title {
-    color: #006201 !important;
+    color: #0A2F70 !important;
     font-size: 25px !important;
     font-weight: normal !important;
     line-height: 1.3 !important;
@@ -1391,8 +1391,8 @@ tr.sl-row-active {
     padding: 8px 22px !important;
     border: 0 !important;
     border-radius: 5px !important;
-    background: #008901 !important;
-    background-image: linear-gradient(to bottom, #008901 0%, #007a01 100%) !important;
+    background: #0B52CC !important;
+    background-image: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%) !important;
     color: #fff !important;
     font-size: 14px !important;
     font-weight: bold !important;
@@ -1472,7 +1472,7 @@ tr.sl-row-active {
 }
 
 .sl-existing-form-tab.is-active {
-    background: #008901;
+    background: #0B52CC;
 }
 
 .sl-existing-form-tabpanel {
@@ -1490,7 +1490,7 @@ tr.sl-row-active {
     border: 0;
     border-radius: 4px;
     padding: 6px 14px;
-    background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+    background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
     color: #fff !important;
     font-weight: bold;
     font-size: 12px;
@@ -1510,7 +1510,7 @@ tr.sl-row-active {
 .sl-existing-form-link {
     border: 0;
     background: transparent;
-    color: #008901;
+    color: #0B52CC;
     font-size: 12px;
     font-weight: bold;
     cursor: pointer;
@@ -1525,7 +1525,7 @@ tr.sl-row-active {
 .sl-existing-form-back {
     border: 0;
     background: transparent;
-    color: #008901;
+    color: #0B52CC;
     font-size: 14px;
     font-weight: bold;
     cursor: pointer;
@@ -1598,7 +1598,7 @@ tr.sl-row-active {
 .fi-page:has(.sl-profile-editor) .fi-section-header-heading,
 .fi-page:has(.sl-profile-editor) .fi-sc-section-header-heading {
     font-size: 18px !important;
-    color: #009401 !important;
+    color: #1F6FE5 !important;
     line-height: 1.35 !important;
     font-weight: 700 !important;
     font-family: Arial, Helvetica, sans-serif !important;
@@ -1796,8 +1796,8 @@ tr.sl-row-active {
 }
 
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .fi-input-wrp:not(:has(select)):not(:has(.fi-select-input)):focus-within {
-    border-color: #009401 !important;
-    box-shadow: 0 0 0 1px rgba(0, 148, 1, .25) !important;
+    border-color: #1F6FE5 !important;
+    box-shadow: 0 0 0 1px rgba(11, 82, 204, .25) !important;
     --tw-ring-shadow: 0 0 #0000 !important;
 }
 
@@ -1825,7 +1825,7 @@ tr.sl-row-active {
 }
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .fi-fo-date-time-picker .fi-input-wrp-suffix,
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .fi-fo-date-time-picker .fi-icon-btn {
-    color: #008901 !important;
+    color: #0B52CC !important;
 }
 
 /* Activation Clear — ScanLink green outline (not basic gray Filament). */
@@ -1842,11 +1842,11 @@ tr.sl-row-active {
     min-height: 32px !important;
     margin: 4px 0 0 !important;
     padding: 0 14px !important;
-    border: 1px solid #008901 !important;
+    border: 1px solid #0B52CC !important;
     border-radius: 6px !important;
     background: #fff !important;
     background-image: none !important;
-    color: #008901 !important;
+    color: #0B52CC !important;
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 12px !important;
     font-weight: 700 !important;
@@ -1857,7 +1857,7 @@ tr.sl-row-active {
 }
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .sl-clear-activation-btn.fi-btn:hover,
 .fi-page:has(.sl-profile-editor) .sl-add-form-left button.sl-clear-activation-btn:hover {
-    background: #008901 !important;
+    background: #0B52CC !important;
     color: #fff !important;
 }
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .sl-clear-activation-btn.fi-btn *,
@@ -2090,14 +2090,14 @@ tr.sl-row-active {
 
 /* Clickable document titles in the list (open file in new tab). */
 .fi-page:has(.sl-profile-editor) .sl-documents-repeater a.sl-doc-title-link {
-    color: #008901 !important;
+    color: #0B52CC !important;
     font-weight: 600 !important;
     text-decoration: none !important;
     border-bottom: 1px solid transparent;
 }
 .fi-page:has(.sl-profile-editor) .sl-documents-repeater a.sl-doc-title-link:hover {
-    color: #006201 !important;
-    border-bottom-color: #008901;
+    color: #0A2F70 !important;
+    border-bottom-color: #0B52CC;
 }
 .fi-page:has(.sl-profile-editor) .sl-documents-repeater .sl-doc-title-text {
     color: #1f2937 !important;
@@ -2106,14 +2106,14 @@ tr.sl-row-active {
 
 /* Clickable video titles in the list (open YouTube in new tab). */
 .fi-page:has(.sl-profile-editor) .sl-videos-repeater a.sl-video-title-link {
-    color: #008901 !important;
+    color: #0B52CC !important;
     font-weight: 600 !important;
     text-decoration: none !important;
     border-bottom: 1px solid transparent;
 }
 .fi-page:has(.sl-profile-editor) .sl-videos-repeater a.sl-video-title-link:hover {
-    color: #006201 !important;
-    border-bottom-color: #008901;
+    color: #0A2F70 !important;
+    border-bottom-color: #0B52CC;
 }
 .fi-page:has(.sl-profile-editor) .sl-videos-repeater .sl-video-title-text {
     color: #1f2937 !important;
@@ -2123,12 +2123,12 @@ tr.sl-row-active {
 .fi-page:has(.sl-profile-editor) .sl-contacts-repeater .fi-fo-repeater-item-header .fi-icon-btn.fi-color-primary,
 .fi-page:has(.sl-profile-editor) .sl-contacts-repeater .fi-fo-repeater-item-header .fi-icon-btn.fi-color-primary:hover {
     border-color: #86efac !important;
-    color: #008901 !important;
+    color: #0B52CC !important;
     background: #f0fdf4 !important;
 }
 .fi-page:has(.sl-profile-editor) .sl-contacts-repeater .fi-fo-repeater-item-header .fi-icon-btn:hover {
-    border-color: #008901 !important;
-    color: #008901 !important;
+    border-color: #0B52CC !important;
+    color: #0B52CC !important;
     background: #f0fdf4 !important;
 }
 .fi-page:has(.sl-profile-editor) .sl-contacts-repeater .fi-fo-repeater-item-header .fi-icon-btn.fi-color-danger,
@@ -2168,10 +2168,10 @@ tr.sl-row-active {
     min-height: 36px !important;
     margin: 4px 0 0 !important;
     padding: 0 16px !important;
-    border: 1px solid #006201 !important;
+    border: 1px solid #0A2F70 !important;
     border-radius: 6px !important;
-    background: #008901 !important;
-    background-image: linear-gradient(to bottom, #008901 0%, #007a01 100%) !important;
+    background: #0B52CC !important;
+    background-image: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%) !important;
     color: #fff !important;
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 12px !important;
@@ -2182,8 +2182,8 @@ tr.sl-row-active {
 }
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .sl-contacts-repeater .fi-btn.fi-color-primary:not([type='submit']):hover,
 .fi-page:has(.sl-profile-editor) .sl-contacts-repeater .fi-fo-repeater-actions .fi-btn.fi-color-primary:hover {
-    background: #00a001 !important;
-    background-image: linear-gradient(to bottom, #00a001 0%, #008901 100%) !important;
+    background: #1F6FE5 !important;
+    background-image: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%) !important;
     color: #fff !important;
 }
 .fi-page:has(.sl-profile-editor) .sl-contacts-repeater .fi-btn.fi-color-primary * {
@@ -2214,10 +2214,10 @@ tr.sl-row-active {
     min-height: 36px !important;
     margin: 4px 0 0 !important;
     padding: 0 16px !important;
-    border: 1px solid #006201 !important;
+    border: 1px solid #0A2F70 !important;
     border-radius: 6px !important;
-    background: #008901 !important;
-    background-image: linear-gradient(to bottom, #008901 0%, #007a01 100%) !important;
+    background: #0B52CC !important;
+    background-image: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%) !important;
     color: #fff !important;
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 12px !important;
@@ -2229,8 +2229,8 @@ tr.sl-row-active {
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .sl-green-add-repeater .fi-btn.fi-color-primary:not([type='submit']):hover,
 .fi-page:has(.sl-profile-editor) .sl-green-add-repeater .fi-fo-repeater-actions .fi-btn.fi-color-primary:hover,
 .fi-page:has(.sl-profile-editor) .sl-green-add-repeater .fi-fo-repeater-add .fi-btn.fi-color-primary:hover {
-    background: #00a001 !important;
-    background-image: linear-gradient(to bottom, #00a001 0%, #008901 100%) !important;
+    background: #1F6FE5 !important;
+    background-image: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%) !important;
     color: #fff !important;
 }
 .fi-page:has(.sl-profile-editor) .sl-green-add-repeater .fi-btn.fi-color-primary * {
@@ -2308,8 +2308,8 @@ tr.sl-row-active {
     min-width: 132px !important;
     color: #fff !important;
     border: 0 !important;
-    background: #008901 !important;
-    background-image: linear-gradient(to bottom, #008901 0%, #007a01 100%) !important;
+    background: #0B52CC !important;
+    background-image: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%) !important;
 }
 
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .fi-form-actions .fi-btn.fi-color-primary *,
@@ -2641,10 +2641,10 @@ tr.sl-row-active {
     min-height: 36px !important;
     margin: 4px 0 0 !important;
     padding: 0 16px !important;
-    border: 1px solid #006201 !important;
+    border: 1px solid #0A2F70 !important;
     border-radius: 6px !important;
-    background: #008901 !important;
-    background-image: linear-gradient(to bottom, #008901 0%, #007a01 100%) !important;
+    background: #0B52CC !important;
+    background-image: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%) !important;
     color: #fff !important;
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 12px !important;
@@ -2655,8 +2655,8 @@ tr.sl-row-active {
 }
 .fi-page:has(.sl-profile-editor) .sl-pictures-repeater .fi-fo-repeater-actions .fi-btn:hover,
 .fi-page:has(.sl-profile-editor) .sl-add-form-left .sl-pictures-repeater .fi-fo-repeater-add .fi-btn:hover {
-    background: #00a001 !important;
-    background-image: linear-gradient(to bottom, #00a001 0%, #008901 100%) !important;
+    background: #1F6FE5 !important;
+    background-image: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%) !important;
     color: #fff !important;
 }
 .fi-page:has(.sl-profile-editor) .sl-pictures-repeater .fi-fo-repeater-actions .fi-btn *,
@@ -2702,9 +2702,9 @@ tr.sl-row-active {
     box-shadow: none;
 }
 .sl-legacy-preview-sidebar .sl-qr-download-select:focus {
-    border-color: #009401;
+    border-color: #1F6FE5;
     outline: 0;
-    box-shadow: 0 0 0 1px rgba(0, 148, 1, .25);
+    box-shadow: 0 0 0 1px rgba(11, 82, 204, .25);
 }
 
 .button-section .gray-btn,
@@ -2732,17 +2732,17 @@ tr.sl-row-active {
 
 .sl-legacy-preview-sidebar .green-btn,
 .sl-legacy-preview-sidebar .sl-qr-download-btn {
-    background: #008901 !important;
-    background-image: linear-gradient(to bottom, #008901 0%, #007a01 100%) !important;
+    background: #0B52CC !important;
+    background-image: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%) !important;
     color: #fff !important;
-    border: 1px solid #006201 !important;
+    border: 1px solid #0A2F70 !important;
     box-shadow: none !important;
     outline: 0 !important;
 }
 .sl-legacy-preview-sidebar .green-btn:hover,
 .sl-legacy-preview-sidebar .sl-qr-download-btn:hover {
-    background: #00a001 !important;
-    background-image: linear-gradient(to bottom, #00a001 0%, #008901 100%) !important;
+    background: #1F6FE5 !important;
+    background-image: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%) !important;
 }
 
 /* Kill any leftover bottom border under QR actions before Form Builder. */
@@ -2828,7 +2828,7 @@ tr.sl-row-active {
 .sl-preview-heading {
     font-size: 18px;
     font-weight: bold;
-    color: #008c00;
+    color: #0B52CC;
     margin: 0 0 0.75rem;
     padding-right: 1.5rem;
 }
@@ -2873,7 +2873,7 @@ tr.sl-row-active {
     background: #333;
     color: #fff;
     padding: 10px 14px;
-    border-bottom: 3px solid #008901;
+    border-bottom: 3px solid #0B52CC;
 }
 .sl-alert-dialog__brand {
     font-size: 14px;
@@ -2909,12 +2909,12 @@ tr.sl-row-active {
 .sl-alert-dialog__ok {
     display: inline-block;
     min-width: 110px;
-    background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+    background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
     color: #fff;
     font-weight: 700;
     font-size: 13px;
     text-transform: uppercase;
-    border: 1px solid #006201;
+    border: 1px solid #0A2F70;
     border-radius: 6px;
     padding: 10px 28px;
     cursor: pointer;
@@ -2922,7 +2922,7 @@ tr.sl-row-active {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 .sl-alert-dialog__ok:hover {
-    background: linear-gradient(to bottom, #00a001 0%, #008901 100%);
+    background: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%);
 }
 
 @media (max-width: 1100px) {
@@ -3047,13 +3047,13 @@ tr.sl-row-active {
 
 .sl-add-code-btn {
     display: inline-block;
-    background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+    background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
     color: #fff !important;
     font-weight: bold;
     font-size: 14px;
     text-transform: uppercase;
     text-decoration: none !important;
-    border: 1px solid #006201;
+    border: 1px solid #0A2F70;
     border-radius: 6px;
     padding: 0.55rem 1.1rem;
     line-height: 1.2;
@@ -3061,16 +3061,16 @@ tr.sl-row-active {
 }
 
 .sl-add-code-btn:hover {
-    background: linear-gradient(to bottom, #00a001 0%, #008901 100%);
+    background: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%);
     color: #fff !important;
 }
 
 /* Header action buttons â€” match legacy green CTAs */
 .fi-resource-profiles .fi-header-actions .fi-btn,
 .fi-page:has(.sl-mastercode-toolbar) .fi-header-actions .fi-ac-btn-action {
-    background: linear-gradient(to bottom, #008901 0%, #007a01 100%) !important;
+    background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%) !important;
     color: #fff !important;
-    border: 1px solid #006201 !important;
+    border: 1px solid #0A2F70 !important;
     border-radius: 6px !important;
     font-weight: 700 !important;
     text-transform: uppercase;
@@ -3242,7 +3242,7 @@ tr.sl-row-active {
 .fi-page:has(.sl-profile-editor) .fi-section-header-heading,
 .fi-page:has(.sl-profile-editor) .fi-sc-section-header-heading {
     font-size: 18px !important;
-    color: #009401 !important;
+    color: #1F6FE5 !important;
     line-height: 1.35 !important;
     font-weight: 700 !important;
     font-family: Arial, Helvetica, sans-serif !important;
@@ -3331,7 +3331,7 @@ tr.sl-row-active {
 
 .sl-edit-account .fi-section-header-heading,
 .sl-edit-account .fi-sc-section-header-heading {
-    color: #006201 !important;
+    color: #0A2F70 !important;
     font-size: 1.25rem !important;
     line-height: 1.5 !important;
     font-weight: 600 !important;
@@ -3364,7 +3364,7 @@ tr.sl-row-active {
 }
 
 .sl-edit-account .fi-input-wrp:focus-within {
-    border-color: #008c00 !important;
+    border-color: #0B52CC !important;
     box-shadow: none !important;
     --tw-ring-shadow: 0 0 #0000 !important;
 }
@@ -3389,7 +3389,7 @@ tr.sl-row-active {
 }
 
 .sl-edit-account__users .fi-ta-header-heading {
-    color: #006201 !important;
+    color: #0A2F70 !important;
     font-size: 1.25rem !important;
     font-weight: 600 !important;
 }
@@ -3456,8 +3456,8 @@ tr.sl-row-active {
 
 .sl-edit-user-modal .fi-btn[type='submit'],
 .sl-edit-user-modal .fi-modal-footer .fi-btn:not(.fi-color-gray) {
-    background-color: #008c00 !important;
-    border-color: #008c00 !important;
+    background-color: #0B52CC !important;
+    border-color: #0B52CC !important;
     color: #fff !important;
     font-weight: 700 !important;
     text-transform: uppercase !important;
@@ -3729,10 +3729,10 @@ tr.sl-row-active {
     font-weight: 700;
     text-transform: uppercase;
     color: #fff;
-    border: 1px solid #006201;
+    border: 1px solid #0A2F70;
     border-radius: 6px;
     cursor: pointer;
-    background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+    background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
 }
 
 .sl-portal-contact__send:disabled {
@@ -4091,7 +4091,7 @@ tr.sl-row-active {
 .sl-cb { font-family: Arial, Helvetica, sans-serif; color: #222; width: 100%; }
 .sl-cb__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 14px; }
 .sl-cb__title { margin: 0 0 10px; font-size: 28px; font-weight: 700; color: #111; line-height: 1.2; }
-.sl-cb__balance { color: #008601; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sl-cb__balance { color: #0B52CC; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sl-cb__balance-num { display: inline-block; border: 1px solid #bbb; min-width: 36px; padding: 2px 10px; text-align: center; font-size: 18px; font-weight: 700; color: #111; background: #fff; line-height: 1.4; }
 .sl-cb__header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .sl-cb__legend { display: flex; flex-wrap: wrap; gap: 14px; justify-content: flex-end; }
@@ -4101,8 +4101,8 @@ tr.sl-row-active {
 .sl-cb__swatch--expiring { background: #FBC085; }
 .sl-cb__swatch--active { background: #c9ffc9; }
 .sl-cb__actions { display: flex; gap: 10px; }
-.sl-cb__btn { display: inline-block; background: linear-gradient(to bottom, #008901 0%, #007a01 100%); color: #fff !important; font-weight: 700; font-size: 13px; text-transform: uppercase; text-decoration: none !important; border: 1px solid #006201; border-radius: 3px; padding: 9px 18px; line-height: 1.2; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
-.sl-cb__btn:hover { background: linear-gradient(to bottom, #00a001 0%, #008901 100%); }
+.sl-cb__btn { display: inline-block; background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%); color: #fff !important; font-weight: 700; font-size: 13px; text-transform: uppercase; text-decoration: none !important; border: 1px solid #0A2F70; border-radius: 3px; padding: 9px 18px; line-height: 1.2; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.sl-cb__btn:hover { background: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%); }
 .sl-cb__btn--search { padding: 6px 16px; font-size: 12px; height: 32px; }
 .sl-cb__search { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 14px; font-size: 14px; }
 .sl-cb__search input { border: 1px solid #aaa; border-radius: 2px; padding: 5px 8px; min-width: 140px; height: 30px; font-size: 14px; background: #fff; }
@@ -4132,7 +4132,7 @@ tr.sl-row-active {
 }
 .sl-cb__templates a {
     display: inline-block;
-    color: #008601 !important;
+    color: #0B52CC !important;
     font-weight: 700;
     font-size: 13px;
     line-height: 1.4;
@@ -4149,7 +4149,7 @@ tr.sl-row-active {
 .sl-cb__pager-arrow { border: 0; background: transparent; padding: 0 4px; cursor: pointer; font-size: 14px; color: #333; }
 .sl-cb__pager-arrow:disabled { opacity: 0.35; cursor: default; }
 .sl-cb__footnote { margin-top: 18px; font-size: 13px; color: #333; line-height: 1.45; }
-.sl-cb__footnote a { color: #008601; font-weight: 700; margin-left: 6px; }
+.sl-cb__footnote a { color: #0B52CC; font-weight: 700; margin-left: 6px; }
 @media (max-width: 900px) {
   .sl-cb__header-right { align-items: flex-start; width: 100%; }
   .sl-cb__legend, .sl-cb__actions { justify-content: flex-start; }
@@ -4982,7 +4982,7 @@ html.dark .sl-sa__popup-row span { color: #222 !important; }
     transition: background .15s, color .15s, box-shadow .15s;
 }
 .sl-efm-tab:hover { color: #111827; }
-.sl-efm-tab.is-active { background: #fff; color: #008C00; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.sl-efm-tab.is-active { background: #fff; color: #0B52CC; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 
 .sl-efm-body { padding: 12px 22px 22px; overflow-y: auto; }
 
@@ -4993,7 +4993,7 @@ html.dark .sl-sa__popup-row span { color: #222 !important; }
     transition: border-color .15s, box-shadow .15s;
 }
 .sl-efm-row:first-child { margin-top: 4px; }
-.sl-efm-row:hover { border-color: #d1fae0; box-shadow: 0 2px 10px rgba(0,140,0,.06); }
+.sl-efm-row:hover { border-color: #d1fae0; box-shadow: 0 2px 10px rgba(11,82,204,.06); }
 .sl-efm-row-no {
     flex: 0 0 auto; width: 26px; height: 26px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -5007,17 +5007,17 @@ html.dark .sl-sa__popup-row span { color: #222 !important; }
 .sl-efm-select {
     flex: 0 0 auto; border: 0; border-radius: 9px;
     padding: 8px 18px; cursor: pointer;
-    background: #008C00; color: #fff !important; font-size: 12.5px; font-weight: 700;
+    background: #0B52CC; color: #fff !important; font-size: 12.5px; font-weight: 700;
     transition: background .15s, transform .05s;
 }
-.sl-efm-select:hover { background: #00a000; }
+.sl-efm-select:hover { background: #1F6FE5; }
 .sl-efm-select:active { transform: translateY(1px); }
 .sl-efm-select:disabled { opacity: .6; cursor: default; }
 .sl-efm-select--full { width: 100%; margin-top: 6px; padding: 11px; }
 
 .sl-efm-link {
     border: 0; background: transparent; padding: 0; cursor: pointer;
-    color: #008C00; font-size: 12.5px; font-weight: 600;
+    color: #0B52CC; font-size: 12.5px; font-weight: 600;
 }
 .sl-efm-link:hover { text-decoration: underline; }
 .sl-efm-link--danger { color: #dc2626; }
@@ -5027,10 +5027,10 @@ html.dark .sl-sa__popup-row span { color: #222 !important; }
 .sl-efm-back {
     display: inline-flex; align-items: center; gap: 5px;
     border: 0; background: transparent; padding: 0; margin-bottom: 12px; cursor: pointer;
-    color: #008C00; font-size: 13px; font-weight: 600;
+    color: #0B52CC; font-size: 13px; font-weight: 600;
 }
 .sl-efm-preview-title { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #111827; }
-.sl-efm-preview-title span { color: #008C00; }
+.sl-efm-preview-title span { color: #0B52CC; }
 .sl-efm-preview-item {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 10px 0; border-bottom: 1px solid #f0f1f3; font-size: 13px; color: #374151;
@@ -5048,20 +5048,20 @@ html.dark .sl-sa__popup-row span { color: #222 !important; }
     width: 100%; box-sizing: border-box; padding: 10px 12px;
     border: 1.5px solid #e5e7eb; border-radius: 10px; font: inherit; color: #111827; background: #fff;
 }
-.sl-efm-field input:focus { outline: none; border-color: #008C00; box-shadow: 0 0 0 3px rgba(0,140,0,.14); }
+.sl-efm-field input:focus { outline: none; border-color: #0B52CC; box-shadow: 0 0 0 3px rgba(11,82,204,.14); }
 
 /* Applied-form chips (below "Use an existing form") */
 .sl-applied-forms { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .sl-applied-chip {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 4px 6px 4px 11px; border-radius: 999px;
-    background: rgba(0,140,0,.10); border: 1px solid rgba(0,140,0,.28);
+    background: rgba(11,82,204,.10); border: 1px solid rgba(11,82,204,.28);
     color: #056f01; font-size: 12px; font-weight: 600;
 }
 .sl-applied-chip__remove {
     display: inline-flex; align-items: center; justify-content: center;
     width: 18px; height: 18px; border: 0; border-radius: 50%;
-    background: rgba(0,140,0,.18); color: #056f01; font-size: 14px; line-height: 1; cursor: pointer;
+    background: rgba(11,82,204,.18); color: #056f01; font-size: 14px; line-height: 1; cursor: pointer;
     transition: background .15s, color .15s;
 }
 .sl-applied-chip__remove:hover { background: #dc2626; color: #fff; }
@@ -5117,8 +5117,8 @@ html.dark .sl-sa__popup-row span { color: #222 !important; }
 }
 .sl-dialog-btn--ghost { background: #f3f4f6; color: #374151; }
 .sl-dialog-btn--ghost:hover { background: #e5e7eb; }
-.sl-dialog-btn--primary { background: #008C00; color: #fff; }
-.sl-dialog-btn--primary:hover { background: #00a000; }
+.sl-dialog-btn--primary { background: #0B52CC; color: #fff; }
+.sl-dialog-btn--primary:hover { background: #1F6FE5; }
 
 /* ---------------------------------------------------------------------------
  * Mobile profile editors (final override) — the base editor stacks below 1100px,

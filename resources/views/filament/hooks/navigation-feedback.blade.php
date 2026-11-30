@@ -11,7 +11,7 @@
         opacity: 0;
         pointer-events: none;
         overflow: hidden;
-        background: rgba(0, 122, 1, 0.12);
+        background: rgba(11, 82, 204, 0.12);
         transition: opacity 0.18s ease;
     }
 
@@ -23,7 +23,7 @@
         left: -35%;
         width: 35%;
         border-radius: 3px;
-        background: linear-gradient(90deg, rgba(0, 179, 0, 0) 0%, #00b400 45%, #007a01 80%, rgba(0, 122, 1, 0) 100%);
+        background: linear-gradient(90deg, rgba(0, 179, 0, 0) 0%, #1F6FE5 45%, #0A44A8 80%, rgba(11, 82, 204, 0) 100%);
         box-shadow: 0 0 10px rgba(0, 179, 0, 0.45);
         animation: nav-feedback-slide 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }

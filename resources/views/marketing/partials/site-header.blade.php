@@ -5,8 +5,8 @@
 
 <header class="mkt__header">
     <div class="mkt__container mkt__header-inner">
-        <a class="mkt__brand" href="{{ route('marketing.home') }}" aria-label="ScanLink home">
-            <img src="{{ asset('images/logo.png') }}" alt="ScanLink">
+        <a class="mkt__brand" href="{{ route('marketing.home') }}" aria-label="Medixa home">
+            <img src="{{ asset('images/logo.png') }}" alt="Medixa">
         </a>
         <nav class="mkt__nav" aria-label="Primary">
             <a class="mkt__nav-link" href="{{ url('/voclogin') }}">VOCC Login</a>

@@ -1,7 +1,7 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Contact us — ScanLink')
-@section('meta_description', 'Get in touch with the ScanLink team. Submit an enquiry or call us during business hours.')
+@section('title', 'Contact us — Medixa')
+@section('meta_description', 'Get in touch with the Medixa team. Submit an enquiry or call us during business hours.')
 
 @section('content')
     <section class="mkt__page-hero">
@@ -63,7 +63,7 @@
                 </div>
 
                 <aside class="mkt__contact-card">
-                    <h3>ScanLink</h3>
+                    <h3>Medixa</h3>
                     <p>Submit your enquiry with the form, or call us during business hours Monday to Friday.</p>
                     <p class="tel">+61 03 6431 4025</p>
                 </aside>

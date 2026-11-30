@@ -182,7 +182,7 @@
                             @endforelse
                         @else
                             <div class="sl-efm-login">
-                                <p class="sl-efm-login-hint">Sign in to another ScanLink account to browse its saved forms.</p>
+                                <p class="sl-efm-login-hint">Sign in to another Medixa account to browse its saved forms.</p>
                                 <label class="sl-efm-field">
                                     <span>Email</span>
                                     <input type="text" maxlength="255" wire:model="otherAccountEmail" autocomplete="off">
@@ -217,7 +217,7 @@
             border: 1px solid #d1d5db; border-radius: 8px; font: 13px Arial, Helvetica, sans-serif;
             background: #fff; color: #111827;
         }
-        .sl-efm-search input:focus { outline: none; border-color: #008C00; box-shadow: 0 0 0 3px rgba(0, 140, 0, .15); }
+        .sl-efm-search input:focus { outline: none; border-color: #0B52CC; box-shadow: 0 0 0 3px rgba(11, 82, 204, .15); }
         .sl-efm-count { flex: none; font: 12px Arial, Helvetica, sans-serif; color: #6b7280; white-space: nowrap; }
         .sl-efm-pager {
             display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -227,7 +227,7 @@
             min-width: 32px; height: 30px; padding: 0 8px; border: 1px solid #d1d5db; border-radius: 6px;
             background: #fff; color: #374151; font: 600 14px Arial, Helvetica, sans-serif; cursor: pointer;
         }
-        .sl-efm-page-btn:hover:not(:disabled) { border-color: #008C00; color: #008C00; }
+        .sl-efm-page-btn:hover:not(:disabled) { border-color: #0B52CC; color: #0B52CC; }
         .sl-efm-page-btn:disabled { opacity: .4; cursor: default; }
         .sl-efm-page-label { font: 12.5px Arial, Helvetica, sans-serif; color: #374151; padding: 0 6px; }
         html.dark .sl-efm-search input,

@@ -128,8 +128,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     }
 
     /**
-     * Holds a ScanLink admin role. "Enable Admin Access" on a client member is not one — in
-     * legacy it granted full rights inside their own client account, never over ScanLink.
+     * Holds a Medixa admin role. "Enable Admin Access" on a client member is not one — in
+     * legacy it granted full rights inside their own client account, never over Medixa.
      */
     public function holdsAdminRole(): bool
     {

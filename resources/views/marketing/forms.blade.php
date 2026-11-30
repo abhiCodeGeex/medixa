@@ -1,7 +1,7 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Mobile Interactive Forms, Surveys & Checklists — ScanLink')
-@section('meta_description', 'ScanLink Form Builder lets you create mobile interactive forms, surveys and checklists completed on a phone or tablet and recorded instantly — no paperwork.')
+@section('title', 'Mobile Interactive Forms, Surveys & Checklists — Medixa')
+@section('meta_description', 'Medixa Form Builder lets you create mobile interactive forms, surveys and checklists completed on a phone or tablet and recorded instantly — no paperwork.')
 
 @section('content')
     <section class="mkt__page-hero">
@@ -19,7 +19,7 @@
     <section class="mkt__section mkt__section--tight">
         <div class="mkt__container">
             <div class="mkt__belt">
-                <p>ScanLink Form Builder enables you to quickly and easily create mobile interactive forms that can be completed on a smartphone or tablet, then submitted and recorded instantly &mdash; <strong>no paperwork, no filing!</strong></p>
+                <p>Medixa Form Builder enables you to quickly and easily create mobile interactive forms that can be completed on a smartphone or tablet, then submitted and recorded instantly &mdash; <strong>no paperwork, no filing!</strong></p>
             </div>
         </div>
     </section>
@@ -36,7 +36,7 @@
                     </div>
                 </div>
                 <div class="mkt__video">
-                    <iframe src="https://www.youtube.com/embed/pY_CUrVuN1M?rel=0" title="ScanLink Mobile Interactive Forms" allowfullscreen loading="lazy"></iframe>
+                    <iframe src="https://www.youtube.com/embed/pY_CUrVuN1M?rel=0" title="Medixa Mobile Interactive Forms" allowfullscreen loading="lazy"></iframe>
                 </div>
             </div>
         </div>
@@ -50,25 +50,25 @@
             </div>
             <div class="mkt__grid-3">
                 <article class="mkt__feature">
-                    <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#008c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></div>
+                    <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#0B52CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></div>
                     <h3>1. Register</h3>
-                    <p>Open your ScanLink account with your first dynamic QR code free for a year.</p>
+                    <p>Open your Medixa account with your first dynamic QR code free for a year.</p>
                     <p style="margin-top:10px;"><button type="button" class="btn btn-secondary" data-video="https://www.youtube.com/embed/9aTjweHyAWw?rel=0&autoplay=1">Show me how</button></p>
                 </article>
                 <article class="mkt__feature">
-                    <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#008c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></div>
+                    <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#0B52CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></div>
                     <h3>2. Build your forms</h3>
                     <p>Simple click &amp; drag tools make it easy to create audit forms, pre-start checklists, surveys and more.</p>
                     <p style="margin-top:10px;"><button type="button" class="btn btn-secondary" data-video="https://www.youtube.com/embed/cYQnzxkp528?rel=0&autoplay=1">Show me how</button></p>
                 </article>
                 <article class="mkt__feature">
-                    <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#008c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></div>
+                    <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#0B52CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></div>
                     <h3>3. Publish your code</h3>
-                    <p>Download and print your ScanLink QR or Data Matrix code.</p>
+                    <p>Download and print your Medixa QR or Data Matrix code.</p>
                     <p style="margin-top:10px;"><button type="button" class="btn btn-secondary" data-video="https://www.youtube.com/embed/MrsyIv-72YI?rel=0&autoplay=1">Show me how</button></p>
                 </article>
                 <article class="mkt__feature">
-                    <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#008c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg></div>
+                    <div class="mkt__feature-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#0B52CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg></div>
                     <h3>4. Record the results</h3>
                     <p>Responses are recorded in your account to view or download anytime &mdash; and can be sent automatically to email.</p>
                 </article>

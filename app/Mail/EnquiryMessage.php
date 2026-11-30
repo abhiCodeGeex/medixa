@@ -37,7 +37,7 @@ class EnquiryMessage extends Mailable
     {
         return new Envelope(
             replyTo: [new Address($this->email, $this->contactName ?: $this->companyName)],
-            subject: 'ScanLink Solutions Enquiry - '.($this->companyName ?: $this->contactName),
+            subject: 'Medixa Solutions Enquiry - '.($this->companyName ?: $this->contactName),
         );
     }
 
@@ -56,7 +56,7 @@ class EnquiryMessage extends Mailable
             'Comments' => $this->comments,
         ];
 
-        $html = '<html><head><title>ScanLink Solutions Enquiry</title></head><body>'
+        $html = '<html><head><title>Medixa Solutions Enquiry</title></head><body>'
             .'<p>A new Solutions Enquiry has been submitted via the website.</p>'
             .'<table cellpadding="4" cellspacing="0">';
 

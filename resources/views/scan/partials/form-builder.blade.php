@@ -253,7 +253,7 @@
                                         </div>
                                     </div>
                                     {{-- Legacy add_another: appends another name + signature entry. --}}
-                                    <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.5rem;font-size:.9rem;color:#008C00;font-weight:600;">+ Add another</a>
+                                    <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.5rem;font-size:.9rem;color:#0B52CC;font-weight:600;">+ Add another</a>
                                 </div>
                                 @break
 
@@ -287,7 +287,7 @@
                                                 <input type="text" name="answers_meta[{{ $qid }}][employer][]" value="{{ old('answers_meta.'.$qid.'.employer.0') }}" placeholder="Employer / company{{ $question->is_mandatory ? ' *' : '' }}" style="margin-top:.35rem;" {{ $required }}>
                                             @endif
                                         </div>
-                                        <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.4rem;font-size:.9rem;color:#008C00;font-weight:600;">+ Add another</a>
+                                        <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.4rem;font-size:.9rem;color:#0B52CC;font-weight:600;">+ Add another</a>
                                     </div>
                                 @endif
                                 @break
@@ -333,7 +333,7 @@
                                         </select>
                                     </div>
                                     {{-- Legacy add_another_hazard: appends another full SWMS hazard row. --}}
-                                    <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.5rem;font-size:.9rem;color:#008C00;font-weight:600;">+ Add another</a>
+                                    <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.5rem;font-size:.9rem;color:#0B52CC;font-weight:600;">+ Add another</a>
                                 </div>
                                 @break
 
@@ -344,7 +344,7 @@
                                     <div class="sl-repeat-item">
                                         <input type="email" name="answers[{{ $qid }}][]" value="{{ old('answers.'.$qid.'.0') }}" {{ $required }}>
                                     </div>
-                                    <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.4rem;font-size:.9rem;color:#008C00;font-weight:600;">+ Add another</a>
+                                    <a href="javascript:;" class="sl-add-another" style="display:inline-block;margin-top:.4rem;font-size:.9rem;color:#0B52CC;font-weight:600;">+ Add another</a>
                                 </div>
                                 @break
 
@@ -1181,7 +1181,7 @@
                         var box = document.createElement('div');
                         box.className = 'sl-dropzone';
                         box.innerHTML = '<span style="font-size:1.3rem;display:block;margin-bottom:2px;">&#128247;</span>'
-                            + 'Drag &amp; drop images here or <span style="color:#008C00;font-weight:700;text-decoration:underline;">browse</span>';
+                            + 'Drag &amp; drop images here or <span style="color:#0B52CC;font-weight:700;text-decoration:underline;">browse</span>';
                         box.style.cssText = 'border:2px dashed #b6c8b6;border-radius:10px;background:#f6faf6;color:#557055;'
                             + 'text-align:center;padding:16px 10px;font-size:.85rem;cursor:pointer;margin:4px 0 2px;';
                         input.insertAdjacentElement('beforebegin', box);

@@ -426,7 +426,7 @@ class ScanAnalytics extends Page
 
         return response()->streamDownload(function () use ($html): void {
             $pdf = new \TCPDF('P', 'mm', 'A4', true, 'UTF-8');
-            $pdf->SetCreator('ScanLink');
+            $pdf->SetCreator('Medixa');
             $pdf->SetTitle('Scan Analytics');
             $pdf->setPrintHeader(false);
             $pdf->setPrintFooter(false);

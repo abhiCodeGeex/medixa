@@ -27,9 +27,9 @@ class RegistrationWelcomeMail extends Mailable
         return new Envelope(
             from: new Address(
                 config('mail.from.address', 'info@scanlink.com.au'),
-                'ScanLink',
+                'Medixa',
             ),
-            subject: 'Welcome to ScanLink',
+            subject: 'Welcome to Medixa',
         );
     }
 

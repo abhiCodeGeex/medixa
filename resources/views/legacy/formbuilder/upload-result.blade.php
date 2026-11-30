@@ -6,7 +6,7 @@
     <title>Upload result</title>
     <style>
         body { margin: 0; padding: 8px; font: 12px Arial, sans-serif; background: #f1f1f1; }
-        .ok { color: #006201; font-weight: bold; }
+        .ok { color: #0A2F70; font-weight: bold; }
         .err { color: #b00000; font-weight: bold; }
     </style>
 </head>

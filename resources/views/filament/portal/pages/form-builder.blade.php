@@ -6,7 +6,7 @@
     @endphp
 
     <style>
-        .fb-root { --fb-green: #008C00; --fb-green-light: #9bff9b; --fb-orange: #ff6600; --fb-orange-light: #ffbf93; --fb-blue: #0066ff; --fb-blue-light: #b1d1ff; }
+        .fb-root { --fb-green: #0B52CC; --fb-green-light: #9bff9b; --fb-orange: #ff6600; --fb-orange-light: #ffbf93; --fb-blue: #0066ff; --fb-blue-light: #b1d1ff; }
         .fb-card { border-radius: 12px; border: 1px solid rgb(229 231 235); background: #fff; padding: 1.25rem; box-shadow: 0 1px 3px rgb(0 0 0 / 0.06); }
         .dark .fb-card { border-color: rgb(55 65 81); background: rgb(17 24 39); }
         .fb-heading { font-size: 1rem; font-weight: 700; color: var(--fb-green); margin: 0 0 .75rem; letter-spacing: .02em; }
@@ -23,11 +23,11 @@
         .fb-palette { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
         @media (max-width: 1024px) { .fb-palette { grid-template-columns: 1fr; } }
         .fb-palette-col { border-radius: 10px; overflow: hidden; border: 2px solid; }
-        .fb-palette-col--question { border-color: #008000; }
+        .fb-palette-col--question { border-color: #0B52CC; }
         .fb-palette-col--format { border-color: #ff6600; }
         .fb-palette-col--answer { border-color: #0066ff; }
         .fb-palette-head { padding: .5rem .75rem; font-weight: 700; font-size: .8125rem; text-align: center; color: #fff; }
-        .fb-palette-col--question .fb-palette-head { background: #008000; }
+        .fb-palette-col--question .fb-palette-head { background: #0B52CC; }
         .fb-palette-col--format .fb-palette-head { background: #ff6600; }
         .fb-palette-col--answer .fb-palette-head { background: #0066ff; }
         .fb-palette-body { padding: .5rem; display: flex; flex-direction: column; gap: .35rem; max-height: 280px; overflow-y: auto; }
@@ -40,7 +40,7 @@
         .fb-question-list { display: flex; flex-direction: column; gap: .5rem; min-height: 80px; }
         .fb-box { display: flex; align-items: flex-start; gap: .75rem; border-radius: 8px; padding: .65rem .85rem; border-left: 5px solid; background: rgb(255 255 255 / .9); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
         .dark .fb-box { background: rgb(31 41 55); }
-        .fb-box-question { border-left-color: #008000; background: linear-gradient(90deg, rgb(155 255 155 / .25), transparent); }
+        .fb-box-question { border-left-color: #0B52CC; background: linear-gradient(90deg, rgb(155 255 155 / .25), transparent); }
         .fb-box-format { border-left-color: #ff6600; background: linear-gradient(90deg, rgb(255 191 147 / .35), transparent); }
         .fb-box-answer { border-left-color: #0066ff; background: linear-gradient(90deg, rgb(177 209 255 / .35), transparent); }
         .fb-box-handle { cursor: grab; color: rgb(156 163 175); font-size: 1.1rem; line-height: 1; padding-top: .15rem; user-select: none; }

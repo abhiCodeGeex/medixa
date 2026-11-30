@@ -4,7 +4,7 @@
         <style>
             .fi-page-header { display: none !important; }
             .legacy-purchase-page .proceed-btn {
-                background: #008401 !important;
+                background: #0B52CC !important;
                 color: #fff !important;
                 border: 0 !important;
                 border-radius: 6px !important;
@@ -22,7 +22,7 @@
                     <li class="Title">Item</li>
                     <li>
                         <div class="subscription-ordersummary">${{ number_format($this->totalAmount(), 2) }} AUD</div>
-                        <div>Scanlink Form Builder Activation</div>
+                        <div>Medixa Form Builder Activation</div>
                     </li>
                     <li>
                         <div class="total-subscription-ordersummary">${{ number_format($this->totalAmount(), 2) }} (includes GST)</div>
@@ -36,7 +36,7 @@
                             </div>
                             <div class="AgreeRadioText">
                                 By Invoice <br>
-                                ScanLink will mail an invoice to you. Terms are 14 days.
+                                Medixa will mail an invoice to you. Terms are 14 days.
                             </div>
                             <div class="clear"></div>
                         </div>

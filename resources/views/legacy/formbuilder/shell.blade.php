@@ -63,8 +63,8 @@
         .top-part .rounded input[type="text"]:hover { border-color: #b6bcc4; }
         .top-part .rounded input[type="text"]:focus {
             outline: none;
-            border-color: #008C00;
-            box-shadow: 0 0 0 3px rgba(0, 140, 0, 0.15);
+            border-color: #0B52CC;
+            box-shadow: 0 0 0 3px rgba(11, 82, 204, 0.15);
         }
         .top-part .parent_content { position: relative; }
         .top-part #remove_ele { margin: 0; }
@@ -82,13 +82,13 @@
         }
         .top-part .parent_content + .add-another a { pointer-events: auto; }
         .top-part #remove_ele { display: inline-block; }
-        .top-part .add-another a { color: #008C00; font-weight: 600; font-size: 13px; text-decoration: none; }
+        .top-part .add-another a { color: #0B52CC; font-weight: 600; font-size: 13px; text-decoration: none; }
         .top-part .add-another a:hover { text-decoration: underline; }
         .from-box .green-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: #008C00;
+            background: #0B52CC;
             color: #fff;
             border: 0;
             border-radius: 8px;
@@ -98,10 +98,10 @@
             font-weight: 700;
             font-size: 13px;
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 140, 0, 0.22);
+            box-shadow: 0 4px 12px rgba(11, 82, 204, 0.22);
             transition: background 0.15s ease;
         }
-        .from-box .green-btn:hover { background: #00a300; }
+        .from-box .green-btn:hover { background: #1F6FE5; }
 
         /* Drop area grows with its content but is capped, so it stays compact and
            short forms never clip. "Expand Window" adds .sl-fb-expanded to lift the
@@ -161,8 +161,8 @@
         #div_drop_area textarea:focus,
         #div_drop_area select:focus {
             outline: none;
-            border-color: #008C00 !important;
-            box-shadow: 0 0 0 3px rgba(0, 140, 0, 0.14);
+            border-color: #0B52CC !important;
+            box-shadow: 0 0 0 3px rgba(11, 82, 204, 0.14);
         }
         #div_drop_area input[type="checkbox"],
         #div_drop_area input[type="radio"] {
@@ -269,7 +269,7 @@
             color: #fff;
             overflow: hidden;
         }
-        #div_drop_area .checkin-form-btn { background: #007A01; }
+        #div_drop_area .checkin-form-btn { background: #0A44A8; }
         /* "Send email notifications to" recipient preview: inline width:90% input → full width. */
         #div_drop_area .add_recipient { padding: 0 !important; }
         #div_drop_area .add_recipient input { width: 100% !important; }
@@ -396,7 +396,7 @@
         }
         #div_drop_area .green-first-box h2 a, #div_drop_area .orange-first-box h2 a, #div_drop_area .blue-first-box h2 a {
             display: inline-block;
-            background: #008C00;
+            background: #0B52CC;
             color: #fff !important;
             border-radius: 6px;
             padding: 4px 14px;
@@ -407,7 +407,7 @@
             text-decoration: none !important;
         }
         #div_drop_area .green-first-box h2 a:hover, #div_drop_area .orange-first-box h2 a:hover, #div_drop_area .blue-first-box h2 a:hover {
-            background: #00a300;
+            background: #1F6FE5;
         }
         #div_drop_area .green-first-box > a, #div_drop_area .orange-first-box > a, #div_drop_area .blue-first-box > a {
             order: 3;
@@ -571,7 +571,7 @@
             border: 0 !important;
         }
         #div_drop_area .add-other-option a, #div_drop_area .add-other-row a, #div_drop_area .add-other-column a, #div_drop_area .add-another a {
-            color: #008C00 !important;
+            color: #0B52CC !important;
             font-weight: 700;
             font-size: 12.5px;
             text-decoration: none !important;
@@ -625,7 +625,7 @@
         #div_drop_area .image-doc-link {
             display: inline-block;
             margin: 2px 0 8px;
-            color: #008C00;
+            color: #0B52CC;
             font-weight: 600;
             font-size: 12.5px;
             text-decoration: none;

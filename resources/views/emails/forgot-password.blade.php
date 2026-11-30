@@ -1,6 +1,6 @@
-<x-emails.layout title="Response from ScanLink Solutions for forgot password request">
+<x-emails.layout title="Response from Medixa Solutions for forgot password request">
 <p>Hi there!</p>
-<p>As usual, ScanLink is always happy to help!</p>
+<p>As usual, Medixa is always happy to help!</p>
 <p>Thank you for your enquiry. Here is the information you requested.</p>
 <table cellpadding="3" cellspacing="0" >
 		<tr>

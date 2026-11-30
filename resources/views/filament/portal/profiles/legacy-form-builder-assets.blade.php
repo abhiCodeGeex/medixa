@@ -124,9 +124,9 @@
         box-shadow: none;
     }
     .sl-legacy-preview-sidebar--code .sl-qr-download-select:focus {
-        border-color: #009401;
+        border-color: #1F6FE5;
         outline: 0;
-        box-shadow: 0 0 0 1px rgba(0, 148, 1, .25);
+        box-shadow: 0 0 0 1px rgba(11, 82, 204, .25);
     }
     .sl-legacy-preview-sidebar--code .download_code_as,
     .sl-legacy-preview-sidebar--code .sl-qr-download-btn {
@@ -140,10 +140,10 @@
         line-height: 40px;
         text-align: center;
         box-sizing: border-box;
-        background: #008901 !important;
-        background-image: linear-gradient(to bottom, #008901 0%, #007a01 100%) !important;
+        background: #0B52CC !important;
+        background-image: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%) !important;
         color: #fff !important;
-        border: 1px solid #006201 !important;
+        border: 1px solid #0A2F70 !important;
         border-radius: 6px !important;
         box-shadow: none !important;
         font-weight: 700 !important;

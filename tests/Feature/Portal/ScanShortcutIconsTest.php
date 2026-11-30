@@ -61,7 +61,7 @@ class ScanShortcutIconsTest extends TestCase
 
         $page = $this->get('/plain-co/'.$profile->id)->assertSuccessful();
 
-        $page->assertSee('<title>'.$profile->name.' — ScanLink</title>', false);
+        $page->assertSee('<title>'.$profile->name.' — Medixa</title>', false);
         $page->assertDontSee('apple-touch-icon', false);
         $page->assertDontSee('sizes="192x192"', false);
     }

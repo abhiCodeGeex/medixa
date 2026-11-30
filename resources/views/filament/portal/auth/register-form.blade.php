@@ -134,7 +134,7 @@
     }
 
     .sl-reg .sl-reg-intro-title {
-        color: #006201;
+        color: #0A2F70;
         font-size: 20px;
         line-height: 1.35;
         margin: 0;
@@ -269,9 +269,9 @@
         height: 42px;
         line-height: 40px;
         padding: 0 15px;
-        border: 1px solid #006201;
+        border: 1px solid #0A2F70;
         border-radius: 6px;
-        background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+        background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
         color: #fff;
         text-transform: uppercase;
         font-weight: bold;
@@ -296,7 +296,7 @@
 
     /* —— Step 2 —— */
     .sl-reg h3.page-title {
-        color: #006201;
+        color: #0A2F70;
         font-size: 18px;
         font-weight: normal;
         margin: 10px 0 20px;
@@ -309,7 +309,7 @@
     }
 
     .sl-reg .GreenTitlePurchaseCodes {
-        background: #008401;
+        background: #0B52CC;
         font-size: 16px;
         color: #fff;
         text-align: center;
@@ -385,9 +385,9 @@
     .sl-reg .secondstep-submit button {
         height: 42px;
         padding: 0 18px;
-        border: 1px solid #006201;
+        border: 1px solid #0A2F70;
         border-radius: 6px;
-        background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+        background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
         color: #fff;
         text-transform: uppercase;
         font-weight: bold;
@@ -412,7 +412,7 @@
     .sl-reg .sl-reg-free-note {
         margin: 0 25px 20px;
         font-size: 13px;
-        color: #006201;
+        color: #0A2F70;
     }
 
     .sl-reg-modal-backdrop {
@@ -445,7 +445,7 @@
 
     .sl-reg-modal-title {
         display: block;
-        color: #008901;
+        color: #0B52CC;
         font-size: 28px;
         font-weight: bold;
         margin-bottom: 18px;
@@ -546,7 +546,7 @@
         <form wire:submit.prevent="register" id="frmregister">
             <div class="sl-reg-top">
                 <div class="sl-reg-intro-title">
-                    Account registration includes your first Scanlink code is free for a year
+                    Account registration includes your first Medixa code is free for a year
                 </div>
                 <div class="sl-reg-reseller-wrap">
                     <div class="sl-reg-reseller-label">
@@ -690,7 +690,7 @@
                     </button>
                 </div>
                 <p class="sl-reg-free-note">
-                    Account registration includes your first ScanLink code free for a year.
+                    Account registration includes your first Medixa code free for a year.
                 </p>
             </div>
         </div>

@@ -116,7 +116,7 @@ class Phase5Seeder extends Seeder
         }
 
         Testimonial::query()->create([
-            'title' => 'ScanLink Overview',
+            'title' => 'Medixa Overview',
             'video' => '<iframe width="560" height="315" src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
         ]);
 

@@ -32,7 +32,7 @@ use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
 /**
- * Legacy ScanLink registration wizard (steps 1–2 on one page).
+ * Legacy Medixa registration wizard (steps 1–2 on one page).
  * Step 1: details → Step 2: quantity UI → complete: email + nearly-done popup → portal login.
  */
 class Register extends BaseRegister
@@ -63,7 +63,7 @@ class Register extends BaseRegister
 
     public function getTitle(): string|Htmlable
     {
-        return 'Register with ScanLink';
+        return 'Register with Medixa';
     }
 
     public function getHeading(): string|Htmlable|null
@@ -217,12 +217,12 @@ class Register extends BaseRegister
             : '';
 
         try {
-            Mail::to($data['email'])->send(new ScanlinkMail('Welcome to ScanLink', 'emails.registration-client', [
+            Mail::to($data['email'])->send(new ScanlinkMail('Welcome to Medixa', 'emails.registration-client', [
                 'firstName' => $data['first_name'],
                 'lastName' => $data['last_name'],
             ]));
 
-            Mail::to((string) config('scanlink.admin_email'))->send(new ScanlinkMail('Scanlink New User Register', 'emails.registration-admin', [
+            Mail::to((string) config('scanlink.admin_email'))->send(new ScanlinkMail('Medixa New User Register', 'emails.registration-admin', [
                 'email' => $data['email'],
                 'firstName' => $data['first_name'],
                 'lastName' => $data['last_name'],
@@ -235,7 +235,7 @@ class Register extends BaseRegister
 
         SystemNotifier::toUser(
             $user instanceof User ? $user : null,
-            'Welcome to ScanLink',
+            'Welcome to Medixa',
             'Your account is ready. Purchase codes and start creating your QR profiles.',
             'heroicon-o-user-plus',
             'success',

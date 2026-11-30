@@ -1,4 +1,4 @@
-<x-emails.layout title="Scanlink New User Register">
+<x-emails.layout title="Medixa New User Register">
 <p>Dear Administrator,</p>
 <p>New user has been created account at scanlink.</p>
 <br />

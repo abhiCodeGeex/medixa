@@ -29,7 +29,7 @@ class FormBuilderQuestionType extends Model
     }
 
     /**
-     * Palette group matching live ScanLink form builder menus.
+     * Palette group matching live Medixa form builder menus.
      *
      * Live hard-codes tool placement (not always the same as DB `type`):
      * Question (green), Format (orange), Answer (blue).
@@ -80,7 +80,7 @@ class FormBuilderQuestionType extends Model
         return match ($this->paletteGroup()) {
             'format' => '#ff6600',
             'answer' => '#0066ff',
-            default => '#008000',
+            default => '#0B52CC',
         };
     }
 

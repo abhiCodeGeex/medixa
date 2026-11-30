@@ -46,7 +46,7 @@
 </script>
 <style>
     .flatpickr-calendar { z-index: 100001 !important; font-family: Arial, Helvetica, sans-serif !important; }
-    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #008901 !important; border-color: #008901 !important; }
-    .flatpickr-day.today { border-color: #008901 !important; }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #0B52CC !important; border-color: #0B52CC !important; }
+    .flatpickr-day.today { border-color: #0B52CC !important; }
     .flatpickr-day:hover { background: #e8f6e8 !important; border-color: #e8f6e8 !important; }
 </style>

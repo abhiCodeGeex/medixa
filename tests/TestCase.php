@@ -25,6 +25,8 @@ abstract class TestCase extends BaseTestCase
             // token is set — so tests were minting real short links for fake localhost
             // profiles in the account, and URL assertions depended on the network.
             'SCANLINK_SHORT_URL_API_TOKEN' => '',
+            // Inherited ScanLink tests cover every template; MedixaSetupTest covers the filter.
+            'MEDIXA_ENABLED_TEMPLATES' => '*',
         ] as $key => $value) {
             putenv($key.'='.$value);
             $_ENV[$key] = $value;

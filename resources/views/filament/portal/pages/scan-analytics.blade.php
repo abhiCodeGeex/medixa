@@ -44,7 +44,7 @@
                     + '<circle cx="13.5" cy="13" r="4.4" fill="#ffffff"/></svg>';
                 return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
             }
-            var PIN_GPS = pinSvg('#008901');
+            var PIN_GPS = pinSvg('#0B52CC');
             var PIN_IP = pinSvg('#8a8f98');
 
             /* Legacy drill: overview marker click redirects to the per-scan view
@@ -282,14 +282,14 @@
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
-            background: #008901 !important;
+            background: #0B52CC !important;
             color: #fff !important;
             font-weight: 700;
             font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.02em;
             text-decoration: none !important;
-            border: 1px solid #006201 !important;
+            border: 1px solid #0A2F70 !important;
             border-radius: 4px !important;
             padding: 6px 10px !important;
             min-height: 30px !important;
@@ -303,12 +303,12 @@
         .sl-sa .scananalytic-buttons input:hover,
         .sl-sa__chrome-actions .link-button:hover,
         .sl-sa__chrome-actions .sl-sa__btn:hover:not(.sl-sa__btn--ghost) {
-            background: #00a001 !important;
+            background: #1F6FE5 !important;
         }
         .sl-sa__btn.is-active,
         .sl-sa__chrome-actions .link-button.is-active,
         .sl-sa__chrome-actions button.link-button.is-active {
-            background: #006201 !important;
+            background: #0A2F70 !important;
             box-shadow: inset 0 1px 2px rgba(0, 0, 0, .15);
         }
 
@@ -381,12 +381,12 @@
         }
         .sl-sa__btn--ghost {
             background: #fff !important;
-            color: #008901 !important;
-            border-color: #008901 !important;
+            color: #0B52CC !important;
+            border-color: #0B52CC !important;
         }
         .sl-sa__btn--ghost:hover {
             background: #f0faf0 !important;
-            color: #006201 !important;
+            color: #0A2F70 !important;
         }
         .sl-sa__sort {
             display: inline-flex;
@@ -567,7 +567,7 @@
             margin-right: 6px;
             vertical-align: middle;
         }
-        .sl-sa__dot--gps { background: #008901; }
+        .sl-sa__dot--gps { background: #0B52CC; }
         .sl-sa__dot--ip { background: #8a8f98; }
         /* Map marker detail popup (legacy info-window parity). */
         .sl-sa__popup { font-size: 12px; color: #222; min-width: 190px; line-height: 1.5; }
@@ -584,7 +584,7 @@
         .sl-sa__pager-info { font-size: 13px; color: #333; }
         .sl-sa__pager .sl-sa__btn[disabled] { opacity: 0.5; cursor: not-allowed; }
         .sl-sa__link {
-            color: #008901;
+            color: #0B52CC;
             font-weight: bold;
             text-decoration: underline;
             cursor: pointer;
@@ -697,23 +697,23 @@
             max-width: 100%;
         }
         .sl-sa__btn {
-            background: #008901 !important;
-            border-color: #006201 !important;
+            background: #0B52CC !important;
+            border-color: #0A2F70 !important;
         }
         .sl-sa__btn.sl-sa__btn--ghost,
         .sl-sa a.sl-sa__btn.sl-sa__btn--ghost {
             background: #fff !important;
-            color: #008901 !important;
-            border-color: #008901 !important;
+            color: #0B52CC !important;
+            border-color: #0B52CC !important;
         }
         .sl-sa__btn.sl-sa__btn--ghost:hover,
         .sl-sa a.sl-sa__btn.sl-sa__btn--ghost:hover {
             background: #f0faf0 !important;
-            color: #006201 !important;
+            color: #0A2F70 !important;
         }
         .sl-sa .scananalytic-buttons .link-button.is-active,
         .sl-sa .scananalytic-buttons button.link-button.is-active {
-            background: #006201 !important;
+            background: #0A2F70 !important;
             box-shadow: inset 0 1px 2px rgba(0, 0, 0, .15);
         }
         .sl-sa__box-count {
@@ -874,7 +874,7 @@
                         @php($scanPct = $analyticsCount == 0 ? ($formSubmissionCount == 0 ? '0%' : '100%') : number_format((($formSubmissionCount * 100) / $analyticsCount), 2).'%')
                         <div>
                             <h2 style="padding-left:50px;font-size:35px;">
-                                @svg('heroicon-o-chart-pie', '', ['style' => 'width:50px;height:50px;vertical-align:top;display:inline-block;color:#008c00;', 'aria-hidden' => 'true'])&nbsp;&nbsp;Form Analytics
+                                @svg('heroicon-o-chart-pie', '', ['style' => 'width:50px;height:50px;vertical-align:top;display:inline-block;color:#0B52CC;', 'aria-hidden' => 'true'])&nbsp;&nbsp;Form Analytics
                             </h2>
                             <button type="button" wire:click="exportAnalytics" style="border:0;background:none;padding:0;cursor:pointer;">
                                 <div class="export-analytics-btn">EXPORT ANALYTICS</div>

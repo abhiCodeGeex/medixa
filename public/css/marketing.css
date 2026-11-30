@@ -10,9 +10,9 @@
 
 .mkt {
     /* Brand + palette */
-    --brand: #008c00;
-    --brand-600: #007a01;
-    --brand-700: #006401;
+    --brand: #0B52CC;
+    --brand-600: #0A44A8;
+    --brand-700: #0A2F70;
     --brand-050: #eaf6ea;
     --ink: #0f1b12;
     --body: #41504a;
@@ -76,7 +76,7 @@
 .mkt input:focus-visible,
 .mkt select:focus-visible,
 .mkt [tabindex]:focus-visible {
-    outline: 3px solid rgba(0, 140, 0, .45);
+    outline: 3px solid rgba(11, 82, 204, .45);
     outline-offset: 2px;
     border-radius: 6px;
 }
@@ -189,8 +189,8 @@ button.mkt__nav-link { background: none; border: 0; font-family: inherit; line-h
 .mkt__hero::before {
     content: ""; position: absolute; inset: 0; z-index: 0;
     background:
-        radial-gradient(60% 55% at 85% 0%, rgba(0,140,0,.10), transparent 60%),
-        radial-gradient(45% 45% at 5% 100%, rgba(0,140,0,.06), transparent 60%);
+        radial-gradient(60% 55% at 85% 0%, rgba(11,82,204,.10), transparent 60%),
+        radial-gradient(45% 45% at 5% 100%, rgba(11,82,204,.06), transparent 60%);
     pointer-events: none;
 }
 .mkt__hero-inner {
@@ -251,7 +251,7 @@ button.mkt__nav-link { background: none; border: 0; font-family: inherit; line-h
     width: 100%; height: 48px; padding: 0 14px; font: inherit; color: var(--ink);
     background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
 }
-.mkt__field input[type="text"]:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px rgba(0,140,0,.15); }
+.mkt__field input[type="text"]:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px rgba(11,82,204,.15); }
 .mkt__radios { display: flex; gap: var(--s-3); }
 .mkt__radio {
     display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
@@ -416,7 +416,7 @@ button.mkt__nav-link { background: none; border: 0; font-family: inherit; line-h
     width: 100%; height: 48px; padding: 0 14px; font: inherit; border: 1.5px solid var(--line);
     border-radius: 10px; color: var(--ink); background: #fff;
 }
-.mkt__login-field input:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px rgba(0,140,0,.15); }
+.mkt__login-field input:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px rgba(11,82,204,.15); }
 .mkt__login-error { display: block; color: #c0392b; font-size: .85rem; margin-bottom: var(--s-3); }
 .mkt__login-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: var(--s-5); }
 .mkt__login-row .btn { flex: 1; }
@@ -562,7 +562,7 @@ button.mkt__nav-link { background: none; border: 0; font-family: inherit; line-h
 .mkt__form-field .req { color: #c0392b; }
 .mkt__form-field input, .mkt__form-field textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 10px; font: inherit; color: var(--ink); background: #fff; }
 .mkt__form-field textarea { min-height: 130px; resize: vertical; }
-.mkt__form-field input:focus, .mkt__form-field textarea:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px rgba(0,140,0,.15); }
+.mkt__form-field input:focus, .mkt__form-field textarea:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px rgba(11,82,204,.15); }
 .mkt__captcha { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mkt__captcha img { border: 1px solid var(--line); border-radius: 8px; }
 .mkt__contact-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(24px, 4vw, 32px); }
@@ -626,7 +626,7 @@ button.mkt__nav-link { background: none; border: 0; font-family: inherit; line-h
 .mkt__testimonial-icon {
     width: 46px; height: 46px;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(0,140,0,.08);
+    background: rgba(11,82,204,.08);
     border-radius: 12px;
 }
 .mkt__testimonial h3 { font-size: 1.05rem; color: var(--ink); line-height: 1.35; }
@@ -667,4 +667,4 @@ button.mkt__nav-link { background: none; border: 0; font-family: inherit; line-h
 .sl-dialog-actions { display:flex; justify-content:flex-end; gap:10px; }
 .sl-dialog-btn { border:0; border-radius:9px; padding:9px 20px; cursor:pointer; font-size:13px; font-weight:700; font-family:inherit; }
 .sl-dialog-btn--ghost { background:#f3f4f6; color:#374151; }
-.sl-dialog-btn--primary { background: var(--brand, #008c00); color:#fff; }
+.sl-dialog-btn--primary { background: var(--brand, #0B52CC); color:#fff; }

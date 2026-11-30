@@ -1035,8 +1035,8 @@
 												echo '<p>' . $question_text . '</p><br>';
 											}
 
-											//echo '<input type="button" name="" style="background-color:#007A01;color:#ffffff;" class="text-box-black" value="Upload">';
-											echo '<div name="" style="text-align:center; border:none; background-color:#007A01;color:#ffffff;" class="text-box-black" >Upload</div>';
+											//echo '<input type="button" name="" style="background-color:#0A44A8;color:#ffffff;" class="text-box-black" value="Upload">';
+											echo '<div name="" style="text-align:center; border:none; background-color:#0A44A8;color:#ffffff;" class="text-box-black" >Upload</div>';
 
 											break;
 										case '18': // participant name

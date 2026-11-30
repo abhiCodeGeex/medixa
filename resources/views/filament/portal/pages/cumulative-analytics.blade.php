@@ -51,20 +51,20 @@
         }
         .sl-ca__btn {
             display: inline-block;
-            background: #008901;
+            background: #0B52CC;
             color: #fff !important;
             font-weight: bold;
             font-size: 12px;
             text-transform: uppercase;
             text-decoration: none !important;
-            border: 1px solid #006201;
+            border: 1px solid #0A2F70;
             border-radius: 5px;
             padding: 8px 12px;
             cursor: pointer;
             line-height: 1.2;
         }
-        .sl-ca__btn:hover { background: #00a001; }
-        .sl-ca__btn.is-active { background: #006201; }
+        .sl-ca__btn:hover { background: #1F6FE5; }
+        .sl-ca__btn.is-active { background: #0A2F70; }
         .sl-ca__toolbar {
             display: flex;
             flex-wrap: wrap;
@@ -222,7 +222,7 @@
             font-weight: bold;
             color: #fff;
         }
-        .sl-ca__badge--gps { background: #008901; }
+        .sl-ca__badge--gps { background: #0B52CC; }
         .sl-ca__badge--ip { background: #c0392b; }
         .sl-ca__pager {
             display: flex;
@@ -242,18 +242,18 @@
         }
         .sl-ca__pager-btn {
             display: inline-block;
-            background: #008901;
+            background: #0B52CC;
             color: #fff !important;
             font-weight: bold;
             font-size: 11px;
             text-transform: uppercase;
-            border: 1px solid #006201;
+            border: 1px solid #0A2F70;
             border-radius: 4px;
             padding: 6px 10px;
             cursor: pointer;
             line-height: 1.2;
         }
-        .sl-ca__pager-btn:hover { background: #00a001; }
+        .sl-ca__pager-btn:hover { background: #1F6FE5; }
         .sl-ca__pager-btn:disabled,
         .sl-ca__pager-btn.is-disabled {
             background: #9bb89b;
@@ -262,7 +262,7 @@
             opacity: 0.7;
         }
         .sl-ca__pager-btn.is-active {
-            background: #006201;
+            background: #0A2F70;
         }
         @media (max-width: 720px) {
             .sl-ca__form-block {
@@ -362,7 +362,7 @@
                     <div class="sl-ca__section-title">
                         {{-- Legacy showed images/pie_icon.png here; that file never came across, so the
                              same pie icon the Scanalytics page uses is drawn instead. --}}
-                        @svg('heroicon-o-chart-pie', '', ['style' => 'width:50px;height:50px;vertical-align:top;display:inline-block;color:#008c00;', 'aria-hidden' => 'true'])&nbsp;&nbsp;Form Analytics
+                        @svg('heroicon-o-chart-pie', '', ['style' => 'width:50px;height:50px;vertical-align:top;display:inline-block;color:#0B52CC;', 'aria-hidden' => 'true'])&nbsp;&nbsp;Form Analytics
                     </div>
 
                     @if ($formCharts === [])

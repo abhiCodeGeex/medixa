@@ -31,6 +31,8 @@ class HowToPageTest extends TestCase
 
     public function test_the_how_to_menu_item_only_opens_its_dropdown(): void
     {
+        config(['medixa.home_page' => 'scanlink']); // Medixa serves its own home page by default
+
         foreach ([route('marketing.home'), route('marketing.pricing'), '/portal/register'] as $url) {
             $this->get($url)->assertOk()
                 ->assertSee('<button type="button" class="mkt__nav-link" aria-haspopup="true"', false)
@@ -40,6 +42,8 @@ class HowToPageTest extends TestCase
 
     public function test_the_testimonials_section_is_hidden(): void
     {
+        config(['medixa.home_page' => 'scanlink']); // Medixa serves its own home page by default
+
         DB::table('testimonial')->insert(['title' => 'A happy client', 'video' => 'abc123']);
 
         $this->get(route('marketing.home'))->assertOk()

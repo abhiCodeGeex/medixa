@@ -245,7 +245,7 @@ class OrderLabel extends Page
 
         // Legacy success popup wording (views/template/orderlabel.php).
         Notification::make()
-            ->title('Your order has been successful and your ScanLink label/s will be dispatched within the next 48 hours.')
+            ->title('Your order has been successful and your Medixa label/s will be dispatched within the next 48 hours.')
             ->success()
             ->send();
 
@@ -279,8 +279,8 @@ class OrderLabel extends Page
             'total' => number_format($itemsTotal + $postage, 2),
         ];
 
-        $this->trySendMail($data['email'], new ScanlinkMail('ScanLink order confirmation', 'emails.order-label-client', $data));
-        $this->trySendMail((string) config('scanlink.admin_email'), new ScanlinkMail('Scanlink Order Label', 'emails.order-label-admin', $data));
+        $this->trySendMail($data['email'], new ScanlinkMail('Medixa order confirmation', 'emails.order-label-client', $data));
+        $this->trySendMail((string) config('scanlink.admin_email'), new ScanlinkMail('Medixa Order Label', 'emails.order-label-admin', $data));
 
         SystemNotifier::toMember(
             $member instanceof ClientUser ? $member : $this->currentClientUser(),

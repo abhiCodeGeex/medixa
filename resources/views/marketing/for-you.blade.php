@@ -1,6 +1,6 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'A Mobile Profile For You or Your Business — ScanLink')
+@section('title', 'A Mobile Profile For You or Your Business — Medixa')
 @section('meta_description', 'Create a mobile profile for you or your business in minutes. Anything you print becomes a mobile interactive opportunity to educate, inform and sell.')
 
 @section('content')
@@ -26,7 +26,7 @@
                     <div class="mkt__step-num">1</div>
                     <div>
                         <h3>Register</h3>
-                        <p>Open your ScanLink account with your first dynamic QR code free for a year.</p>
+                        <p>Open your Medixa account with your first dynamic QR code free for a year.</p>
                     </div>
                 </div>
                 <div class="mkt__step">

@@ -283,7 +283,7 @@ class CumulativeAnalytics extends Page
 
         return response()->streamDownload(function () use ($html): void {
             $pdf = new \TCPDF('P', 'mm', 'A4', true, 'UTF-8');
-            $pdf->SetCreator('ScanLink');
+            $pdf->SetCreator('Medixa');
             $pdf->SetTitle('Cumulative Analytics');
             $pdf->setPrintHeader(false);
             $pdf->setPrintFooter(false);

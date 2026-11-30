@@ -1,7 +1,7 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Privacy Policy — ScanLink')
-@section('meta_description', 'How ScanLink collects, uses, communicates and protects personal information.')
+@section('title', 'Privacy Policy — Medixa')
+@section('meta_description', 'How Medixa collects, uses, communicates and protects personal information.')
 
 @section('content')
     <section class="mkt__page-hero">

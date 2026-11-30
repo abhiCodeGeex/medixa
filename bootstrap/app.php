@@ -14,6 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Medixa care app: guests hitting an `auth` route land on the care login (Filament
+        // panels keep their own login pages). Logged-in users hitting `guest` routes go to /care.
+        $middleware->redirectGuestsTo('/care/login');
+        $middleware->redirectUsersTo('/care');
+
         // Behind a proxy / load balancer (nginx, AWS ELB) the app otherwise sees the
         // proxy's private IP, so scan geolocation (IpGeolocationService) skips it and no
         // country is recorded. Trust the forwarding headers so $request->ip() resolves to

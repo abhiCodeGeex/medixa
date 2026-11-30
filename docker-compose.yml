@@ -1,9 +1,11 @@
+name: medixa
+
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: scanlink-laravel-app
+    container_name: medixa-app
     restart: unless-stopped
     working_dir: /var/www/html
     volumes:
@@ -15,7 +17,7 @@ services:
     expose:
       - "9000"
     ports:
-      - "5173:5173"
+      - "5174:5173"
     depends_on:
       mysql:
         condition: service_healthy
@@ -31,9 +33,9 @@ services:
       VIEW_COMPILED_PATH: /tmp/laravel-views
       DB_HOST: mysql
       DB_PORT: "3306"
-      DB_DATABASE: scanlink_laravel
-      DB_USERNAME: scanlink
-      DB_PASSWORD: scanlink
+      DB_DATABASE: medixa
+      DB_USERNAME: medixa
+      DB_PASSWORD: medixa
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
@@ -48,7 +50,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: scanlink-laravel-scheduler
+    container_name: medixa-scheduler
     working_dir: /var/www/html
     restart: unless-stopped
     volumes:
@@ -70,9 +72,9 @@ services:
       VIEW_COMPILED_PATH: /tmp/laravel-views
       DB_HOST: mysql
       DB_PORT: "3306"
-      DB_DATABASE: scanlink_laravel
-      DB_USERNAME: scanlink
-      DB_PASSWORD: scanlink
+      DB_DATABASE: medixa
+      DB_USERNAME: medixa
+      DB_PASSWORD: medixa
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
@@ -87,8 +89,8 @@ services:
   queue:
     extends:
       service: scheduler
-    image: scanlink-scheduler
-    container_name: scanlink-laravel-queue
+    image: medixa-scheduler
+    container_name: medixa-queue
     entrypoint: ["sh", "-c", "cd /var/www/html && exec php artisan queue:work redis --queue=default --sleep=3 --tries=3 --timeout=120 --max-time=3600"]
     environment:
       CONTAINER_ROLE: queue
@@ -100,10 +102,10 @@ services:
 
   nginx:
     image: nginx:1.27-alpine
-    container_name: scanlink-laravel-nginx
+    container_name: medixa-nginx
     restart: unless-stopped
     ports:
-      - "8000:80"
+      - "8100:80"
     volumes:
       - ./:/var/www/html
       - vendor_data:/var/www/html/vendor
@@ -115,15 +117,15 @@ services:
 
   mysql:
     image: mysql:8.4
-    container_name: scanlink-laravel-mysql
+    container_name: medixa-mysql
     ports:
-      - "3307:3306"
+      - "3318:3306"
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: scanlink_laravel
-      MYSQL_USER: scanlink
-      MYSQL_PASSWORD: scanlink
+      MYSQL_DATABASE: medixa
+      MYSQL_USER: medixa
+      MYSQL_PASSWORD: medixa
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -134,30 +136,28 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: scanlink-laravel-redis
+    container_name: medixa-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: scanlink-laravel-mailpit
+    container_name: medixa-mailpit
     restart: unless-stopped
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "1126:1025"
+      - "8126:8025"
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:5.2
     platform: linux/amd64
-    container_name: scanlink-laravel-phpmyadmin
+    container_name: medixa-phpmyadmin
     ports:
-      - "8080:80"
+      - "8181:80"
     environment:
       PMA_HOST: mysql
       PMA_PORT: 3306
-      PMA_USER: scanlink
-      PMA_PASSWORD: scanlink
+      PMA_USER: medixa
+      PMA_PASSWORD: medixa
       UPLOAD_LIMIT: 512M
     depends_on:
       mysql:

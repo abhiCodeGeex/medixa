@@ -36,7 +36,7 @@ class VerifyImport extends Command
 
     public function handle(): int
     {
-        $this->info('ScanLink import verification');
+        $this->info('Medixa import verification');
         $this->newLine();
 
         $failures = 0;

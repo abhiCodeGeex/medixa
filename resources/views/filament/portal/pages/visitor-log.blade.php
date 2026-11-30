@@ -82,8 +82,8 @@
         }
         .sl-vlog__field input.sl-vlog-range:focus {
             outline: none;
-            border-color: #008901;
-            box-shadow: 0 0 0 2px rgba(0, 137, 1, .15);
+            border-color: #0B52CC;
+            box-shadow: 0 0 0 2px rgba(11, 82, 204, .15);
         }
 
         /* Flatpickr — clean range calendar (no clipping, light header) */
@@ -160,7 +160,7 @@
         }
         .flatpickr-months .flatpickr-prev-month:hover svg,
         .flatpickr-months .flatpickr-next-month:hover svg {
-            fill: #008901 !important;
+            fill: #0B52CC !important;
         }
         .flatpickr-weekdays {
             background: transparent !important;
@@ -190,12 +190,12 @@
             border-color: transparent !important;
         }
         .flatpickr-day.today {
-            border: 1px solid #008901 !important;
+            border: 1px solid #0B52CC !important;
             font-weight: 700;
         }
         .flatpickr-day.today:hover {
             background: #e8f7e8 !important;
-            color: #008901 !important;
+            color: #0B52CC !important;
         }
         .flatpickr-day.selected,
         .flatpickr-day.startRange,
@@ -203,8 +203,8 @@
         .flatpickr-day.selected:hover,
         .flatpickr-day.startRange:hover,
         .flatpickr-day.endRange:hover {
-            background: #008901 !important;
-            border-color: #008901 !important;
+            background: #0B52CC !important;
+            border-color: #0B52CC !important;
             color: #fff !important;
             box-shadow: none !important;
         }
@@ -238,13 +238,13 @@
         }
         .sl-vlog__btn {
             display: inline-block;
-            background: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+            background: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
             color: #fff !important;
             font-weight: 700;
             font-size: 12px;
             text-transform: uppercase;
             text-decoration: none !important;
-            border: 1px solid #006201;
+            border: 1px solid #0A2F70;
             border-radius: 4px;
             padding: 7px 14px;
             cursor: pointer;
@@ -253,11 +253,11 @@
             box-sizing: border-box;
             box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
         }
-        .sl-vlog__btn:hover { background: linear-gradient(to bottom, #00a001 0%, #008901 100%); }
+        .sl-vlog__btn:hover { background: linear-gradient(to bottom, #1F6FE5 0%, #0B52CC 100%); }
         .sl-vlog__btn--ghost {
             background: #fff;
-            color: #008901 !important;
-            border-color: #008901;
+            color: #0B52CC !important;
+            border-color: #0B52CC;
             box-shadow: none;
         }
         .sl-vlog__btn--ghost:hover { background: #f3fff3; }

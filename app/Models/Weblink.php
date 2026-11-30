@@ -26,7 +26,7 @@ class Weblink extends Model
      * Legacy drew a button whenever "Add Button" was ticked, URL or not: clients add the
      * buttons first and fill the addresses in later. A button without a URL is therefore a
      * placeholder (drawn, not clickable). An address typed without a scheme ("google.com")
-     * gets https:// - written raw it resolved as a page on the ScanLink site and 404'd.
+     * gets https:// - written raw it resolved as a page on the Medixa site and 404'd.
      */
     public function href(): ?string
     {

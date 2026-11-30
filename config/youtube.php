@@ -14,5 +14,5 @@ return [
   'client_secret' => env('YOUTUBE_CLIENT_SECRET'),
   'refresh_token' => env('YOUTUBE_REFRESH_TOKEN'),
   'developer_key' => env('YOUTUBE_DEVELOPER_KEY'),
-  'application_name' => env('YOUTUBE_APPLICATION_NAME', 'ScanLink Admin'),
+  'application_name' => env('YOUTUBE_APPLICATION_NAME', 'Medixa Admin'),
 ];

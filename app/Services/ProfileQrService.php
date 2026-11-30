@@ -299,14 +299,14 @@ class ProfileQrService
     protected function pngBinaryToPdf(string $png, string $url): string
     {
         $pdf = new TCPDF;
-        $pdf->SetCreator('ScanLink');
+        $pdf->SetCreator('Medixa');
         $pdf->SetPrintHeader(false);
         $pdf->SetPrintFooter(false);
         $pdf->SetMargins(15, 15, 15);
         $pdf->AddPage();
 
         $pdf->SetFont('helvetica', 'B', 16);
-        $pdf->Cell(0, 10, 'ScanLink Express Code', 0, 1, 'C');
+        $pdf->Cell(0, 10, 'Medixa Express Code', 0, 1, 'C');
         $pdf->SetFont('helvetica', '', 11);
         $pdf->MultiCell(0, 8, 'URL: '.$url, 0, 'C');
         $pdf->Ln(6);
@@ -332,8 +332,8 @@ class ProfileQrService
         $qrAbsolute = Storage::disk('public')->path($profile->qrImage->diskPath());
 
         $pdf = new TCPDF;
-        $pdf->SetCreator('ScanLink');
-        $pdf->SetAuthor('ScanLink');
+        $pdf->SetCreator('Medixa');
+        $pdf->SetAuthor('Medixa');
         $pdf->SetTitle('Code '.$profile->id);
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
@@ -718,7 +718,7 @@ class ProfileQrService
     }
 
     /**
-     * Whether any shortener is set up: the ScanLink TinyURL service (TINYURL_SERVICE_URL +
+     * Whether any shortener is set up: the Medixa TinyURL service (TINYURL_SERVICE_URL +
      * TINYURL_SERVICE_KEY), or the TinyURL API token used until now.
      */
     public function shorteningConfigured(): bool
@@ -746,7 +746,7 @@ class ProfileQrService
 
     /**
      * The separate TinyURL service: POST /api/v1/short-urls with this client's API key. The
-     * service keeps its own record of the link; ScanLink stores the returned short_url in
+     * service keeps its own record of the link; Medixa stores the returned short_url in
      * profiles.shorturl exactly as it stored the TinyURL one.
      */
     protected function shortenViaService(string $url, Profile $profile): ?string

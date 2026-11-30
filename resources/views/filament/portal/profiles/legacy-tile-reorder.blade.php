@@ -36,9 +36,9 @@
         user-select: none;
     }
     .sl-tile-drag:hover {
-        color: #008C00;
-        background: rgba(0, 140, 0, .08);
-        border-color: rgba(0, 140, 0, .25);
+        color: #0B52CC;
+        background: rgba(11, 82, 204, .08);
+        border-color: rgba(11, 82, 204, .25);
     }
     .sl-tile-drag:active { cursor: grabbing; }
     /* The Form Builder tile carries its own header with the Enable switch on the right;
@@ -50,13 +50,13 @@
     .sl-form-builder-tile--sidebar { clear: both; }
     .sl-tile-moving { opacity: .45; pointer-events: none; transition: opacity .15s; }
     /* Where the Form Builder will land when dropped back beside the phone. */
-    .sl-add-form-right.sl-drop-target { outline: 2px dashed #008C00; outline-offset: 6px; border-radius: 8px; min-height: 200px; }
+    .sl-add-form-right.sl-drop-target { outline: 2px dashed #0B52CC; outline-offset: 6px; border-radius: 8px; min-height: 200px; }
     .sl-form-builder-tile > .sl-tile-drag { top: 10px; right: 10px; }
     .sl-form-builder-tile .form-builder-title { padding-right: 36px !important; }
     .sl-tile-drag svg { display: block; pointer-events: none; }
 
     .sl-tile-dragging {
-        outline: 2px dashed #008C00 !important;
+        outline: 2px dashed #0B52CC !important;
         outline-offset: -2px;
         box-shadow: 0 6px 18px rgba(0, 0, 0, .12) !important;
     }

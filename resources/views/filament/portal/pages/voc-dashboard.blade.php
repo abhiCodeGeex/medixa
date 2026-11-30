@@ -6,11 +6,11 @@
         .sl-muted { margin: 0 0 1rem; font-size: .875rem; color: rgb(75 85 99); }
         .dark .sl-muted { color: rgb(156 163 175); }
         .sl-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
-        .sl-table th { padding: .75rem 1rem; text-align: left; font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #008C00; background: rgb(0 140 0 / .08); }
+        .sl-table th { padding: .75rem 1rem; text-align: left; font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #0B52CC; background: rgb(0 140 0 / .08); }
         .dark .sl-table th { background: rgb(0 140 0 / .15); }
         .sl-table td { padding: .85rem 1rem; border-top: 1px solid rgb(229 231 235); vertical-align: middle; }
         .dark .sl-table td { border-color: rgb(55 65 81); }
-        .sl-link { color: #008C00; text-decoration: none; font-weight: 600; }
+        .sl-link { color: #0B52CC; text-decoration: none; font-weight: 600; }
         .sl-link:hover { text-decoration: underline; }
         .sl-sep { margin: 0 .4rem; color: rgb(156 163 175); }
         .sl-empty { padding: 1.5rem; font-size: .875rem; color: rgb(107 114 128); }
@@ -135,7 +135,7 @@
                         type="button"
                         wire:click="exportDocuments"
                         wire:loading.attr="disabled"
-                        style="display:inline-block;padding:6px 14px;border-radius:5px;background:#008901;background-image:linear-gradient(to bottom,#008901 0%,#007a01 100%);color:#fff;font-weight:700;font-size:12px;border:1px solid #006201;cursor:pointer;white-space:nowrap;"
+                        style="display:inline-block;padding:6px 14px;border-radius:5px;background:#0B52CC;background-image:linear-gradient(to bottom,#0B52CC 0%,#0A44A8 100%);color:#fff;font-weight:700;font-size:12px;border:1px solid #0A2F70;cursor:pointer;white-space:nowrap;"
                     >Export List (due ≤30 days)</button>
                 </div>
                 <ul class="sl-doc-list">

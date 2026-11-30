@@ -60,6 +60,8 @@ class PortalProfileForm
                             ->label('Profile Type')
                             ->options(fn (): array => EquipmentType::query()
                                 ->where('slag', '!=', 'people')
+                                ->get()
+                                ->filter(fn (EquipmentType $type): bool => \App\Support\LegacyEquipmentTypeLabels::isEnabled((string) $type->slag))
                                 ->pluck('name', 'id')
                                 ->all())
                             ->live()
@@ -160,7 +162,7 @@ class PortalProfileForm
                             ->columnSpanFull(),
                         RichEditor::make('voc_email_sign_line1')
                             ->label('Email Signature:')
-                            ->helperText('The default signature is "ScanLink Support Team"')
+                            ->helperText('The default signature is "Medixa Support Team"')
                             ->plugins([LegacyFormattingPlugin::make()])
                             ->toolbarButtons(LegacyEditorToolbars::custom())
                             ->columnSpanFull(),
@@ -183,8 +185,8 @@ class PortalProfileForm
 
                                 $links = $canPreview
                                     ? '<div class="voc-email-preview-links" style="margin-top:6px;display:flex;gap:16px;flex-wrap:wrap;">'
-                                        .'<a href="'.$reminderUrl.'" target="_blank" rel="noopener" class="voc-email-preview-link" style="color:#008C00;font-weight:600;">Preview 30-day renewal reminder</a>'
-                                        .'<a href="'.$expiredUrl.'" target="_blank" rel="noopener" class="voc-email-preview-link" style="color:#008C00;font-weight:600;">Preview expiry notification</a>'
+                                        .'<a href="'.$reminderUrl.'" target="_blank" rel="noopener" class="voc-email-preview-link" style="color:#0B52CC;font-weight:600;">Preview 30-day renewal reminder</a>'
+                                        .'<a href="'.$expiredUrl.'" target="_blank" rel="noopener" class="voc-email-preview-link" style="color:#0B52CC;font-weight:600;">Preview expiry notification</a>'
                                         .'</div>'
                                     : '';
 
@@ -551,7 +553,7 @@ class PortalProfileForm
                             ->visible(fn (Get $get): bool => self::dataCollectionEnabled($get) && self::slug($get('type_id')) === 'exhibit'),
                         ColorPicker::make('data_collection_btn_color')
                             ->label('Button Color')
-                            ->default('#007A01')
+                            ->default('#0A44A8')
                             ->formatStateUsing(function ($state): string {
                                 $value = trim((string) ($state ?: '007A01'));
 
@@ -1613,7 +1615,7 @@ class PortalProfileForm
                 ->visible($showStyleFields),
             ColorPicker::make('btn_color')
                 ->label('Button Color')
-                ->default('#007A01')
+                ->default('#0A44A8')
                 ->visible($showStyleFields)
                 ->formatStateUsing(function ($state): string {
                     $value = trim((string) ($state ?: '007A01'));
@@ -1713,7 +1715,7 @@ class PortalProfileForm
                                 'doc_name' => $item['doc_name'] ?? null,
                                 'name' => (string) ($item['name'] ?? ''),
                                 'txt_align' => (string) ($item['txt_align'] ?: 'left'),
-                                'btn_color' => $color !== '' ? '#'.$color : '#007A01',
+                                'btn_color' => $color !== '' ? '#'.$color : '#0A44A8',
                             ];
                         })
                         ->form($documentForm)
@@ -1825,7 +1827,7 @@ class PortalProfileForm
                 ->inline(),
             ColorPicker::make('link_button_color')
                 ->label('Button color')
-                ->default('#007A01')
+                ->default('#0A44A8')
                 ->formatStateUsing(function ($state): string {
                     $value = trim((string) ($state ?: '007A01'));
 

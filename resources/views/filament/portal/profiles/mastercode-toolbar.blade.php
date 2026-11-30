@@ -95,7 +95,7 @@
     @sl-toolbar-alert.window="showAlert($event.detail.message || $event.detail[0] || '')"
 >
     <div class="sl-user-guide">
-        Download the ScanLink User Guide&nbsp;
+        Download the Medixa User Guide&nbsp;
         <a href="{{ asset('images/ScanLink_User_Guide.pdf') }}" target="_blank" rel="noopener" download>
             <img src="{{ asset('images/pdf-download-icon.png') }}" alt="PDF" height="30" width="30">
         </a>
@@ -130,15 +130,15 @@
             display: inline-block;
             padding: 5px 12px;
             border-radius: 5px;
-            background: #008901;
-            background-image: linear-gradient(to bottom, #008901 0%, #007a01 100%);
+            background: #0B52CC;
+            background-image: linear-gradient(to bottom, #0B52CC 0%, #0A44A8 100%);
             color: #fff !important;
             font-weight: 700;
             font-size: 12px;
             text-decoration: none;
             white-space: nowrap;
         }
-        .sl-lowbalance__cta:hover { background: #00a001; }
+        .sl-lowbalance__cta:hover { background: #1F6FE5; }
         html.dark .sl-lowbalance { background: #3a3320; border-color: #6b571f; color: #f0d98a; }
         html.dark .sl-lowbalance--empty { background: #3a2323; border-color: #7a3030; color: #f0b0b0; }
     </style>
@@ -313,7 +313,7 @@
     </div>
     @endif
 
-    {{-- ScanLink-themed alert (matches dark subnav + green CTAs) --}}
+    {{-- Medixa-themed alert (matches dark subnav + green CTAs) --}}
     <div
         class="sl-alert-overlay"
         x-show="alertOpen"
@@ -325,7 +325,7 @@
     >
         <div class="sl-alert-dialog" role="alertdialog" aria-modal="true" x-on:click.stop>
             <div class="sl-alert-dialog__head">
-                <span class="sl-alert-dialog__brand">ScanLink</span>
+                <span class="sl-alert-dialog__brand">Medixa</span>
                 <button type="button" class="sl-alert-dialog__close" x-on:click="closeAlert()" aria-label="Close">&times;</button>
             </div>
             <div class="sl-alert-dialog__body" x-text="alertMessage"></div>

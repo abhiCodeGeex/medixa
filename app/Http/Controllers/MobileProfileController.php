@@ -1137,7 +1137,7 @@ class MobileProfileController extends Controller
         $rows = \App\Support\FormSubmissionPresenter::rows($questions, $savedAnswers, includeDisplayText: true);
 
         // Use the profile's own company logo in the email header when it has one; otherwise the
-        // layout falls back to the ScanLink logo.
+        // layout falls back to the Medixa logo.
         $logoName = trim((string) optional($profile->logos->first())->logo_name);
         $profileLogo = $logoName !== '' ? \App\Support\PublicMediaPath::url($logoName) : null;
 
@@ -1270,7 +1270,7 @@ class MobileProfileController extends Controller
             // Render through the SAME template + fonts as the portal "Download" /
             // "Download All" PDFs so every submission PDF looks identical.
             $pdf = new \TCPDF;
-            $pdf->SetCreator('ScanLink');
+            $pdf->SetCreator('Medixa');
             $pdf->SetAuthor((string) $profile->name);
             $pdf->SetTitle('Form submission — '.$profile->name);
             $pdf->setPrintHeader(false);
@@ -1280,7 +1280,7 @@ class MobileProfileController extends Controller
             $pdf->SetFont('helvetica', '', 10);
             $pdf->AddPage();
 
-            // Company logo as a base64 data URI (shared resolver, ScanLink logo fallback) —
+            // Company logo as a base64 data URI (shared resolver, Medixa logo fallback) —
             // identical to the portal Download / Download All PDFs.
             $logoUrl = \App\Filament\Portal\Pages\FormSubmissions::profilePdfLogoSrc($profile);
 
