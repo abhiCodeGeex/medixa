@@ -104,6 +104,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put(EmailVerificationController::SENT_KEY, now()->getTimestamp());
 
         // EnsureCareAccountReady holds them on the "confirm your email" page until they click the link;
         // the intended URL (e.g. an invitation) is kept for after that.

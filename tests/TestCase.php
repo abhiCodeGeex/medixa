@@ -32,6 +32,9 @@ abstract class TestCase extends BaseTestCase
             // Feature tests act as level 3-4 users without an authenticator; MedixaAccountRulesTest
             // checks the requirement itself.
             'MEDIXA_2FA_REQUIRED_FROM_LEVEL' => '0',
+            // The container's MAIL_MAILER=smtp (Mailpit) would otherwise win over phpunit.xml,
+            // and every test email landed in the local Mailpit inbox.
+            'MAIL_MAILER' => 'array',
         ] as $key => $value) {
             putenv($key.'='.$value);
             $_ENV[$key] = $value;

@@ -34,6 +34,21 @@ class MedixaAccountRulesTest extends TestCase
         $this->get('/care')->assertRedirect(route('medixa.verification.notice'));
         $this->get('/care/participants')->assertRedirect(route('medixa.verification.notice'));
         $this->get('/care/verify-email')->assertOk()->assertSee('Confirm your email');
+
+        // Registration already sent the link: opening the page does not send a second one.
+        Notification::assertSentToTimes($user, VerifyEmailNotification::class, 1);
+    }
+
+    public function test_an_existing_unconfirmed_account_gets_a_link_when_the_page_first_opens(): void
+    {
+        Notification::fake();
+        $user = $this->careUser(['email_verified_at' => null]);
+
+        $this->actingAs($user)->get('/care')->assertRedirect(route('medixa.verification.notice'));
+        $this->actingAs($user)->get('/care/verify-email')->assertOk();
+        $this->actingAs($user)->get('/care/verify-email')->assertOk();
+
+        Notification::assertSentToTimes($user, VerifyEmailNotification::class, 1);
     }
 
     public function test_the_signed_link_confirms_the_email(): void
