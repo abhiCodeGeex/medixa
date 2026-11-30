@@ -22,8 +22,11 @@
         ['Dashboard', 'medixa.dashboard'],
         ['Participants', 'medixa.participants.index'],
         ['Care notes', 'medixa.care-notes.index'],
+        ['Alerts', 'medixa.alerts.index'],
+        ['Team', 'medixa.team.index'],
         ['Access', 'medixa.access.index'],
         ['Devices', 'medixa.devices.index'],
+        ['Orders', 'medixa.orders.index'],
         ['Reports', 'medixa.reports.index'],
         ['Settings', 'medixa.settings'],
     ];
@@ -39,7 +42,10 @@
             @if (Route::has($routeName))
                 @php
                     $base = \Illuminate\Support\Str::beforeLast($routeName, '.');
-                    $active = request()->routeIs($routeName) || ($routeName !== 'medixa.dashboard' && request()->routeIs($base.'.*'));
+                    // "medixa.participants.index" also lights up for medixa.participants.*;
+                    // single-page items (dashboard, settings) only for themselves and their sub-routes.
+                    $active = request()->routeIs($routeName, $routeName.'.*')
+                        || (str_ends_with($routeName, '.index') && request()->routeIs($base.'.*'));
                 @endphp
                 <a href="{{ route($routeName) }}" @class(['mx-nav-link', 'is-active' => $active])>{{ $label }}</a>
             @endif

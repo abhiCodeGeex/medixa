@@ -25,6 +25,14 @@ return [
     // Home page at "/": 'medixa' (holding page + login) or 'scanlink' (the inherited site).
     'home_page' => env('MEDIXA_HOME_PAGE', 'medixa'),
 
+    // Inherited ScanLink client portal (/portal) and ScanLink marketing pages. Off = they redirect
+    // to the Medixa care app / site. The admin panel (/admin) is not affected.
+    'scanlink_site' => (bool) env('MEDIXA_SCANLINK_SITE', false),
+
+    // Users holding this level or higher on any participant must turn on two-factor before using
+    // the care app. 0 = never required (still optional for everyone). ASSUMPTION: levels 3-4.
+    'two_factor_required_from_level' => (int) env('MEDIXA_2FA_REQUIRED_FROM_LEVEL', 3),
+
     /*
     | Profile templates (equipment_types.slag) a client may create. Every other
     | ScanLink template stays in the database and code but is hidden from menus,
@@ -54,12 +62,22 @@ return [
     // Level that may invite users, change levels, toggle sections and edit permissions.
     'manage_level' => 4,
 
-    // Permission values a section can grant a level.
-    'permissions' => ['none', 'view', 'edit'],
+    // Actions a section can grant a level (any combination; none = no access to the section):
+    //   view   - see the section
+    //   create - fill an empty section, add files, add care notes
+    //   edit   - change existing values / care notes
+    //   delete - clear the section, remove files, delete care notes
+    'actions' => ['view', 'create', 'edit', 'delete'],
 
-    // Client's example row (Allergies): L1 view, L2 view, L3 edit, L4 edit. Used for every
-    // section unless the section sets its own 'default_permissions'.
-    'default_permissions' => [1 => 'view', 2 => 'view', 3 => 'edit', 4 => 'edit'],
+    // Client's example row (Allergies: L1 view, L2 view, L3 edit, L4 edit) mapped to the four
+    // actions. Used for every section unless the section sets 'default_permissions', and
+    // overridable template-wide in admin (Medixa > Template) and per participant by managers.
+    'default_permissions' => [
+        1 => ['view'],
+        2 => ['view'],
+        3 => ['view', 'create', 'edit'],
+        4 => ['view', 'create', 'edit', 'delete'],
+    ],
 
     // Public emergency view on scan for people who are not logged in (e.g. paramedics).
     // Shows only sections flagged 'emergency' => true and only when the section is visible.
@@ -169,7 +187,7 @@ return [
             'label' => 'Care notes',
             'emergency' => false,
             'records' => true,
-            'default_permissions' => [1 => 'view', 2 => 'edit', 3 => 'edit', 4 => 'edit'],
+            'default_permissions' => [1 => ['view'], 2 => ['view', 'create'], 3 => ['view', 'create', 'edit'], 4 => ['view', 'create', 'edit', 'delete']],
             'fields' => [],
         ],
     ],
@@ -186,5 +204,42 @@ return [
         'needs_attention' => 'Needs attention',
         'inactive' => 'Inactive',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | ID products (orders). ASSUMPTION: prices in AUD cents, GST-inclusive.
+    |--------------------------------------------------------------------------
+    */
+    'currency' => 'AUD',
+    'gst_rate' => 0.10, // GST included in the prices below (1/11 of the total)
+    'shipping_cents' => 995,
+    'free_shipping_from_cents' => 10000,
+    'products' => [
+        'qr_card' => ['name' => 'Medixa QR ID card', 'description' => 'Printed PVC card with the participant QR code.', 'price_cents' => 1500, 'id_type' => 'qr'],
+        'nfc_wristband' => ['name' => 'Medixa NFC wristband', 'description' => 'Silicone wristband with an NFC tag and printed QR code.', 'price_cents' => 2900, 'id_type' => 'qr_nfc'],
+        'qr_nfc_bundle' => ['name' => 'ID card + NFC wristband', 'description' => 'One QR ID card and one NFC wristband.', 'price_cents' => 3900, 'id_type' => 'qr_nfc'],
+    ],
+
+    // Stripe (test or live). Empty secret = orders are placed as "pay by invoice".
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Alerts + push (mobile app, watch-ready). VAPID keys: see .env.docker.example.
+    |--------------------------------------------------------------------------
+    */
+    'push' => [
+        'public_key' => env('MEDIXA_VAPID_PUBLIC_KEY'),
+        'private_key' => env('MEDIXA_VAPID_PRIVATE_KEY'),
+        'subject' => env('MEDIXA_VAPID_SUBJECT', 'mailto:noreply@medixa.local'),
+    ],
+    // Care note categories that raise an "incident" alert.
+    'alert_note_categories' => ['incident'],
+    // One public "alert carers" per scan token per this many minutes.
+    'public_alert_cooldown_minutes' => 5,
 
 ];

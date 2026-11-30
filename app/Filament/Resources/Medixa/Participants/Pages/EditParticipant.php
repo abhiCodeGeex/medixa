@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Filament\Resources\Medixa\Participants\Pages;
+
+use App\Filament\Resources\Medixa\Participants\ParticipantIdActions;
+use App\Filament\Resources\Medixa\Participants\ParticipantResource;
+use App\Models\Medixa\Participant;
+use App\Models\Medixa\ParticipantAccess;
+use App\Services\Medixa\AccessLogger;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ViewAction;
+use Filament\Resources\Pages\EditRecord;
+
+class EditParticipant extends EditRecord
+{
+    protected static string $resource = ParticipantResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            ViewAction::make(),
+            ParticipantIdActions::deactivate(),
+            ParticipantIdActions::reactivate(),
+            DeleteAction::make()->label('Archive'),
+            RestoreAction::make(),
+        ];
+    }
+
+    protected function afterSave(): void
+    {
+        /** @var Participant $participant */
+        $participant = $this->record;
+        $manageLevel = (int) config('medixa.manage_level', 4);
+
+        // The owner always manages the participant, as in the care app's create flow.
+        $grant = ParticipantAccess::query()->firstOrNew([
+            'participant_id' => $participant->id,
+            'user_id' => $participant->owner_user_id,
+        ]);
+
+        if (! $grant->exists || $grant->level < $manageLevel) {
+            $grant->level = $manageLevel;
+            $grant->granted_by ??= auth()->id();
+            $grant->save();
+        }
+
+        app(AccessLogger::class)->log($participant, 'participant_updated', null, 'admin', 'Updated by admin');
+    }
+}

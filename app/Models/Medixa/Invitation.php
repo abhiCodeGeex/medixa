@@ -11,7 +11,8 @@ class Invitation extends Model
 {
     protected $table = 'medixa_invitations';
 
-    protected $fillable = ['participant_id', 'email', 'level', 'token', 'invited_by', 'accepted_at', 'expires_at'];
+    // Either participant_id (access to one participant) or organisation_id (join a team) is set.
+    protected $fillable = ['participant_id', 'organisation_id', 'email', 'level', 'token', 'invited_by', 'accepted_at', 'expires_at'];
 
     protected function casts(): array
     {
@@ -33,6 +34,16 @@ class Invitation extends Model
     public function participant(): BelongsTo
     {
         return $this->belongsTo(Participant::class, 'participant_id');
+    }
+
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class, 'organisation_id');
+    }
+
+    public function isTeamInvite(): bool
+    {
+        return $this->organisation_id !== null && $this->participant_id === null;
     }
 
     public function inviter(): BelongsTo

@@ -21,7 +21,7 @@ class Participant extends Model
     protected $table = 'medixa_participants';
 
     protected $fillable = [
-        'owner_user_id', 'first_name', 'last_name', 'date_of_birth', 'photo_path',
+        'owner_user_id', 'organisation_id', 'first_name', 'last_name', 'date_of_birth', 'photo_path',
         'status', 'id_type', 'scan_token', 'id_active', 'last_accessed_at',
     ];
 
@@ -40,7 +40,22 @@ class Participant extends Model
     {
         static::creating(function (Participant $participant): void {
             $participant->scan_token ??= self::newScanToken();
+
+            // A participant created by someone who manages an organisation belongs to it, so the
+            // organisation's team gets access at their member level.
+            if ($participant->organisation_id === null && $participant->owner_user_id) {
+                $owner = User::query()->find($participant->owner_user_id);
+                $organisation = Organisation::currentFor($owner);
+                if ($organisation && $organisation->isManagedBy($owner)) {
+                    $participant->organisation_id = $organisation->id;
+                }
+            }
         });
+    }
+
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class, 'organisation_id');
     }
 
     public static function newScanToken(): string
@@ -104,7 +119,30 @@ class Participant extends Model
     /** Participants the user holds any level on. */
     public function scopeAccessibleBy(Builder $query, User $user): Builder
     {
-        return $query->whereHas('accessGrants', fn (Builder $q) => $q->where('user_id', $user->id));
+        // Direct grant on the participant, or membership of the participant's organisation.
+        return $query->where(function (Builder $q) use ($user): void {
+            $q->whereHas('accessGrants', fn (Builder $g) => $g->where('user_id', $user->id))
+                ->orWhereIn('organisation_id', OrganisationMember::query()->select('organisation_id')->where('user_id', $user->id));
+        });
+    }
+
+    /** Access-checked URL of the participant's photo, or null when none is uploaded. */
+    public function photoUrl(): ?string
+    {
+        if (blank($this->photo_path)) {
+            return null;
+        }
+
+        // Cache-buster so a replaced photo shows straight away.
+        return route('medixa.participants.photo.show', ['participant' => $this->id, 'v' => substr(md5((string) $this->photo_path), 0, 8)]);
+    }
+
+    /** Up to two initials for the avatar placeholder. */
+    public function initials(): string
+    {
+        $initials = mb_substr((string) $this->first_name, 0, 1).mb_substr((string) $this->last_name, 0, 1);
+
+        return mb_strtoupper($initials !== '' ? $initials : '?');
     }
 
     /** Public scan URL encoded in QR codes and written to NFC tags. */

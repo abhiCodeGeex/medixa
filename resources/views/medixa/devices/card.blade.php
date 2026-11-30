@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>ID card · {{ $participant->full_name }} · {{ config('medixa.brand.name') }}</title>
+    <link rel="icon" href="{{ config('medixa.brand.icon') }}" type="image/svg+xml">
+    @include('medixa.layouts.partials.styles')
+    <style>
+        body.mx-card-page { background: #eef3f8; display: block; margin: 0; padding: 32px 16px; font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; }
+        .mx-card-sheet { max-width: 760px; margin: 0 auto; }
+        .mx-card-toolbar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .mx-id-cards { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+        /* CR80 card proportions (85.6 x 54 mm), shown portrait */
+        .mx-id { width: 54mm; height: 85.6mm; border-radius: 4mm; box-sizing: border-box; padding: 5mm 4mm; display: flex; flex-direction: column; align-items: center; text-align: center; box-shadow: 0 6px 24px rgba(16, 44, 63, .18); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .mx-id-front { background: #fff; color: #183E55; border: 1px solid #dbe4ec; }
+        .mx-id-back { background: #102c3f; color: #fff; justify-content: center; gap: 5mm; }
+        .mx-id-brand { font-weight: 800; letter-spacing: .08em; font-size: 13pt; color: {{ config('medixa.brand.primary') }}; }
+        .mx-id-brand span { color: {{ config('medixa.brand.accent') }}; }
+        .mx-id-photo { width: 14mm; height: 14mm; border-radius: 50%; overflow: hidden; margin-top: 2mm; flex: none; border: 1px solid #dbe4ec; }
+        .mx-id-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .mx-id-name { font-weight: 700; font-size: 12pt; margin-top: 3mm; line-height: 1.2; }
+        .mx-id-role { font-size: 8pt; color: #5b6b78; text-transform: uppercase; letter-spacing: .1em; }
+        .mx-id-qr { margin: auto 0 2mm; background: #fff; }
+        .mx-id-qr svg { width: 34mm; height: 34mm; display: block; }
+        .mx-id-site { font-size: 7pt; color: #5b6b78; }
+        .mx-id-back .mx-id-brand { color: #fff; }
+        .mx-id-back p { font-size: 11pt; font-weight: 600; margin: 0; line-height: 1.35; }
+        .mx-id-back small { font-size: 7pt; color: #9fb4c3; }
+        .mx-nfc { margin-top: 28px; }
+        .mx-nfc code { word-break: break-all; display: block; background: #f4f7fa; padding: 10px; border-radius: 8px; margin-top: 6px; }
+        @media print {
+            body.mx-card-page { background: #fff; padding: 0; }
+            .mx-no-print { display: none !important; }
+            .mx-id { box-shadow: none; }
+        }
+    </style>
+</head>
+<body class="mx-card-page">
+<div class="mx-card-sheet">
+    <div class="mx-card-toolbar mx-no-print">
+        <button type="button" class="mx-btn mx-btn-primary" onclick="window.print()">Print ID card</button>
+        <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.qr', ['participant' => $participant, 'download' => 1]) }}">Download QR (SVG)</a>
+        <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.index') }}">Back to devices</a>
+    </div>
+
+    @unless ($participant->id_active)
+        <div class="mx-card mx-no-print" style="border-left:4px solid #b42318;margin-bottom:16px">This ID is deactivated - scanning this card shows "This ID is not active" until you reactivate it.</div>
+    @endunless
+
+    <div class="mx-id-cards">
+        <div class="mx-id mx-id-front">
+            <div class="mx-id-brand">MEDIXA <span>ID</span></div>
+            @if ($participant->photoUrl())
+                <div class="mx-id-photo"><img src="{{ $participant->photoUrl() }}" alt="Photo of {{ $participant->full_name }}"></div>
+            @endif
+            <div class="mx-id-name">{{ $participant->full_name }}</div>
+            <div class="mx-id-role">Participant</div>
+            <div class="mx-id-qr">{!! $qrSvg !!}</div>
+            <div class="mx-id-site">medixa.com.au</div>
+        </div>
+        <div class="mx-id mx-id-back">
+            <div class="mx-id-brand">MEDIXA</div>
+            <p>Scan to securely access participant information</p>
+            <small>In an emergency call 000 · medixa.com.au</small>
+        </div>
+    </div>
+
+    <div class="mx-card mx-nfc mx-no-print">
+        <h2 style="margin-top:0;font-size:18px">NFC wristband</h2>
+        <p>Write this URL to an NTAG213/215 tag: <code>{{ $scanUrl }}?t=nfc</code></p>
+        <p class="mx-muted">Use any NFC writer app and add a single URL / URI record. The QR code on the card uses the plain scan URL: {{ $scanUrl }}</p>
+    </div>
+</div>
+</body>
+</html>

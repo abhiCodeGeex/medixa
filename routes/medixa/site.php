@@ -1,5 +1,18 @@
 <?php
 
+use App\Http\Controllers\Medixa\SiteController;
 use Illuminate\Support\Facades\Route;
 
-// Medixa site routes - see routes/medixa.php.
+// Medixa marketing pages (public) - see routes/medixa.php. Names: medixa.site.*.
+// New URIs only: ScanLink's /contact, /privacy and /terms stay as they are.
+Route::controller(SiteController::class)->name('medixa.site.')->group(function (): void {
+    Route::get('/how-it-works', 'howItWorks')->name('how-it-works');
+    Route::get('/ndis-providers', 'ndisProviders')->name('ndis-providers');
+    Route::get('/id-and-bracelet', 'idBracelet')->name('id-bracelet');
+    Route::get('/security', 'security')->name('security');
+    Route::get('/resources', 'resources')->name('resources');
+    Route::get('/privacy-policy', 'privacy')->name('privacy');
+    Route::get('/terms-of-use', 'terms')->name('terms');
+    Route::get('/contact-us', 'contact')->name('contact');
+    Route::post('/contact-us', 'submitContact')->middleware('throttle:5,1')->name('contact.submit');
+});

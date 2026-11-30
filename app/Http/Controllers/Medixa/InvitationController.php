@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers\Medixa;
+
+use App\Http\Controllers\Controller;
+use App\Mail\Medixa\InvitationMail;
+use App\Models\Medixa\Invitation;
+use App\Models\Medixa\Participant;
+use App\Models\Medixa\ParticipantAccess;
+use App\Models\User;
+use App\Services\Medixa\AccessLogger;
+use App\Services\Medixa\SectionPermissions;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
+
+/** Invite people to a participant, and the accept flow for the invitee. */
+class InvitationController extends Controller
+{
+    public function store(Request $request, Participant $participant): RedirectResponse
+    {
+        $perms = app(SectionPermissions::class);
+        abort_unless($perms->canManage($request->user(), $participant), 403, 'Only providers / coordinators can invite people.');
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'level' => ['required', 'integer', Rule::in(array_keys((array) config('medixa.levels', [])))],
+        ]);
+        $email = strtolower(trim($data['email']));
+        $level = (int) $data['level'];
+        $inviter = $request->user();
+
+        $existing = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if ($existing && $perms->hasAccess($existing, $participant)) {
+            return back()->withInput()->withErrors(['email' => 'That person already has access. Change their level in the list instead.']);
+        }
+
+        if ($existing) {
+            ParticipantAccess::query()->updateOrCreate(
+                ['participant_id' => $participant->id, 'user_id' => $existing->id],
+                ['level' => $level, 'granted_by' => $inviter->id],
+            );
+            $perms->forget();
+
+            Mail::to($existing->email)->send(new InvitationMail($participant, $level, (string) $inviter->name, $this->participantUrl($participant), true));
+            app(AccessLogger::class)->log($participant, 'invite', null, 'web', "{$email} granted level {$level} (existing account)");
+
+            return back()->with('status', "{$existing->name} already had an account and now has access. We've emailed them.");
+        }
+
+        // Replace any earlier unaccepted invitation for the same email.
+        $participant->invitations()->whereNull('accepted_at')->whereRaw('LOWER(email) = ?', [$email])->delete();
+
+        $invitation = Invitation::query()->create([
+            'participant_id' => $participant->id,
+            'email' => $email,
+            'level' => $level,
+            'invited_by' => $inviter->id,
+        ]);
+
+        Mail::to($email)->send(new InvitationMail($participant, $level, (string) $inviter->name, route('medixa.invitations.show', $invitation->token)));
+        app(AccessLogger::class)->log($participant, 'invite', null, 'web', "{$email} invited at level {$level}");
+
+        return back()->with('status', "Invitation sent to {$email}.");
+    }
+
+    public function destroy(Request $request, Participant $participant, Invitation $invitation): RedirectResponse
+    {
+        abort_unless(app(SectionPermissions::class)->canManage($request->user(), $participant), 403);
+        abort_unless((int) $invitation->participant_id === (int) $participant->id, 404);
+
+        $invitation->delete();
+
+        return back()->with('status', "Invitation to {$invitation->email} cancelled.");
+    }
+
+    /** Public landing page from the email link. */
+    public function show(Request $request, string $token): View|Response
+    {
+        [$invitation, $problem] = $this->find($token);
+        if ($problem) {
+            return $problem;
+        }
+
+        $user = $request->user();
+        if (! $user) {
+            // Come back here after logging in / registering.
+            $request->session()->put('url.intended', route('medixa.invitations.show', $token));
+        }
+
+        return view('medixa.access.invitation', [
+            'invitation' => $invitation,
+            'participant' => $invitation->participant,
+            'levelLabel' => (string) config('medixa.levels.'.$invitation->level, 'Level '.$invitation->level),
+            'user' => $user,
+            'emailMatches' => $user && strcasecmp((string) $user->email, (string) $invitation->email) === 0,
+        ]);
+    }
+
+    public function accept(Request $request, string $token): RedirectResponse|Response
+    {
+        [$invitation, $problem] = $this->find($token);
+        if ($problem) {
+            return $problem;
+        }
+
+        $user = $request->user();
+        if (strcasecmp((string) $user->email, (string) $invitation->email) !== 0) {
+            abort(403, "This invitation was sent to {$invitation->email}. Log in with that email address to accept it.");
+        }
+
+        $participant = $invitation->participant;
+        $perms = app(SectionPermissions::class);
+        $current = (int) $perms->levelFor($user, $participant);
+
+        ParticipantAccess::query()->updateOrCreate(
+            ['participant_id' => $participant->id, 'user_id' => $user->id],
+            // Accepting never lowers a level the user already holds.
+            ['level' => max($current, $invitation->level), 'granted_by' => $invitation->invited_by],
+        );
+        $invitation->update(['accepted_at' => now()]);
+        $perms->forget();
+
+        // The invite link only ever went to this address, so following it proves the email.
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        app(AccessLogger::class)->log($participant, 'invite_accepted', null, 'web', "{$user->email} accepted level {$invitation->level}");
+
+        return redirect($this->participantUrl($participant))->with('status', "You now have access to {$participant->full_name}.");
+    }
+
+    /** @return array{0: ?Invitation, 1: ?Response} */
+    private function find(string $token): array
+    {
+        $invitation = Invitation::query()->with(['participant', 'inviter'])->where('token', $token)->first();
+
+        if (! $invitation || ! $invitation->participant) {
+            return [null, response()->view('medixa.access.invitation-invalid', [
+                'heading' => 'Invitation not found',
+                'message' => 'This invitation link is not valid. It may have been cancelled. Ask the person who invited you to send a new one.',
+            ], 404)];
+        }
+
+        if ($invitation->accepted_at !== null) {
+            return [null, response()->view('medixa.access.invitation-invalid', [
+                'heading' => 'Invitation already used',
+                'message' => 'This invitation has already been accepted. Log in to see the profile.',
+            ], 410)];
+        }
+
+        if (! $invitation->isPending()) {
+            return [null, response()->view('medixa.access.invitation-invalid', [
+                'heading' => 'Invitation expired',
+                'message' => 'This invitation has expired. Ask the person who invited you to send a new one.',
+            ], 410)];
+        }
+
+        return [$invitation, null];
+    }
+
+    private function participantUrl(Participant $participant): string
+    {
+        return Route::has('medixa.participants.show') ? route('medixa.participants.show', $participant) : url('/care');
+    }
+}

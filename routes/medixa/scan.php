@@ -1,5 +1,28 @@
 <?php
 
+use App\Http\Controllers\Medixa\DeviceController;
+use App\Http\Controllers\Medixa\ParticipantPhotoController;
+use App\Http\Controllers\Medixa\ScanController;
 use Illuminate\Support\Facades\Route;
 
 // Medixa scan routes - see routes/medixa.php.
+
+// Public scan URL held by the QR code and the NFC tag (NFC tags carry ?t=nfc).
+Route::get('/m/{token}', [ScanController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->where('token', '[A-Za-z0-9]{10,100}')
+    ->name('medixa.scan.show');
+
+// Photo for the guest emergency view (only while the ID is active and the public view is on).
+Route::get('/m/{token}/photo', [ParticipantPhotoController::class, 'scan'])
+    ->middleware('throttle:30,1')
+    ->where('token', '[A-Za-z0-9]{10,100}')
+    ->name('medixa.scan.photo');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/care/devices', [DeviceController::class, 'index'])->name('medixa.devices.index');
+    Route::get('/care/participants/{participant}/qr.svg', [DeviceController::class, 'qr'])->name('medixa.devices.qr');
+    Route::get('/care/participants/{participant}/id-card', [DeviceController::class, 'card'])->name('medixa.devices.card');
+    Route::patch('/care/participants/{participant}/device', [DeviceController::class, 'update'])->name('medixa.devices.update');
+    Route::post('/care/participants/{participant}/device/replace', [DeviceController::class, 'replace'])->name('medixa.devices.replace');
+});

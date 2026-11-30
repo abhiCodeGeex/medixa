@@ -27,6 +27,11 @@ abstract class TestCase extends BaseTestCase
             'SCANLINK_SHORT_URL_API_TOKEN' => '',
             // Inherited ScanLink tests cover every template; MedixaSetupTest covers the filter.
             'MEDIXA_ENABLED_TEMPLATES' => '*',
+            // Inherited ScanLink portal tests need the portal on; MedixaAccountRulesTest turns it off.
+            'MEDIXA_SCANLINK_SITE' => 'true',
+            // Feature tests act as level 3-4 users without an authenticator; MedixaAccountRulesTest
+            // checks the requirement itself.
+            'MEDIXA_2FA_REQUIRED_FROM_LEVEL' => '0',
         ] as $key => $value) {
             putenv($key.'='.$value);
             $_ENV[$key] = $value;

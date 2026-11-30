@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Medixa;
 use App\Enums\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\Medixa\VerifyEmailNotification;
+use App\Services\Medixa\TwoFactor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,13 +46,31 @@ class AuthController extends Controller
             ]);
         }
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::validate($credentials)) {
             RateLimiter::hit($key, 60);
 
             throw ValidationException::withMessages(['email' => 'These credentials do not match our records.']);
         }
 
         RateLimiter::clear($key);
+
+        /** @var User $user */
+        $user = Auth::getLastAttempted();
+
+        // Two-factor on: the password alone does not log in. Park the user id and finish the
+        // login on the code page (TwoFactorController::verifyChallenge).
+        if (app(TwoFactor::class)->isEnabled($user)) {
+            $request->session()->regenerate();
+            $request->session()->put(TwoFactorController::PENDING_KEY, [
+                'user_id' => $user->getKey(),
+                'remember' => $request->boolean('remember'),
+                'expires_at' => now()->addMinutes(10)->getTimestamp(),
+            ]);
+
+            return redirect()->route('medixa.two-factor.challenge');
+        }
+
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
         return redirect()->intended(route('medixa.dashboard'));
@@ -80,9 +100,13 @@ class AuthController extends Controller
             'user_type' => UserType::Portal,
         ]);
 
+        $user->notify(new VerifyEmailNotification);
+
         Auth::login($user);
         $request->session()->regenerate();
 
+        // EnsureCareAccountReady holds them on the "confirm your email" page until they click the link;
+        // the intended URL (e.g. an invitation) is kept for after that.
         return redirect()->intended(route('medixa.dashboard'));
     }
 
