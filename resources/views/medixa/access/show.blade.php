@@ -60,6 +60,40 @@
         </div>
     </div>
 
+    @if ($organisation)
+        <div class="mx-card" style="margin-bottom:20px">
+            <div class="mx-row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                <h2 style="margin:0;font-size:18px">Via organisation: {{ $organisation->name }}</h2>
+                @if (Route::has('medixa.team.index'))
+                    <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.team.index') }}">Manage team</a>
+                @endif
+            </div>
+            <p class="mx-muted">Team members can open every participant of {{ $organisation->name }} at their team level. Change their level on the team page. When someone has both, the higher level applies.</p>
+            @if ($orgMembers->isEmpty())
+                <p class="mx-muted">No team members.</p>
+            @else
+                <div class="mx-table-wrap">
+                <table class="mx-table">
+                    <thead><tr><th>Name</th><th>Email</th><th>Team level</th><th>Added</th></tr></thead>
+                    <tbody>
+                    @foreach ($orgMembers as $member)
+                        <tr>
+                            <td>{{ $member->user?->name ?? 'Unknown user' }}
+                                @if ((int) $member->user_id === (int) $organisation->owner_user_id)<span class="mx-badge mx-badge-muted">Owner</span>@endif
+                                @if ((int) $member->user_id === (int) auth()->id())<span class="mx-badge mx-badge-muted">You</span>@endif
+                            </td>
+                            <td>{{ $member->user?->email }}</td>
+                            <td><span class="mx-badge">{{ $member->level }} · {{ $member->levelLabel() }}</span></td>
+                            <td>{{ $member->created_at?->format('j M Y') }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <div class="mx-card" style="margin-bottom:20px">
         <h2 style="margin-top:0;font-size:18px">Pending invitations</h2>
         @if ($invitations->isEmpty())
@@ -89,7 +123,8 @@
 
     <div class="mx-card">
         <h2 style="margin-top:0;font-size:18px">Invite someone</h2>
-        <p class="mx-muted">If they already have a {{ config('medixa.brand.name') }} account they get access straight away. Otherwise we email them a link to create an account and accept.</p>
+        <p class="mx-muted">For this participant only (for example family). If they already have a {{ config('medixa.brand.name') }} account they get access straight away. Otherwise we email them a link to create an account and accept.
+            @if (Route::has('medixa.team.index'))To give staff access to every participant at once, <a href="{{ route('medixa.team.index') }}">invite them to your team</a>.@endif</p>
         <form method="post" action="{{ route('medixa.participants.invitations.store', $participant) }}">
             @csrf
             <div class="mx-grid-2">
@@ -119,13 +154,24 @@
                 <tr>
                     <td>{{ $row['label'] }}</td>
                     @foreach ($levels as $value => $label)
-                        @php($perm = $row['levels'][$value] ?? 'none')
-                        <td class="mx-perm-{{ $perm }}">{{ $perm === 'none' ? '–' : ucfirst($perm) }}</td>
+                        @php($actions = (array) ($row['levels'][$value] ?? []))
+                        @php($class = $actions === [] ? 'none' : (count(array_diff($actions, ['view'])) > 0 ? 'edit' : 'view'))
+                        <td class="mx-perm-{{ $class }}" title="{{ $actions === [] ? 'No access' : implode(', ', array_map(fn ($a) => $actionLabels[$a][1] ?? $a, $actions)) }}">
+                            @if ($actions === [])
+                                –
+                            @else
+                                {{ implode(' ', array_map(fn ($a) => $actionLabels[$a][0] ?? $a, $actions)) }}
+                            @endif
+                        </td>
                     @endforeach
                 </tr>
             @endforeach
             </tbody>
         </table>
         </div>
+        <p class="mx-muted" style="font-size:13px">
+            @foreach ($actionLabels as [$letter, $word])<strong>{{ $letter }}</strong> = {{ $word }}@if (! $loop->last) · @endif @endforeach
+            · – = no access
+        </p>
     </div>
 @endsection

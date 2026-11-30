@@ -47,9 +47,11 @@
                             @foreach ($files as $i => $file)
                                 <li style="margin-bottom:6px;">
                                     <a href="{{ route('medixa.participants.sections.download', [$participant, $sectionKey, $name, $i]) }}">{{ $file['name'] }}</a>
-                                    <label style="display:inline; font-weight:400; margin-left:10px;">
-                                        <input type="checkbox" name="remove_{{ $name }}[]" value="{{ $i }}"> Remove
-                                    </label>
+                                    @if (in_array('delete', $actions ?? [], true))
+                                        <label style="display:inline; font-weight:400; margin-left:10px;">
+                                            <input type="checkbox" name="remove_{{ $name }}[]" value="{{ $i }}"> Remove
+                                        </label>
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>

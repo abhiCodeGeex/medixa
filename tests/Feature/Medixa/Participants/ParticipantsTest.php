@@ -5,6 +5,7 @@ namespace Tests\Feature\Medixa\Participants;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
+use App\Models\Medixa\TemplateSection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -187,11 +188,15 @@ class ParticipantsTest extends TestCase
 
         $this->actingAs($owner)->put(route('medixa.participants.settings.update', $participant), [
             'visible' => $visible,
-            'permissions' => ['allergies' => [1 => 'none', 2 => 'edit', 3 => 'edit', 4 => 'edit']],
+            'rows' => ['allergies' => '1'],
+            // Level 1 has nothing ticked (absent from the payload); level 2 ticks create + edit without view.
+            'permissions' => ['allergies' => [2 => ['create', 'edit'], 3 => ['view', 'create', 'edit'], 4 => ['view', 'create', 'edit', 'delete']]],
         ])->assertRedirect(route('medixa.participants.settings', $participant));
 
         $allergies = $participant->section('allergies');
-        $this->assertSame(['1' => 'none', '2' => 'edit'], $allergies->permissions);
+        $this->assertSame([1 => [], 2 => ['view', 'create', 'edit']], $allergies->permissions);
+        // Sections not on the form keep their matrix (no overrides stored).
+        $this->assertNull($participant->section('medical')->permissions);
         $this->assertFalse($participant->section('ndis')->is_visible);
         $this->assertTrue($participant->section('medical')->is_visible);
         $this->assertDatabaseHas('medixa_access_logs', ['action' => 'permissions_changed', 'section_key' => 'allergies']);
@@ -251,5 +256,133 @@ class ParticipantsTest extends TestCase
             ->assertRedirect(route('medixa.participants.index'));
         $this->assertSoftDeleted('medixa_participants', ['id' => $participant->id]);
         $this->actingAs($owner)->get(route('medixa.participants.show', $participant))->assertNotFound();
+    }
+
+    public function test_create_only_user_fills_empty_section_but_cannot_edit_it_afterwards(): void
+    {
+        $participant = $this->participantFor();
+        $participant->section('allergies')->update(['permissions' => [2 => ['view', 'create']]]);
+        $worker = $this->userWithLevel($participant, 2);
+        $editUrl = route('medixa.participants.sections.edit', [$participant, 'allergies']);
+
+        $this->actingAs($worker)->get(route('medixa.participants.show', $participant))
+            ->assertOk()->assertSee('View · Create')->assertSee($editUrl);
+        $this->actingAs($worker)->get($editUrl)->assertOk();
+        $this->actingAs($worker)->put(route('medixa.participants.sections.update', [$participant, 'allergies']), ['allergies' => 'Latex'])
+            ->assertRedirect(route('medixa.participants.show', $participant));
+        $this->assertSame('Latex', $participant->section('allergies')->data['allergies']);
+
+        $this->actingAs($worker)->get($editUrl)->assertForbidden();
+        $this->actingAs($worker)->put(route('medixa.participants.sections.update', [$participant, 'allergies']), ['allergies' => 'Changed'])->assertForbidden();
+        $this->actingAs($worker)->delete(route('medixa.participants.sections.destroy', [$participant, 'allergies']))->assertForbidden();
+        $this->assertSame('Latex', $participant->section('allergies')->data['allergies']);
+        $this->actingAs($worker)->get(route('medixa.participants.show', $participant))->assertOk()->assertDontSee($editUrl);
+    }
+
+    public function test_edit_without_delete_cannot_clear_or_remove_files(): void
+    {
+        Storage::fake('local');
+        $participant = $this->participantFor();
+        $this->actingAs($participant->owner)->put(route('medixa.participants.sections.update', [$participant, 'documents']), [
+            'files' => [UploadedFile::fake()->create('plan.pdf', 50, 'application/pdf')],
+        ])->assertRedirect();
+        $path = $participant->section('documents')->data['files'][0]['path'];
+        $nurse = $this->userWithLevel($participant, 3); // view, create, edit
+
+        $this->actingAs($nurse)->get(route('medixa.participants.sections.edit', [$participant, 'documents']))
+            ->assertOk()->assertDontSee('remove_files');
+        $this->actingAs($nurse)->put(route('medixa.participants.sections.update', [$participant, 'documents']), ['remove_files' => [0]])->assertForbidden();
+        $this->actingAs($nurse)->delete(route('medixa.participants.sections.destroy', [$participant, 'documents']))->assertForbidden();
+        Storage::disk('local')->assertExists($path);
+        $this->assertCount(1, $participant->section('documents')->data['files']);
+
+        // Adding files is fine.
+        $this->actingAs($nurse)->put(route('medixa.participants.sections.update', [$participant, 'documents']), [
+            'files' => [UploadedFile::fake()->create('letter.pdf', 20, 'application/pdf')],
+        ])->assertRedirect();
+        $this->assertCount(2, $participant->section('documents')->data['files']);
+    }
+
+    public function test_delete_clears_section_data_and_files(): void
+    {
+        Storage::fake('local');
+        $participant = $this->participantFor();
+        $owner = $participant->owner;
+        $this->actingAs($owner)->put(route('medixa.participants.sections.update', [$participant, 'documents']), [
+            'files' => [UploadedFile::fake()->create('plan.pdf', 50, 'application/pdf')],
+        ])->assertRedirect();
+        $path = $participant->section('documents')->data['files'][0]['path'];
+
+        $this->actingAs($owner)->get(route('medixa.participants.show', $participant))->assertOk()
+            ->assertSee('action="'.route('medixa.participants.sections.destroy', [$participant, 'documents']).'"', false)
+            ->assertDontSee('action="'.route('medixa.participants.sections.destroy', [$participant, 'allergies']).'"', false)
+            ->assertSee('View · Create · Edit · Delete');
+
+        $this->actingAs($owner)->delete(route('medixa.participants.sections.destroy', [$participant, 'documents']))
+            ->assertRedirect(route('medixa.participants.show', $participant));
+
+        $this->assertNull($participant->section('documents')->data);
+        Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseHas('medixa_access_logs', ['action' => 'edit_section', 'section_key' => 'documents', 'detail' => 'Cleared']);
+    }
+
+    public function test_settings_checkboxes_add_view_and_reset_to_defaults(): void
+    {
+        $participant = $this->participantFor();
+        $owner = $participant->owner;
+        $visible = array_fill_keys(array_keys(config('medixa.sections')), '1');
+
+        $this->actingAs($owner)->put(route('medixa.participants.settings.update', $participant), [
+            'visible' => $visible,
+            'rows' => ['medical' => '1'],
+            'permissions' => ['medical' => [1 => ['delete'], 2 => ['view'], 3 => ['view', 'create', 'edit'], 4 => ['view', 'create', 'edit', 'delete']]],
+        ])->assertRedirect();
+        $this->assertSame([1 => ['view', 'delete']], $participant->section('medical')->permissions);
+
+        $this->actingAs($owner)->get(route('medixa.participants.settings', $participant))->assertOk()
+            ->assertSee('name="permissions[medical][1][]" value="delete"', false)
+            ->assertSee('Custom for this participant');
+
+        $this->actingAs($owner)->put(route('medixa.participants.settings.update', $participant), [
+            'visible' => $visible,
+            'rows' => ['medical' => '1'],
+            'reset' => ['medical' => '1'],
+            'permissions' => ['medical' => [1 => ['delete']]],
+        ])->assertRedirect();
+        $this->assertNull($participant->section('medical')->permissions);
+        $this->assertSame(2, \App\Models\Medixa\AccessLog::query()->where('action', 'permissions_changed')->where('section_key', 'medical')->count());
+
+        $this->actingAs($owner)->put(route('medixa.participants.settings.update', $participant), [
+            'permissions' => ['medical' => [1 => ['bogus']]],
+        ])->assertSessionHasErrors('permissions.medical.1.0');
+    }
+
+    public function test_legacy_string_override_is_still_read(): void
+    {
+        $participant = $this->participantFor();
+        $participant->section('allergies')->update(['permissions' => [2 => 'edit', 3 => 'view']]);
+        $worker = $this->userWithLevel($participant, 2);
+        $nurse = $this->userWithLevel($participant, 3);
+
+        $this->actingAs($worker)->get(route('medixa.participants.sections.edit', [$participant, 'allergies']))->assertOk();
+        $this->actingAs($nurse)->get(route('medixa.participants.sections.edit', [$participant, 'allergies']))->assertForbidden();
+        $this->actingAs($participant->owner)->get(route('medixa.participants.settings', $participant))->assertOk()
+            ->assertSee('Custom for this participant');
+    }
+
+    public function test_section_disabled_in_template_disappears_and_404s(): void
+    {
+        $participant = $this->participantFor();
+        $participant->section('ndis')->update(['data' => ['ndis_number' => '430000001']]);
+        TemplateSection::query()->create(['section_key' => 'ndis', 'is_enabled' => false]);
+        $owner = $participant->owner;
+
+        $this->actingAs($owner)->get(route('medixa.participants.show', $participant))->assertOk()
+            ->assertDontSee('NDIS plan')->assertDontSee('430000001')->assertSee('Allergies');
+        $this->actingAs($owner)->get(route('medixa.participants.settings', $participant))->assertOk()
+            ->assertDontSee('NDIS plan')->assertDontSee('permissions[ndis]', false);
+        $this->actingAs($owner)->get(route('medixa.participants.sections.edit', [$participant, 'ndis']))->assertNotFound();
+        $this->actingAs($owner)->put(route('medixa.participants.sections.update', [$participant, 'ndis']), [])->assertNotFound();
+        $this->actingAs($owner)->delete(route('medixa.participants.sections.destroy', [$participant, 'ndis']))->assertNotFound();
     }
 }

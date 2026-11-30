@@ -70,8 +70,17 @@
     <div class="mx-card mx-nfc mx-no-print">
         <h2 style="margin-top:0;font-size:18px">NFC wristband</h2>
         <p>Write this URL to an NTAG213/215 tag: <code>{{ $scanUrl }}?t=nfc</code></p>
-        <p class="mx-muted">Use any NFC writer app and add a single URL / URI record. The QR code on the card uses the plain scan URL: {{ $scanUrl }}</p>
+        <div data-nfc-supported hidden>
+            <button type="button" class="mx-btn mx-btn-primary" data-nfc-write="{{ $scanUrl }}?t=nfc" data-nfc-name="{{ $participant->full_name }}">Write to NFC tag</button>
+            <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mx-nfc-lock"> Lock tag (permanent)</label>
+            <div id="mx-nfc-status" role="status" aria-live="polite" hidden style="margin-top:12px;padding:10px;border-left:4px solid #0B52CC;background:#f4f7fa;border-radius:6px"></div>
+        </div>
+        <p class="mx-muted" data-nfc-unsupported>Use any NFC writer app and add a single URL / URI record (or open this page in Chrome on Android to write it from the browser). The QR code on the card uses the plain scan URL: {{ $scanUrl }}</p>
+        @if (Route::has('medixa.orders.create'))
+            <p style="margin-bottom:0"><a class="mx-btn mx-btn-soft" href="{{ route('medixa.orders.create', ['participant' => $participant->id]) }}">Order card / wristband</a></p>
+        @endif
     </div>
 </div>
+@include('medixa.devices._nfc-writer')
 </body>
 </html>

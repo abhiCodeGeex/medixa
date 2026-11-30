@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Filament\Resources\Medixa\Orders;
+
+use App\Filament\Resources\Medixa\Concerns\AuthorizesMedixaAdmin;
+use App\Filament\Resources\Medixa\Orders\Pages\ListOrders;
+use App\Filament\Resources\Medixa\Orders\Pages\ViewOrder;
+use App\Models\Medixa\Order;
+use App\Models\Medixa\OrderItem;
+use BackedEnum;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\ViewAction;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
+
+/** ID product orders. Admin can only move the status along (no create / edit / delete). */
+class OrderResource extends Resource
+{
+    use AuthorizesMedixaAdmin;
+
+    protected static ?string $model = Order::class;
+
+    protected static ?string $slug = 'medixa/orders';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Medixa';
+
+    protected static ?string $navigationLabel = 'Orders';
+
+    protected static ?string $modelLabel = 'order';
+
+    protected static ?int $navigationSort = 6;
+
+    protected static ?string $recordTitleAttribute = 'reference';
+
+    public const PAYMENT_METHODS = ['stripe' => 'Card (Stripe)', 'invoice' => 'Invoice'];
+
+    public static function canEdit($record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
+    public static function statusColor(?string $status): string
+    {
+        return match ($status) {
+            'paid' => 'success',
+            'in_production' => 'info',
+            'shipped' => 'primary',
+            'cancelled' => 'danger',
+            default => 'warning',
+        };
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Order')->columns(3)->schema([
+                TextEntry::make('reference')->copyable(),
+                TextEntry::make('status')->badge()
+                    ->formatStateUsing(fn (?string $state): string => Order::STATUSES[$state] ?? (string) $state)
+                    ->color(fn (?string $state): string => static::statusColor($state)),
+                TextEntry::make('payment_method')->label('Payment')
+                    ->formatStateUsing(fn (?string $state): string => static::PAYMENT_METHODS[$state] ?? (string) $state),
+                TextEntry::make('user.name')->label('Customer')->helperText(fn (Order $record): ?string => $record->user?->email),
+                TextEntry::make('organisation.name')->label('Organisation')->placeholder('-'),
+                TextEntry::make('created_at')->label('Placed')->dateTime('d/m/Y H:i'),
+                TextEntry::make('subtotal_cents')->label('Subtotal')->formatStateUsing(fn ($state): string => Order::money((int) $state)),
+                TextEntry::make('shipping_cents')->label('Shipping')->formatStateUsing(fn ($state): string => Order::money((int) $state)),
+                TextEntry::make('gst_cents')->label('GST included')->formatStateUsing(fn ($state): string => Order::money((int) $state)),
+                TextEntry::make('total_cents')->label('Total')->weight('bold')
+                    ->formatStateUsing(fn ($state, Order $record): string => Order::money((int) $state).' '.$record->currency),
+                TextEntry::make('paid_at')->label('Paid')->dateTime('d/m/Y H:i')->placeholder('-'),
+                TextEntry::make('notes')->placeholder('-')->columnSpanFull(),
+            ]),
+            Section::make('Items')->schema([
+                RepeatableEntry::make('items')
+                    ->hiddenLabel()
+                    ->table([
+                        RepeatableEntry\TableColumn::make('Product'),
+                        RepeatableEntry\TableColumn::make('Participant'),
+                        RepeatableEntry\TableColumn::make('Qty'),
+                        RepeatableEntry\TableColumn::make('Unit'),
+                        RepeatableEntry\TableColumn::make('Line'),
+                    ])
+                    ->schema([
+                        TextEntry::make('product')->formatStateUsing(fn ($state, OrderItem $record): string => $record->productName()),
+                        TextEntry::make('participant.full_name')->placeholder('-'),
+                        TextEntry::make('quantity'),
+                        TextEntry::make('unit_cents')->formatStateUsing(fn ($state): string => Order::money((int) $state)),
+                        TextEntry::make('line_cents')->formatStateUsing(fn ($state): string => Order::money((int) $state)),
+                    ]),
+            ]),
+            Section::make('Shipping')->columns(3)->schema([
+                TextEntry::make('ship_name')->label('Name')->placeholder('-'),
+                TextEntry::make('ship_phone')->label('Phone')->placeholder('-'),
+                TextEntry::make('ship_address')->label('Address')->placeholder('-'),
+                TextEntry::make('shipped_at')->label('Shipped')->dateTime('d/m/Y H:i')->placeholder('-'),
+                TextEntry::make('tracking_number')->label('Tracking number')->placeholder('-')->copyable(),
+            ]),
+            Section::make('Stripe')->columns(2)->collapsed()->schema([
+                TextEntry::make('stripe_session_id')->label('Checkout session')->placeholder('-')->copyable(),
+                TextEntry::make('stripe_payment_intent')->label('Payment intent')->placeholder('-')->copyable(),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['user', 'organisation']))
+            ->defaultSort('created_at', 'desc')
+            ->columns([
+                TextColumn::make('reference')->searchable()->copyable(),
+                TextColumn::make('user.name')
+                    ->label('Customer')
+                    ->description(fn (Order $record): ?string => $record->user?->email)
+                    ->searchable(['name', 'email']),
+                TextColumn::make('organisation.name')->label('Organisation')->placeholder('-'),
+                TextColumn::make('status')->badge()
+                    ->formatStateUsing(fn (?string $state): string => Order::STATUSES[$state] ?? (string) $state)
+                    ->color(fn (?string $state): string => static::statusColor($state)),
+                TextColumn::make('payment_method')->label('Payment')
+                    ->formatStateUsing(fn (?string $state): string => static::PAYMENT_METHODS[$state] ?? (string) $state),
+                TextColumn::make('total_cents')->label('Total')->sortable()
+                    ->formatStateUsing(fn ($state): string => Order::money((int) $state)),
+                TextColumn::make('created_at')->label('Created')->dateTime('d/m/Y H:i')->sortable(),
+            ])
+            ->filters([
+                SelectFilter::make('status')->options(Order::STATUSES),
+                SelectFilter::make('payment_method')->label('Payment method')->options(static::PAYMENT_METHODS),
+            ])
+            ->recordActions([
+                ViewAction::make(),
+                ActionGroup::make(OrderActions::all()),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListOrders::route('/'),
+            'view' => ViewOrder::route('/{record}'),
+        ];
+    }
+}

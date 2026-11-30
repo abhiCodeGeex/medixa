@@ -35,7 +35,7 @@
     <div class="mx-card">
         <h2>Notes</h2>
         @forelse ($notes as $note)
-            @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories])
+            @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'participant' => $participant, 'canEditNotes' => $canEditNotes ?? false, 'canDeleteNotes' => $canDeleteNotes ?? false])
         @empty
             <p class="mx-muted">No care notes yet.</p>
         @endforelse

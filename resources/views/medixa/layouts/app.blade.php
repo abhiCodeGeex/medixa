@@ -47,7 +47,12 @@
                     $active = request()->routeIs($routeName, $routeName.'.*')
                         || (str_ends_with($routeName, '.index') && request()->routeIs($base.'.*'));
                 @endphp
-                <a href="{{ route($routeName) }}" @class(['mx-nav-link', 'is-active' => $active])>{{ $label }}</a>
+                @php
+                    $badge = $routeName === 'medixa.alerts.index' && auth()->check()
+                        ? auth()->user()->unreadNotifications()->where('type', \App\Notifications\Medixa\ParticipantAlert::class)->count()
+                        : 0;
+                @endphp
+                <a href="{{ route($routeName) }}" @class(['mx-nav-link', 'is-active' => $active])>{{ $label }}@if ($badge > 0) <span class="mx-nav-badge" aria-label="{{ $badge }} unread">{{ $badge > 99 ? '99+' : $badge }}</span>@endif</a>
             @endif
         @endforeach
     </nav>

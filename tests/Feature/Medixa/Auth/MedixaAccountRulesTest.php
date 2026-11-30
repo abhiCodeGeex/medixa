@@ -94,6 +94,20 @@ class MedixaAccountRulesTest extends TestCase
         $this->actingAs($nurse->fresh())->get('/care')->assertOk();
     }
 
+    public function test_two_factor_is_also_required_through_a_team_level(): void
+    {
+        config(['medixa.two_factor_required_from_level' => 3]);
+        $owner = $this->careUser();
+        $organisation = \App\Models\Medixa\Organisation::createFor($owner, 'Test Care');
+        $clinician = $this->careUser();
+        $organisation->members()->create(['user_id' => $clinician->id, 'level' => 3]);
+        $worker = $this->careUser();
+        $organisation->members()->create(['user_id' => $worker->id, 'level' => 2]);
+
+        $this->actingAs($clinician)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
+        $this->actingAs($worker)->get('/care')->assertOk();
+    }
+
     public function test_requirement_can_be_switched_off(): void
     {
         config(['medixa.two_factor_required_from_level' => 0]);

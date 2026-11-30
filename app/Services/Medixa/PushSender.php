@@ -29,17 +29,24 @@ class PushSender
     /** @return int number of subscriptions the message was handed to */
     public function sendToUser(User $user, string $title, string $body, ?string $url = null, ?string $tag = null): int
     {
-        $subscriptions = PushSubscription::query()->where('user_id', $user->id)->get();
+        $all = PushSubscription::query()->where('user_id', $user->id)->get();
         self::$sent[] = ['user_id' => (int) $user->id, 'title' => $title, 'body' => $body, 'url' => $url];
 
+        // Native phone / watch apps: Firebase Cloud Messaging device tokens.
+        $fcm = app(FcmSender::class);
+        foreach ($all->where('channel', 'fcm') as $device) {
+            $fcm->send($device, $title, $body, $url, $tag);
+        }
+
+        $subscriptions = $all->where('channel', '!=', 'fcm')->values();
         if ($subscriptions->isEmpty()) {
-            return 0;
+            return $all->count();
         }
 
         if (! $this->isConfigured() || app()->runningUnitTests()) {
             Log::info('Medixa push (not sent: '.($this->isConfigured() ? 'testing' : 'no VAPID keys').')', ['user' => $user->id, 'title' => $title]);
 
-            return $subscriptions->count();
+            return $all->count();
         }
 
         $webPush = new WebPush(['VAPID' => [

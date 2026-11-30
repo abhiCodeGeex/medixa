@@ -1,23 +1,39 @@
-# Medixa – assumptions to confirm with the client
+# Medixa – how each requirement was built, and the decisions made
 
-Phase 1 was built with these assumptions. Each one is a setting or a small change. Most live in
-`config/medixa.php`.
+Where the requirement was open, we made a decision and built it. Each decision is a setting or a
+small change. Most settings live in `config/medixa.php`; template-wide settings are in the admin
+panel under **Medixa › Participant template**.
 
-| # | Topic | What we assumed | Where to change |
+## The requirement, point by point
+
+| Requirement | How it is built |
+|---|---|
+| Separate site using the ScanLink files | Medixa is a copy of the ScanLink code base. The care app is at `/care`, the public site at `/`, the admin panel at `/admin`. The old ScanLink portal and marketing pages are switched off (`MEDIXA_SCANLINK_SITE=false`) and redirect to Medixa. |
+| Only one template available | One participant template. ScanLink's other profile templates are hidden (`MEDIXA_ENABLED_TEMPLATES`). |
+| New template with the information provided | Sections: Personal details, Emergency information, Allergies, Medications, Medical conditions, Healthcare contacts, NDIS plan, Daily support & communication, Documents, Care notes. Fields are defined in `config/medixa.php`. Admins can switch sections on or off and reorder them. |
+| Each section's permissions; levels 1–4; create, edit, view, delete | Each section gives each level any of **view, create, edit, delete**. Defaults follow the Allergies example: L1 view; L2 view; L3 view, create, edit; L4 all four. Care notes: L2 can also create. Set for the whole template in admin, and per participant by its managers. |
+| Show/hide toggle per section | Admins can turn a section off in the template, which hides it for everyone. Managers can hide a section on one participant, where it stays visible (greyed) only to managers. |
+| From the main profile, add permissions for new users | **Organisations (Team page).** A provider account owner, or any level-4 member, invites staff once with a level, and that level applies to every participant of the organisation. Family or outside clinicians can still be invited to a single participant. |
+| ID card or NFC wristband | Each participant gets a QR code, a printable ID card and an NFC link. Managers can deactivate an ID or replace a lost one. NFC tags can be written from the browser (Android Chrome). Cards and wristbands can be ordered and paid for with Stripe, or by invoice when no Stripe keys are set. |
+| Long term: mobile app | A REST API with token login (`docs/api.md`) and an installable mobile web app at `/care/app`. It logs in, shows the participants the user can see, scans QR codes with the camera, reads NFC tags, adds care notes and shows alerts. |
+| Long term: watch app with alerts | Alerts are sent in-app, by email and by Web Push for scans, emergency views, the "Alert carers" button and incident notes. A native watch app needs Xcode or Android Studio and is not built here, but it can use the same API, NFC link and push alerts. |
+
+## Decisions
+
+| # | Topic | Decision | Where to change |
 |---|---|---|---|
 | 1 | Level names | 1 Family / carer, 2 Support worker, 3 Healthcare professional, 4 Provider / coordinator | `levels` |
-| 2 | Who manages | Level 4 can invite people, change levels, show/hide sections and edit permissions. The person who creates a participant becomes level 4. | `manage_level` |
-| 3 | Default permissions | Every section uses the client's Allergies row: L1 view, L2 view, L3 edit, L4 edit. Care notes: L1 view, L2–L4 edit, so support workers can write notes. Managers can override any section per participant. | `default_permissions`, `sections.*.default_permissions` |
-| 4 | Sections and fields | Personal details, Emergency information, Allergies, Medications, Medical conditions, Healthcare contacts, NDIS plan, Daily support & communication, Documents, Care notes. Based on common NDIS participant profiles and "About me" documents. | `sections` |
-| 5 | Emergency view | Anyone who scans the card **without logging in** sees only Emergency information, Allergies and Medications, and only when those sections are switched on. The full profile needs a login. | `public_emergency_view`, `sections.*.emergency` |
-| 6 | Hidden sections | A hidden section disappears for everyone except level-4 managers, who still see it greyed out so they can switch it back on. | `SectionPermissions` |
-| 7 | NFC | The NFC tag stores the same link as the QR code, plus `?t=nfc`, so taps and scans can be told apart in reports. Recommended tags: NTAG213/215. | Devices page |
-| 8 | Lost card | "Replace ID" issues a new link, and the old card stops working at once. "Deactivate" turns a card off without replacing it. | Devices page |
-| 9 | Accounts | Care users (family, workers, nurses) have their own Medixa login at `/care`. They don't need a ScanLink portal account. Invitations expire after 14 days. | `AuthController`, `Invitation` |
-| 10 | Care note categories | general, health, incident, medication, behaviour | Care notes |
-| 11 | Privacy / terms | Draft text based on the Australian Privacy Act. **A lawyer must review it before launch.** | Site pages |
-| 12 | Hosting | Data stored in Australia (AWS Sydney) is recommended, not yet set up. | Deployment |
-| 13 | Payments | None in Phase 1. ScanLink's code purchasing is still in the code base but hidden. | – |
-
-Not in Phase 1: mobile app, watch app and alerts. The data model (levels per participant) already
-supports the mobile app's "show the participants I have permission for".
+| 2 | Managers | Level 4 manages access, section settings and IDs. The person who creates a participant gets level 4. | `manage_level` |
+| 3 | Meaning of the actions | **view**: see the section. **create**: fill an empty section, add files, add care notes. **edit**: change existing data or notes. **delete**: clear the section, remove files, delete notes. A write action always includes view. | `SectionPermissions` |
+| 4 | Effective level | The higher of a direct grant on the participant and the user's level in the participant's organisation | `SectionPermissions::levelFor` |
+| 5 | Emergency view | Anyone who scans without logging in sees only Emergency information, Allergies, Medications and the photo, and only if those sections are switched on | `public_emergency_view`, `sections.*.emergency` |
+| 6 | Alert carers | The public emergency page has an "Alert carers" button with an optional message and location. It is rate-limited. | `public_alert_cooldown_minutes` |
+| 7 | Who gets alerts by default | Managers and family get emergency and incident alerts by email and push. Scan alerts are opt-in. Anyone can change their own choices on the Alerts page. | Alerts page |
+| 8 | Two-factor | Optional for everyone, **required for levels 3–4** | `MEDIXA_2FA_REQUIRED_FROM_LEVEL` |
+| 9 | Accounts | Care users have their own login at `/care`, with email confirmation and password reset. Invitations last 14 days. | – |
+| 10 | NFC | The tag holds the scan link plus `?t=nfc`. NTAG213/215 tags. "Replace ID" stops the old card from working. | Devices page |
+| 11 | Prices (AUD, GST included) | QR card $15, NFC wristband $29, card + wristband $39. Shipping $9.95, free from $100. | `products`, `shipping_cents` |
+| 12 | Payment | Stripe Checkout when keys are set; otherwise "pay by invoice" | `.env`: `STRIPE_*` |
+| 13 | Care note categories | general, health, incident, medication, behaviour. "incident" raises an alert. | `alert_note_categories` |
+| 14 | Privacy and terms | The pages are drafts. **A lawyer must review them before launch.** | Site pages |
+| 15 | Hosting | Data stored in Australia (AWS Sydney) is recommended for health data | Deployment |

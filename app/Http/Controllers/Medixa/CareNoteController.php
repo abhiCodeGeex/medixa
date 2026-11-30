@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Medixa;
 
+use App\Events\Medixa\CareNoteAdded;
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\CareNote;
 use App\Models\Medixa\Participant;
@@ -13,8 +14,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Care notes. Governed by the 'care_notes' section: view permission = read notes,
- * edit permission = add notes.
+ * Care notes. Governed by the 'care_notes' section: view = read notes, create = add notes,
+ * edit = change notes, delete = delete notes.
  */
 class CareNoteController extends Controller
 {
@@ -27,41 +28,95 @@ class CareNoteController extends Controller
         'behaviour' => 'Behaviour',
     ];
 
+    private const SECTION = 'care_notes';
+
     public function __construct(private readonly SectionPermissions $perms) {}
 
     public function index(Request $request, Participant $participant): View
     {
-        abort_unless($this->perms->canView($request->user(), $participant, 'care_notes'), 403);
+        $user = $request->user();
+        abort_unless($this->perms->canView($user, $participant, self::SECTION), 403);
 
         $notes = $participant->careNotes()->with('author')->latest()->latest('id')->paginate(30);
 
         return view('medixa.care-notes.participant', [
             'participant' => $participant,
             'notes' => $notes,
-            'canAdd' => $this->perms->canEdit($request->user(), $participant, 'care_notes'),
+            'canAdd' => $this->perms->canCreate($user, $participant, self::SECTION),
+            'canEditNotes' => $this->perms->canEdit($user, $participant, self::SECTION),
+            'canDeleteNotes' => $this->perms->canDelete($user, $participant, self::SECTION),
             'categories' => self::CATEGORIES,
         ]);
     }
 
     public function store(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
     {
-        abort_unless($this->perms->canEdit($request->user(), $participant, 'care_notes'), 403);
+        abort_unless($this->perms->canCreate($request->user(), $participant, self::SECTION), 403);
 
-        $data = $request->validate([
-            'category' => ['required', Rule::in(array_keys(self::CATEGORIES))],
-            'body' => ['required', 'string', 'max:5000'],
-        ]);
+        $data = $this->validated($request);
 
-        CareNote::query()->create([
+        $note = CareNote::query()->create([
             'participant_id' => $participant->id,
             'user_id' => $request->user()->id,
             'category' => $data['category'],
             'body' => $data['body'],
         ]);
 
-        $logger->log($participant, 'care_note_added', 'care_notes', null, self::CATEGORIES[$data['category']].' note');
+        $logger->log($participant, 'care_note_added', self::SECTION, null, self::CATEGORIES[$data['category']].' note');
+        CareNoteAdded::dispatch($note);
 
         return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note added.');
+    }
+
+    public function edit(Request $request, Participant $participant, CareNote $note): View
+    {
+        $this->authorizeNote($request, $participant, $note, SectionPermissions::EDIT);
+
+        return view('medixa.care-notes.edit', [
+            'participant' => $participant,
+            'note' => $note,
+            'categories' => self::CATEGORIES,
+        ]);
+    }
+
+    public function update(Request $request, Participant $participant, CareNote $note, AccessLogger $logger): RedirectResponse
+    {
+        $this->authorizeNote($request, $participant, $note, SectionPermissions::EDIT);
+
+        $data = $this->validated($request);
+        $note->update(['category' => $data['category'], 'body' => $data['body']]);
+
+        $logger->log($participant, 'care_note_updated', self::SECTION, null, self::CATEGORIES[$data['category']].' note #'.$note->id);
+
+        return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note updated.');
+    }
+
+    public function destroy(Request $request, Participant $participant, CareNote $note, AccessLogger $logger): RedirectResponse
+    {
+        $this->authorizeNote($request, $participant, $note, SectionPermissions::DELETE);
+
+        $label = (self::CATEGORIES[$note->category] ?? ucfirst((string) $note->category)).' note #'.$note->id;
+        $note->delete();
+
+        $logger->log($participant, 'care_note_deleted', self::SECTION, null, $label);
+
+        return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note deleted.');
+    }
+
+    /** The note must belong to the participant (404) and the user must hold the action (403). */
+    private function authorizeNote(Request $request, Participant $participant, CareNote $note, string $action): void
+    {
+        abort_unless((int) $note->participant_id === (int) $participant->id, 404);
+        abort_unless($this->perms->can($request->user(), $participant, self::SECTION, $action), 403);
+    }
+
+    /** @return array{category: string, body: string} */
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'category' => ['required', Rule::in(array_keys(self::CATEGORIES))],
+            'body' => ['required', 'string', 'max:5000'],
+        ]);
     }
 
     /** Sidebar page: latest 50 notes across every participant the user may read notes for. */

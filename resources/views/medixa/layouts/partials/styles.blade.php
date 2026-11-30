@@ -27,6 +27,7 @@
     .mx-nav-link { color: #c3d5e0; text-decoration: none; padding: 14px 24px; border-radius: 10px; }
     .mx-nav-link:hover { background: rgba(255,255,255,.07); color: #fff; }
     .mx-nav-link.is-active { background: var(--mx-blue); color: #fff; font-weight: 700; }
+    .mx-nav-badge { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 6px; border-radius: 999px; background: #E53E3E; color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
     .mx-sidebar-foot { margin-top: auto; padding: 0 17px; font-size: 13px; }
     .mx-user { color: #fff; font-weight: 600; margin-bottom: 4px; }
     .mx-link-btn { background: none; border: 0; color: #9fc3d8; padding: 0; cursor: pointer; font: inherit; text-decoration: underline; }

@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\UserType;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\CareNote;
+use App\Models\Medixa\Organisation;
+use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
@@ -18,7 +20,7 @@ use Illuminate\Support\Facades\Hash;
  * Demo logins (local only), all with password Medixa@12345:
  *   sarah@medixa.test  level 4 Provider / coordinator (owner of all participants)
  *   fam@medixa.test    level 1 Family / carer        (Alex Smith only)
- *   worker@medixa.test level 2 Support worker        (Alex, Jane, Michael)
+ *   worker@medixa.test level 2 Support worker        (team member of Sunrise Care Services: all participants)
  *   nurse@medixa.test  level 3 Healthcare professional (all)
  */
 class MedixaDemoSeeder extends Seeder
@@ -43,6 +45,20 @@ class MedixaDemoSeeder extends Seeder
             ]);
         }
 
+        // Sarah's provider organisation; Tom (support worker) is a team member, so he sees every
+        // participant of the organisation at level 2 without per-participant invites.
+        $organisation = Organisation::query()->firstOrCreate(
+            ['name' => 'Sunrise Care Services', 'owner_user_id' => $users['sarah']->id],
+        );
+        OrganisationMember::query()->updateOrCreate(
+            ['organisation_id' => $organisation->id, 'user_id' => $users['sarah']->id],
+            ['level' => 4, 'added_by' => $users['sarah']->id],
+        );
+        OrganisationMember::query()->updateOrCreate(
+            ['organisation_id' => $organisation->id, 'user_id' => $users['worker']->id],
+            ['level' => 2, 'added_by' => $users['sarah']->id],
+        );
+
         $people = [
             ['Alex', 'Smith', '1994-03-12', 'active', 'qr_nfc', ['fam' => 1, 'worker' => 2, 'nurse' => 3], 2],
             ['Jane', 'Brown', '1988-07-02', 'active', 'qr', ['worker' => 2, 'nurse' => 3], 26],
@@ -55,7 +71,10 @@ class MedixaDemoSeeder extends Seeder
                 ['first_name' => $first, 'last_name' => $last, 'owner_user_id' => $users['sarah']->id],
                 ['date_of_birth' => $dob, 'status' => $status, 'id_type' => $idType, 'id_active' => true],
             );
-            $participant->forceFill(['last_accessed_at' => now()->subHours($hoursAgo)])->saveQuietly();
+            $participant->forceFill([
+                'last_accessed_at' => now()->subHours($hoursAgo),
+                'organisation_id' => $organisation->id,
+            ])->saveQuietly();
 
             ParticipantAccess::query()->updateOrCreate(
                 ['participant_id' => $participant->id, 'user_id' => $users['sarah']->id],

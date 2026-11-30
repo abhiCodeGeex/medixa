@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Medixa;
 
+use App\Events\Medixa\EmergencyAccessed;
+use App\Events\Medixa\ParticipantScanned;
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\Participant;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -30,6 +33,7 @@ class ScanController extends Controller
 
         if ($user && $perms->hasAccess($user, $participant)) {
             $logger->log($participant, 'scan', null, $method);
+            ParticipantScanned::dispatch($participant, $user, $method);
 
             $target = Route::has('medixa.participants.show')
                 ? route('medixa.participants.show', ['participant' => $participant->id, 'via' => $method])
@@ -43,6 +47,7 @@ class ScanController extends Controller
 
         if ($public) {
             $logger->log($participant, 'emergency_view', null, $method, $user ? 'Logged-in user without access' : null);
+            EmergencyAccessed::dispatch($participant, 'view', $method);
         }
 
         if ($user) {
@@ -60,6 +65,50 @@ class ScanController extends Controller
             'participant' => $participant,
             'public' => $public,
             'cards' => $cards,
+        ]));
+    }
+
+    /**
+     * Public "Alert carers" from the emergency view: optional message + location. Only while the
+     * ID is active and the public view is on. One alert per token per cooldown period.
+     */
+    public function alert(Request $request, string $token): Response
+    {
+        $participant = Participant::query()->where('scan_token', $token)->first();
+
+        abort_if(! $participant || ! $participant->id_active || ! config('medixa.public_emergency_view', true), 404);
+
+        $data = $request->validate([
+            'message' => ['nullable', 'string', 'max:500'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            't' => ['nullable', 'in:qr,nfc'],
+        ]);
+
+        $method = ($data['t'] ?? null) === 'nfc' ? 'nfc' : 'qr';
+        $minutes = max(1, (int) config('medixa.public_alert_cooldown_minutes', 5));
+
+        if (! Cache::add('medixa:public-alert:'.$participant->id, 1, now()->addMinutes($minutes))) {
+            return $this->noStore(response()->view('medixa.scan.alerted', [
+                'participant' => $participant,
+                'recent' => true,
+                'minutes' => $minutes,
+            ], 429));
+        }
+
+        $message = filled($data['message'] ?? null) ? trim((string) $data['message']) : null;
+        $latitude = isset($data['latitude']) ? (float) $data['latitude'] : null;
+        $longitude = isset($data['longitude']) ? (float) $data['longitude'] : null;
+
+        app(AccessLogger::class)->log($participant, 'emergency_alert', null, $method,
+            trim(($message ?? 'No message').($latitude !== null ? ' | location shared' : '')));
+
+        EmergencyAccessed::dispatch($participant, 'alert', $method, $message, $latitude, $longitude);
+
+        return $this->noStore(response()->view('medixa.scan.alerted', [
+            'participant' => $participant,
+            'recent' => false,
+            'minutes' => $minutes,
         ]));
     }
 

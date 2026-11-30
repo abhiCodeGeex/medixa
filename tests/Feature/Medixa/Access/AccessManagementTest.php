@@ -26,7 +26,9 @@ class AccessManagementTest extends TestCase
             ->assertSee($family->email)
             ->assertSee('Invite someone')
             ->assertSee('Allergies')
-            ->assertSee('Family / carer');
+            ->assertSee('Family / carer')
+            ->assertSee('V C E D') // level 4 default: view, create, edit, delete
+            ->assertSee('= Delete', false);
     }
 
     public function test_non_manager_gets_403(): void

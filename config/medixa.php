@@ -237,6 +237,10 @@ return [
         'private_key' => env('MEDIXA_VAPID_PRIVATE_KEY'),
         'subject' => env('MEDIXA_VAPID_SUBJECT', 'mailto:noreply@medixa.local'),
     ],
+    // Firebase Cloud Messaging for native phone / watch apps: path to the service-account JSON.
+    'fcm' => [
+        'credentials' => env('MEDIXA_FCM_CREDENTIALS'),
+    ],
     // Care note categories that raise an "incident" alert.
     'alert_note_categories' => ['incident'],
     // One public "alert carers" per scan token per this many minutes.

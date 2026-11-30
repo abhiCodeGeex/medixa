@@ -4,6 +4,8 @@ namespace App\Filament\Widgets\Medixa;
 
 use App\Enums\UserType;
 use App\Models\Medixa\AccessLog;
+use App\Models\Medixa\Order;
+use App\Models\Medixa\Organisation;
 use App\Models\Medixa\Participant;
 use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget;
@@ -36,6 +38,9 @@ class MedixaStatsOverview extends StatsOverviewWidget
                 ->where('action', 'scan')
                 ->where('created_at', '>=', now()->subDays(7))
                 ->count())),
+            Stat::make('Organisations', number_format(Organisation::query()->count())),
+            Stat::make('Open orders', number_format(Order::query()->whereIn('status', ['pending_payment', 'awaiting_invoice', 'paid', 'in_production'])->count()))
+                ->description(number_format(Order::query()->count()).' in total'),
         ];
     }
 }

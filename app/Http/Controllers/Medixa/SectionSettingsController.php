@@ -26,6 +26,8 @@ class SectionSettingsController extends Controller
                 'label' => config('medixa.sections.'.$key.'.label', $key),
                 'visible' => $section?->is_visible ?? true,
                 'matrix' => $perms->matrixFor($participant, $key, $section),
+                'defaults' => SectionPermissions::defaultsFor($key),
+                'customised' => ! empty($section?->permissions),
             ];
         }
 
@@ -33,9 +35,15 @@ class SectionSettingsController extends Controller
             'participant' => $participant,
             'rows' => $rows,
             'levels' => (array) config('medixa.levels'),
+            'actions' => SectionPermissions::ACTIONS,
         ]);
     }
 
+    /**
+     * Payload: visible[section]=1, rows[section]=1 (row was on the form, so unticked levels mean
+     * "no actions"), permissions[section][level][]=action, reset[section]=1 (back to template defaults).
+     * A level sent as a single legacy string ('none'|'view'|'edit') is still understood.
+     */
     public function update(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
     {
         $perms = $this->authorizeManage($request, $participant);
@@ -44,25 +52,34 @@ class SectionSettingsController extends Controller
 
         $request->validate([
             'visible' => ['nullable', 'array'],
+            'rows' => ['nullable', 'array'],
+            'reset' => ['nullable', 'array'],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['array'],
-            'permissions.*.*' => [Rule::in([SectionPermissions::NONE, SectionPermissions::VIEW, SectionPermissions::EDIT])],
+            'permissions.*.*' => ['nullable'],
+            'permissions.*.*.*' => ['nullable', Rule::in(SectionPermissions::ACTIONS)],
         ]);
 
         $visibleInput = (array) $request->input('visible', []);
+        $rowsInput = (array) $request->input('rows', []);
+        $resetInput = (array) $request->input('reset', []);
         $permInput = (array) $request->input('permissions', []);
 
         foreach ($keys as $key) {
             $section = $participant->section($key);
             $defaults = SectionPermissions::defaultsFor($key);
             $before = $perms->matrixFor($participant, $key, $section);
+            $onForm = ! empty($rowsInput[$key]) || array_key_exists($key, $permInput);
 
-            // Only store levels that differ from the defaults, so config changes still apply.
+            // Only store levels that differ from the defaults, so template changes still apply.
             $overrides = [];
-            foreach ($levels as $level) {
-                $value = $permInput[$key][$level] ?? $before[$level];
-                if ($value !== $defaults[$level]) {
-                    $overrides[$level] = $value;
+            if (empty($resetInput[$key])) {
+                foreach ($levels as $level) {
+                    $raw = $permInput[$key][$level] ?? $permInput[$key][(string) $level] ?? null;
+                    $value = $onForm ? SectionPermissions::normalise($raw ?? []) : $before[$level];
+                    if ($value !== $defaults[$level]) {
+                        $overrides[$level] = $value;
+                    }
                 }
             }
             $after = array_replace($defaults, $overrides);
@@ -110,6 +127,6 @@ class SectionSettingsController extends Controller
 
     private function describe(array $matrix): string
     {
-        return collect($matrix)->map(fn ($p, $l) => 'L'.$l.': '.$p)->implode(', ');
+        return collect($matrix)->map(fn ($p, $l) => 'L'.$l.': '.($p === [] ? 'none' : implode('+', $p)))->implode(', ');
     }
 }

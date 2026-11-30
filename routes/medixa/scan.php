@@ -13,6 +13,13 @@ Route::get('/m/{token}', [ScanController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{10,100}')
     ->name('medixa.scan.show');
 
+// Public "Alert carers" from the emergency view (no login: responders / paramedics).
+// 3 per minute per IP, plus config('medixa.public_alert_cooldown_minutes') per ID in the controller.
+Route::post('/m/{token}/alert', [ScanController::class, 'alert'])
+    ->middleware('throttle:3,1')
+    ->where('token', '[A-Za-z0-9]{10,100}')
+    ->name('medixa.scan.alert');
+
 // Photo for the guest emergency view (only while the ID is active and the public view is on).
 Route::get('/m/{token}/photo', [ParticipantPhotoController::class, 'scan'])
     ->middleware('throttle:30,1')

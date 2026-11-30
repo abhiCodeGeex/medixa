@@ -14,6 +14,7 @@
     @if ($public)
         <h2 style="margin:24px 0 0">Emergency information &middot; {{ $participant->first_name }} {{ mb_strtoupper(mb_substr((string) $participant->last_name, 0, 1)) }}.</h2>
         @include('medixa.scan.partials.emergency', ['cards' => $cards])
+        @include('medixa.scan.partials.alert-carers', ['participant' => $participant])
     @endif
 </div>
 @endsection

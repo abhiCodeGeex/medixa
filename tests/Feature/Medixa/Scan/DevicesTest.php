@@ -98,6 +98,31 @@ class DevicesTest extends TestCase
             ->assertSee('<svg', false);
     }
 
+    public function test_devices_page_has_nfc_write_button_and_order_link(): void
+    {
+        $participant = $this->participantFor(null, ['first_name' => 'Nfcwriter']);
+
+        $this->actingAs($participant->owner)->get('/care/devices')->assertOk()
+            ->assertSee('data-nfc-write="'.e($participant->scanUrl().'?t=nfc').'"', false)
+            ->assertSee('Write to NFC tag')
+            ->assertSee('Lock tag (permanent)')
+            ->assertSee("'NDEFReader' in window", false)
+            ->assertSee('makeReadOnly', false)
+            ->assertSee('NTAG213/215')
+            ->assertSee(route('medixa.orders.create', ['participant' => $participant->id]), false)
+            ->assertSee('Order card / wristband');
+    }
+
+    public function test_id_card_has_nfc_write_button_and_order_link(): void
+    {
+        $participant = $this->participantFor();
+
+        $this->actingAs($participant->owner)->get('/care/participants/'.$participant->id.'/id-card')->assertOk()
+            ->assertSee('data-nfc-write="'.e($participant->scanUrl().'?t=nfc').'"', false)
+            ->assertSee('Write to NFC tag')
+            ->assertSee(route('medixa.orders.create', ['participant' => $participant->id]), false);
+    }
+
     public function test_qr_service_returns_sized_svg(): void
     {
         $svg = app(QrCodeService::class)->svg('https://example.test/m/abc', 300);

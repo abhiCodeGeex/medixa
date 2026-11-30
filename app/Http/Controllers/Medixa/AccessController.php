@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
+use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
 use App\Services\Medixa\AccessLogger;
@@ -20,9 +21,16 @@ class AccessController extends Controller
     {
         $manageLevel = (int) config('medixa.manage_level', 4);
 
+        $userId = $request->user()->id;
+
+        // Direct level-4 grant, or level 4 in the participant's organisation.
         $participants = Participant::query()
-            ->whereHas('accessGrants', fn ($q) => $q->where('user_id', $request->user()->id)->where('level', '>=', $manageLevel))
+            ->where(fn ($q) => $q
+                ->whereHas('accessGrants', fn ($g) => $g->where('user_id', $userId)->where('level', '>=', $manageLevel))
+                ->orWhereIn('organisation_id', OrganisationMember::query()->select('organisation_id')
+                    ->where('user_id', $userId)->where('level', '>=', $manageLevel)))
             ->with([
+                'organisation',
                 'accessGrants' => fn ($q) => $q->with('user')->orderByDesc('level')->orderBy('created_at'),
                 'invitations' => fn ($q) => $q->whereNull('accepted_at')->where('expires_at', '>', now())->latest(),
             ])
@@ -47,7 +55,20 @@ class AccessController extends Controller
             $matrix[$key] = ['label' => $section['label'] ?? $key, 'levels' => SectionPermissions::defaultsFor($key)];
         }
 
-        return view('medixa.access.show', compact('participant', 'grants', 'invitations', 'levels', 'matrix'));
+        // Everyone who reaches this participant through its organisation (team page manages them).
+        $organisation = $participant->organisation;
+        $orgMembers = $organisation
+            ? $organisation->members()->with('user')->orderByDesc('level')->orderBy('created_at')->get()
+            : collect();
+
+        $actionLabels = [
+            SectionPermissions::VIEW => ['V', 'View'],
+            SectionPermissions::CREATE => ['C', 'Create'],
+            SectionPermissions::EDIT => ['E', 'Edit'],
+            SectionPermissions::DELETE => ['D', 'Delete'],
+        ];
+
+        return view('medixa.access.show', compact('participant', 'grants', 'invitations', 'levels', 'matrix', 'organisation', 'orgMembers', 'actionLabels'));
     }
 
     public function update(Request $request, Participant $participant, ParticipantAccess $access): RedirectResponse

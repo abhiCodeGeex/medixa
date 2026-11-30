@@ -49,6 +49,11 @@
                         <div class="mx-row" style="gap:6px;flex-wrap:wrap">
                             <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.card', $p) }}" target="_blank">ID card</a>
                             <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.qr', ['participant' => $p, 'download' => 1]) }}">Download QR (SVG)</a>
+                            <button type="button" class="mx-btn mx-btn-soft" data-nfc-supported hidden
+                                    data-nfc-write="{{ $p->scanUrl() }}?t=nfc" data-nfc-name="{{ $p->full_name }}">Write to NFC tag</button>
+                            @if (Route::has('medixa.orders.create'))
+                                <a class="mx-btn mx-btn-soft" href="{{ route('medixa.orders.create', ['participant' => $p->id]) }}">Order card / wristband</a>
+                            @endif
 
                             <form method="post" action="{{ route('medixa.devices.update', $p) }}" class="mx-row" style="gap:4px">
                                 @csrf @method('PATCH')
@@ -83,7 +88,18 @@
 
 <div class="mx-card" style="margin-top:16px">
     <h2 style="margin-top:0;font-size:18px">NFC wristbands</h2>
-    <p class="mx-muted">Write the participant's scan URL followed by <code>?t=nfc</code> to an NTAG213/215 tag (URL record) with any NFC writer app. Taps are then logged as NFC.</p>
+    <div data-nfc-supported hidden>
+        <p>This browser can write NFC tags. Press <strong>Write to NFC tag</strong> next to a participant, then hold an NTAG213/215 tag against the back of your phone. Taps are then logged as NFC.</p>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mx-nfc-lock"> Lock tag (permanent) - the tag can never be rewritten, even after "Replace ID"</label>
+        <div id="mx-nfc-status" class="mx-card" role="status" aria-live="polite" hidden style="margin-top:12px;border-left:4px solid #0B52CC"></div>
+    </div>
+    <div data-nfc-unsupported>
+        <p class="mx-muted">Write the participant's scan URL followed by <code>?t=nfc</code> to an NTAG213/215 tag (URL record) with any NFC writer app. Taps are then logged as NFC.</p>
+        <p class="mx-muted" style="font-size:14px">Tip: open this page in Chrome on an Android phone (over HTTPS) to write tags straight from the browser.</p>
+    </div>
+    @if (Route::has('medixa.orders.create'))
+        <p style="margin-bottom:0"><a href="{{ route('medixa.orders.create') }}">Order printed ID cards or NFC wristbands</a></p>
+    @endif
 </div>
 @endsection
 
@@ -97,4 +113,5 @@ document.querySelectorAll('[data-copy]').forEach(function (btn) {
     });
 });
 </script>
+@include('medixa.devices._nfc-writer')
 @endpush

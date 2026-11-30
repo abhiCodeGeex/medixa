@@ -25,6 +25,7 @@ Route::middleware('auth')->prefix('/care/participants')->name('medixa.participan
 
     Route::get('/{participant}/sections/{section}', [SectionController::class, 'edit'])->name('sections.edit');
     Route::put('/{participant}/sections/{section}', [SectionController::class, 'update'])->name('sections.update');
+    Route::delete('/{participant}/sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
     Route::post('/{participant}/sections/{section}/toggle', [SectionSettingsController::class, 'toggle'])->name('sections.toggle');
     Route::get('/{participant}/sections/{section}/files/{field}/{index}', [SectionController::class, 'download'])
         ->whereNumber('index')->name('sections.download');

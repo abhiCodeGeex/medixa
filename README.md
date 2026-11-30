@@ -9,24 +9,43 @@ cp .env.docker.example .env.docker      # then set APP_KEY (php artisan key:gene
 docker compose up -d --build
 docker compose exec app composer install
 docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan db:seed --class=MedixaDemoSeeder   # demo participants + logins
 ```
 
 | Service | URL |
 |---------|-----|
-| Site / portal login | http://localhost:8100 |
-| Admin | http://localhost:8100/admin |
+| Public site | http://localhost:8100 |
+| Care app (login, dashboard) | http://localhost:8100/care |
+| Mobile web app (installable) | http://localhost:8100/care/app |
+| Public scan page (QR / NFC) | http://localhost:8100/m/{token} |
+| API | http://localhost:8100/api/v1 (see `docs/api.md`) |
+| Admin | http://localhost:8100/admin (Medixa group: participants, template, organisations, care users, orders, access log) |
 | Mailpit | http://localhost:8126 |
 | phpMyAdmin | http://localhost:8181 |
 | MySQL (host) | 127.0.0.1:3318 (medixa / medixa) |
 
 Ports differ from ScanLink's so both stacks can run side by side.
+Demo logins are listed at the top of `database/seeders/MedixaDemoSeeder.php`. Levels 3-4 must set
+up two-factor at first login (use any authenticator app).
 
-## Medixa settings (`config/medixa.php`)
+## How the requirement is built
 
-- `brand.*` – name, logo, colours used by both Filament panels and the home page.
-- `MEDIXA_ENABLED_TEMPLATES` – comma-separated `equipment_types.slag` values clients may use
-  (default `asset`). Other ScanLink templates stay in the code and database but are hidden
-  from menus and the type picker, and their create URL returns 404.
+See `docs/medixa-assumptions.md` for each requirement and every decision taken.
+
+## Settings (`.env.docker` / `config/medixa.php`)
+
+| Setting | Purpose |
+|---|---|
+| `MEDIXA_ENABLED_TEMPLATES` | ScanLink profile templates left visible (default `asset`) |
+| `MEDIXA_SCANLINK_SITE` | `false` (default): the old ScanLink portal and marketing pages redirect to Medixa |
+| `MEDIXA_2FA_REQUIRED_FROM_LEVEL` | Users at this level or above must use two-factor (default 3; 0 = optional) |
+| `MEDIXA_PUBLIC_EMERGENCY_VIEW` | Emergency info visible on scan without login (default true) |
+| `MEDIXA_VAPID_PUBLIC_KEY` / `MEDIXA_VAPID_PRIVATE_KEY` | Web Push keys (generated locally) |
+| `STRIPE_KEY` / `STRIPE_SECRET` / `STRIPE_WEBHOOK_SECRET` | Stripe Checkout for ID orders; empty = pay by invoice. Local webhook: `stripe listen --forward-to http://localhost:8100/api/stripe/webhook` |
+| `MEDIXA_FCM_CREDENTIALS` | Path to a Firebase service-account JSON, for push to native phone / watch apps |
+
+Sections, fields, levels, default permissions, products and prices are in `config/medixa.php`.
+The template (sections on/off, order, default permissions) can also be changed in admin.
 
 ---
 

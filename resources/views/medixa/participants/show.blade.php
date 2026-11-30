@@ -23,6 +23,7 @@
     .mx-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
     .mx-sec-head h2 { margin: 0; }
     .mx-sec-actions { display: flex; gap: 8px; align-items: center; }
+    .mx-sec-perms { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #EEF3FB; color: var(--mx-muted); font-size: 12px; font-weight: 500; vertical-align: middle; }
     .mx-sec-hidden { opacity: .6; background: #F7F9FB; }
     .mx-dl { display: grid; grid-template-columns: minmax(140px, 240px) 1fr; gap: 8px 18px; margin: 0; }
     .mx-dl dt { color: var(--mx-muted); font-size: 14px; }
@@ -50,6 +51,7 @@
                 {{ $s['def']['label'] ?? $key }}
                 @if (! empty($s['def']['emergency']))<span class="mx-badge mx-badge-warn">Emergency</span>@endif
                 @if (! $s['visible'])<span class="mx-badge mx-badge-muted">Hidden</span>@endif
+                <span class="mx-sec-perms" title="What you can do in this section">{{ collect($s['actions'])->map(fn ($a) => ucfirst($a))->implode(' · ') }}</span>
             </h2>
             <div class="mx-sec-actions">
                 @if ($canManage)
@@ -58,8 +60,21 @@
                         <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">{{ $s['visible'] ? 'Hide' : 'Show' }}</button>
                     </form>
                 @endif
-                @if ($s['can_edit'] && empty($s['def']['records']))
-                    <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">Edit</a>
+                @if (empty($s['def']['records']))
+                    @if ($s['can_add'])
+                        <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">Add</a>
+                    @endif
+                    @if ($s['can_edit'])
+                        <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">Edit</a>
+                    @endif
+                    @if ($s['can_clear'])
+                        <form method="post" action="{{ route('medixa.participants.sections.destroy', [$participant, $key]) }}"
+                              onsubmit="return confirm('Clear all {{ e(strtolower($s['def']['label'] ?? 'section')) }} data? Stored files are deleted too. This cannot be undone.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Clear</button>
+                        </form>
+                    @endif
                 @endif
             </div>
         </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Medixa;
 use App\Http\Controllers\Controller;
 use App\Mail\Medixa\InvitationMail;
 use App\Models\Medixa\Invitation;
+use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
@@ -96,6 +97,7 @@ class InvitationController extends Controller
         return view('medixa.access.invitation', [
             'invitation' => $invitation,
             'participant' => $invitation->participant,
+            'organisation' => $invitation->isTeamInvite() ? $invitation->organisation : null,
             'levelLabel' => (string) config('medixa.levels.'.$invitation->level, 'Level '.$invitation->level),
             'user' => $user,
             'emailMatches' => $user && strcasecmp((string) $user->email, (string) $invitation->email) === 0,
@@ -114,6 +116,10 @@ class InvitationController extends Controller
             abort(403, "This invitation was sent to {$invitation->email}. Log in with that email address to accept it.");
         }
 
+        if ($invitation->isTeamInvite()) {
+            return $this->acceptTeam($invitation, $user);
+        }
+
         $participant = $invitation->participant;
         $perms = app(SectionPermissions::class);
         $current = (int) $perms->levelFor($user, $participant);
@@ -125,23 +131,51 @@ class InvitationController extends Controller
         );
         $invitation->update(['accepted_at' => now()]);
         $perms->forget();
-
-        // The invite link only ever went to this address, so following it proves the email.
-        if ($user->email_verified_at === null) {
-            $user->forceFill(['email_verified_at' => now()])->save();
-        }
+        $this->markVerified($user);
 
         app(AccessLogger::class)->log($participant, 'invite_accepted', null, 'web', "{$user->email} accepted level {$invitation->level}");
 
         return redirect($this->participantUrl($participant))->with('status', "You now have access to {$participant->full_name}.");
     }
 
+    /** Team invitation: membership of the organisation (level applies to all its participants). */
+    private function acceptTeam(Invitation $invitation, User $user): RedirectResponse
+    {
+        $organisation = $invitation->organisation;
+
+        $member = OrganisationMember::query()->firstOrNew(['organisation_id' => $organisation->id, 'user_id' => $user->id]);
+        // Accepting never lowers a level the user already holds in the organisation.
+        $member->level = max((int) ($member->level ?? 0), (int) $invitation->level);
+        $member->added_by ??= $invitation->invited_by;
+        $member->save();
+
+        $invitation->update(['accepted_at' => now()]);
+        app(SectionPermissions::class)->forget();
+        $this->markVerified($user);
+
+        app(AccessLogger::class)->log(null, 'team_member_added', null, 'web',
+            "{$organisation->name}: {$user->email} accepted level {$invitation->level}");
+
+        $url = Route::has('medixa.team.index') ? route('medixa.team.index') : url('/care');
+
+        return redirect($url)->with('status', "You've joined {$organisation->name}.");
+    }
+
+    /** The invite link only ever went to this address, so following it proves the email. */
+    private function markVerified(User $user): void
+    {
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+    }
+
     /** @return array{0: ?Invitation, 1: ?Response} */
     private function find(string $token): array
     {
-        $invitation = Invitation::query()->with(['participant', 'inviter'])->where('token', $token)->first();
+        $invitation = Invitation::query()->with(['participant', 'organisation', 'inviter'])->where('token', $token)->first();
 
-        if (! $invitation || ! $invitation->participant) {
+        $target = $invitation?->isTeamInvite() ? $invitation->organisation : $invitation?->participant;
+        if (! $invitation || ! $target) {
             return [null, response()->view('medixa.access.invitation-invalid', [
                 'heading' => 'Invitation not found',
                 'message' => 'This invitation link is not valid. It may have been cancelled. Ask the person who invited you to send a new one.',

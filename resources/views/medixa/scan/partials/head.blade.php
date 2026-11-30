@@ -12,6 +12,7 @@
         .mx-scan-card dd { margin: 0; font-weight: 600; }
         .mx-scan-login { display: block; text-align: center; font-size: 18px; padding: 16px; margin-top: 20px; }
         .mx-scan-alert { border-left: 4px solid #b42318; }
+        .mx-scan-alert-btn { background: #b42318; color: #fff; width: 100%; border: 0; cursor: pointer; }
         @media (max-width: 520px) { .mx-scan-card dl { grid-template-columns: 1fr; } }
     </style>
 @endpush

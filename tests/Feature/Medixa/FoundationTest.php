@@ -13,7 +13,7 @@ class FoundationTest extends TestCase
 
     public function test_default_matrix_follows_the_allergies_example(): void
     {
-        $this->assertSame([1 => 'view', 2 => 'view', 3 => 'edit', 4 => 'edit'], SectionPermissions::defaultsFor('allergies'));
+        $this->assertSame([1 => ['view'], 2 => ['view'], 3 => ['view', 'create', 'edit'], 4 => ['view', 'create', 'edit', 'delete']], SectionPermissions::defaultsFor('allergies'));
     }
 
     public function test_levels_get_view_or_edit_and_strangers_get_nothing(): void
@@ -24,7 +24,9 @@ class FoundationTest extends TestCase
         $this->assertTrue($perms->canView($this->userWithLevel($participant, 1), $participant, 'allergies'));
         $this->assertFalse($perms->canEdit($this->userWithLevel($participant, 2), $participant, 'allergies'));
         $this->assertTrue($perms->canEdit($this->userWithLevel($participant, 3), $participant, 'allergies'));
-        $this->assertSame('none', $perms->permissionFor($this->careUser(), $participant, 'allergies'));
+        $this->assertSame([], $perms->actionsFor($this->careUser(), $participant, 'allergies'));
+        $this->assertFalse($perms->canDelete($this->userWithLevel($participant, 3), $participant, 'allergies'));
+        $this->assertTrue($perms->canDelete($participant->owner, $participant, 'allergies'));
         $this->assertTrue($perms->canManage($participant->owner, $participant));
     }
 
@@ -34,12 +36,12 @@ class FoundationTest extends TestCase
         $family = $this->userWithLevel($participant, 1);
         $participant->section('allergies')->update(['permissions' => [1 => 'none']]);
 
-        $this->assertSame('none', app(SectionPermissions::class)->permissionFor($family, $participant->fresh(), 'allergies'));
+        $this->assertSame([], app(SectionPermissions::class)->actionsFor($family, $participant->fresh(), 'allergies'));
 
         $participant->section('medications')->update(['is_visible' => false]);
         $fresh = $participant->fresh();
-        $this->assertSame('none', app(SectionPermissions::class)->permissionFor($this->userWithLevel($fresh, 3), $fresh, 'medications'));
-        $this->assertSame('edit', app(SectionPermissions::class)->permissionFor($fresh->owner, $fresh, 'medications'));
+        $this->assertSame([], app(SectionPermissions::class)->actionsFor($this->userWithLevel($fresh, 3), $fresh, 'medications'));
+        $this->assertSame(['view', 'create', 'edit', 'delete'], app(SectionPermissions::class)->actionsFor($fresh->owner, $fresh, 'medications'));
         $this->assertNotContains('medications', app(SectionPermissions::class)->emergencySections($fresh));
     }
 

@@ -83,11 +83,21 @@ class ParticipantController extends Controller
         $sections = [];
         foreach ($perms->viewableSections($user, $participant) as $key) {
             $row = $participant->sections->firstWhere('section_key', $key);
+            $data = (array) ($row?->data ?? []);
+            $actions = $perms->actionsFor($user, $participant, $key);
+            $hasData = SectionController::hasData($data);
             $sections[$key] = [
                 'def' => (array) config('medixa.sections.'.$key),
-                'data' => (array) ($row?->data ?? []),
+                'data' => $data,
                 'visible' => $row?->is_visible ?? true,
-                'can_edit' => $perms->canEdit($user, $participant, $key),
+                'actions' => $actions,
+                'has_data' => $hasData,
+                // Buttons: Add (create, empty section), Edit (edit, has data), Clear (delete, has data).
+                // A files-only section (Documents) lets create keep adding files.
+                'can_add' => in_array(SectionPermissions::CREATE, $actions, true)
+                    && (! $hasData || (! in_array(SectionPermissions::EDIT, $actions, true) && $this->filesOnly($key))),
+                'can_edit' => $hasData && in_array(SectionPermissions::EDIT, $actions, true),
+                'can_clear' => $hasData && in_array(SectionPermissions::DELETE, $actions, true),
                 'updated_at' => $row?->updated_at,
             ];
         }
@@ -102,6 +112,13 @@ class ParticipantController extends Controller
             'canManage' => $canManage,
             'sections' => $sections,
         ]);
+    }
+
+    private function filesOnly(string $key): bool
+    {
+        $fields = (array) config('medixa.sections.'.$key.'.fields', []);
+
+        return $fields !== [] && collect($fields)->every(fn ($f) => ($f['type'] ?? '') === 'files');
     }
 
     public function edit(Request $request, Participant $participant): View

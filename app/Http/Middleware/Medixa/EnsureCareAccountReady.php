@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware\Medixa;
 
+use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
 use App\Services\Medixa\TwoFactor;
@@ -55,7 +56,9 @@ class EnsureCareAccountReady
             return false;
         }
 
-        return ParticipantAccess::query()->where('user_id', $user->id)->where('level', '>=', $from)->exists();
+        // Level held directly on a participant, or through an organisation (team) membership.
+        return ParticipantAccess::query()->where('user_id', $user->id)->where('level', '>=', $from)->exists()
+            || OrganisationMember::query()->where('user_id', $user->id)->where('level', '>=', $from)->exists();
     }
 
     private function mustSetUpTwoFactor(User $user): bool

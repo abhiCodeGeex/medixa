@@ -4,9 +4,16 @@
 <div class="mx-auth">
     <div class="mx-card">
         <h1 style="margin-top:0">You're invited</h1>
-        <p><strong>{{ $invitation->inviter?->name ?? 'A care provider' }}</strong> has invited you to
-            <strong>{{ $participant->full_name }}</strong>'s profile on {{ config('medixa.brand.name') }}
-            as <strong>{{ $levelLabel }}</strong> (level {{ $invitation->level }}).</p>
+        @if ($organisation)
+            <p><strong>{{ $invitation->inviter?->name ?? 'A care provider' }}</strong> has invited you to join
+                <strong>{{ $organisation->name }}</strong> on {{ config('medixa.brand.name') }}
+                as <strong>{{ $levelLabel }}</strong> (level {{ $invitation->level }}).</p>
+            <p class="mx-muted">As a team member you can open every participant of {{ $organisation->name }} at that level.</p>
+        @else
+            <p><strong>{{ $invitation->inviter?->name ?? 'A care provider' }}</strong> has invited you to
+                <strong>{{ $participant->full_name }}</strong>'s profile on {{ config('medixa.brand.name') }}
+                as <strong>{{ $levelLabel }}</strong> (level {{ $invitation->level }}).</p>
+        @endif
         <p class="mx-muted">Invitation for {{ $invitation->email }} · expires {{ $invitation->expires_at?->format('j M Y') }}</p>
 
         @if (! $user)

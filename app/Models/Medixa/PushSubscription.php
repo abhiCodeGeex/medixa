@@ -11,7 +11,7 @@ class PushSubscription extends Model
 {
     protected $table = 'medixa_push_subscriptions';
 
-    protected $fillable = ['user_id', 'endpoint', 'endpoint_hash', 'public_key', 'auth_token', 'content_encoding', 'device_name', 'last_used_at'];
+    protected $fillable = ['user_id', 'channel', 'platform', 'endpoint', 'endpoint_hash', 'public_key', 'auth_token', 'content_encoding', 'device_name', 'last_used_at'];
 
     protected $hidden = ['auth_token', 'public_key'];
 
