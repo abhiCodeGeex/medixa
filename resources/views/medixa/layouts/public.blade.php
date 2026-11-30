@@ -12,7 +12,12 @@
     <link rel="icon" href="{{ config('medixa.brand.icon') }}" type="image/svg+xml">
     @include('medixa.layouts.partials.styles')
     <style>
-        body.mx-public { background: #fff; display: block; }
+        body.mx-public { background: #fff; display: flex; flex-direction: column; min-height: 100vh; }
+        body.mx-public > .mx-pub-main { flex: 1 0 auto; }
+        .mx-pub-nav a:not(.mx-btn):hover { color: var(--mx-blue); }
+        .mx-auth .mx-card { padding: 32px; box-shadow: 0 10px 30px rgba(16, 44, 63, .08); }
+        .mx-auth h1 { font-size: 26px; }
+        @media (max-width: 860px) { .mx-pub-nav { gap: 14px; } .mx-auth { margin: 24px auto; } .mx-auth .mx-card { padding: 22px 18px; } }
         .mx-pub-header { border-bottom: 1px solid var(--mx-line); background: #fff; }
         .mx-wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
         .mx-pub-header .mx-wrap { display: flex; align-items: center; justify-content: space-between; min-height: 76px; gap: 16px; flex-wrap: wrap; }

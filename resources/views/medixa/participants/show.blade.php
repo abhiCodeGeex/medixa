@@ -25,9 +25,13 @@
     .mx-sec-actions { display: flex; gap: 8px; align-items: center; }
     .mx-sec-perms { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #EEF3FB; color: var(--mx-muted); font-size: 12px; font-weight: 500; vertical-align: middle; }
     .mx-sec-hidden { opacity: .6; background: #F7F9FB; }
-    .mx-dl { display: grid; grid-template-columns: minmax(140px, 240px) 1fr; gap: 8px 18px; margin: 0; }
+    .mx-dl { display: grid; grid-template-columns: minmax(140px, 240px) 1fr; gap: 0 24px; margin: 0; }
+    .mx-dl dt, .mx-dl dd { padding: 10px 0; border-bottom: 1px solid #EEF3F7; }
+    .mx-dl dt:nth-last-of-type(1), .mx-dl dd:last-of-type { border-bottom: 0; }
     .mx-dl dt { color: var(--mx-muted); font-size: 14px; }
-    .mx-dl dd { margin: 0; white-space: pre-line; }
+    .mx-dl dd { margin: 0; font-weight: 500; }
+    /* pre-line only on the value itself, so Blade's indentation does not push it down a line */
+    .mx-dl .mx-val { white-space: pre-line; }
     .mx-files { margin: 0; padding-left: 18px; }
     @media (max-width: 600px) { .mx-dl { grid-template-columns: 1fr; } .mx-dl dd { margin-bottom: 8px; } }
 </style>
@@ -61,18 +65,18 @@
                     </form>
                 @endif
                 @if (empty($s['def']['records']))
-                    @if ($s['can_add'])
-                        <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">Add</a>
-                    @endif
+                    {{-- One button: Edit when they may change it, otherwise Add (both open the same form). --}}
                     @if ($s['can_edit'])
                         <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">Edit</a>
+                    @elseif ($s['can_add'])
+                        <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">Add</a>
                     @endif
                     @if ($s['can_clear'])
                         <form method="post" action="{{ route('medixa.participants.sections.destroy', [$participant, $key]) }}"
                               onsubmit="return confirm('Clear all {{ e(strtolower($s['def']['label'] ?? 'section')) }} data? Stored files are deleted too. This cannot be undone.');">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Clear</button>
+                            <button type="submit" class="mx-btn mx-btn-danger mx-btn-sm">Clear</button>
                         </form>
                     @endif
                 @endif
@@ -107,7 +111,7 @@
                         @elseif ($type === 'date' && filled($value))
                             {{ \Illuminate\Support\Carbon::parse($value)->format('j M Y') }}
                         @else
-                            {{ filled($value) ? $value : '—' }}
+                            <span class="mx-val">{{ filled($value) ? $value : '—' }}</span>
                         @endif
                     </dd>
                 @endforeach

@@ -68,15 +68,108 @@
     .mx-errors { background: #FDECEC; color: #8B1E1E; border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; }
     .mx-errors ul { margin: 0; padding-left: 18px; }
     .mx-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border: 1px solid var(--mx-line); border-radius: 14px; padding: 14px 22px; margin-bottom: 14px; }
-    .mx-nav-toggle, .mx-burger { display: none; }
+    .mx-nav-toggle, .mx-burger, .mx-nav-scrim { display: none; }
+
+    /* ---------- Design polish (shared by every care, auth and public page) ---------- */
+    body { line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    a { text-underline-offset: 2px; }
+    a:hover { color: var(--mx-blue-dark); }
+    h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; }
+    :focus-visible { outline: 3px solid rgba(11, 82, 204, .45); outline-offset: 2px; }
+
+    /* Sidebar */
+    .mx-sidebar { overflow-y: auto; }
+    .mx-nav-link { padding: 11px 18px; font-size: 14.5px; font-weight: 500; transition: background .15s, color .15s; }
+    .mx-nav-link.is-active { box-shadow: 0 4px 12px rgba(11, 82, 204, .35); }
+    .mx-sidebar-foot { border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px; margin-top: 24px; }
+    .mx-link-btn:hover { color: #fff; }
+
+    /* Page head */
+    .mx-page-head h1 { font-size: 28px; font-weight: 750; }
+    .mx-head-actions { align-items: center; }
+
+    /* Cards and stats */
+    .mx-card, .mx-stat, .mx-row { box-shadow: 0 1px 2px rgba(16, 44, 63, .04), 0 2px 8px rgba(16, 44, 63, .04); }
+    .mx-card h2 { font-size: 18px; font-weight: 700; }
+    .mx-stat strong { line-height: 1.1; margin-bottom: 4px; }
+
+    /* Buttons */
+    .mx-btn { min-height: 40px; line-height: 1.2; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s, transform .05s; }
+    .mx-btn:active { transform: translateY(1px); }
+    .mx-btn-primary { box-shadow: 0 1px 2px rgba(11, 82, 204, .25); }
+    .mx-btn-primary:hover { color: #fff; box-shadow: 0 4px 12px rgba(11, 82, 204, .28); }
+    .mx-btn-soft:hover { background: #D3E9F6; color: var(--mx-blue-dark); }
+    .mx-btn-danger:hover { background: #F9D7D7; color: #9B1C1C; }
+    .mx-btn-sm { min-height: 32px; }
+    .mx-btn[disabled], .mx-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* Badges */
+    .mx-badge { line-height: 1.5; vertical-align: middle; white-space: nowrap; }
+
+    /* Form controls: every text-like input, select and textarea looks the same, in or out of .mx-field */
+    :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=submit]):not([type=button]):not([type=range]):not([type=color]), select, textarea) {
+        font: inherit; font-size: 15px; color: var(--mx-navy); background-color: #fff;
+        border: 1px solid #C9D8E3; border-radius: 10px; padding: 10px 12px; min-height: 44px;
+        transition: border-color .15s, box-shadow .15s; max-width: 100%;
+    }
+    .mx-field :where(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=file]) { width: 100%; }
+    :where(input, select, textarea):hover:not(:disabled):not([type=checkbox]):not([type=radio]):not([type=file]) { border-color: #A9C1D2; }
+    :where(input, select, textarea):focus:not([type=checkbox]):not([type=radio]):not([type=file]),
+    .mx-field input:focus, .mx-field select:focus, .mx-field textarea:focus {
+        outline: none; border-color: var(--mx-blue); box-shadow: 0 0 0 3px rgba(11, 82, 204, .15);
+    }
+    :where(input, select, textarea):disabled { background: #F2F6F9; color: var(--mx-muted); cursor: not-allowed; }
+    :where(input, textarea)::placeholder { color: #8FA2B1; }
+    textarea { resize: vertical; line-height: 1.5; }
+    select {
+        appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235F7383' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px;
+    }
+    select[multiple] { background-image: none; padding-right: 12px; }
+    input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-color: var(--mx-blue); vertical-align: -3px; cursor: pointer; margin: 0 6px 0 0; }
+    label:has(> input[type=checkbox]), label:has(> input[type=radio]) { cursor: pointer; font-weight: 500; }
+    input[type=file] { font: inherit; font-size: 14px; color: var(--mx-muted); max-width: 100%; }
+    input[type=file]::file-selector-button {
+        font: inherit; font-size: 13px; font-weight: 700; color: var(--mx-blue); background: var(--mx-soft);
+        border: 0; border-radius: 999px; padding: 8px 16px; margin-right: 12px; cursor: pointer;
+    }
+    input[type=file]::file-selector-button:hover { background: #D3E9F6; }
+    .mx-field label { color: var(--mx-navy); }
+    .mx-field small, .mx-hint { display: block; color: var(--mx-muted); font-size: 13px; margin-top: 6px; }
+    .mx-field-error, .mx-field .error { color: var(--mx-danger); font-size: 13px; margin-top: 6px; display: block; }
+    .mx-field :where(input, select, textarea)[aria-invalid=true], .mx-field .is-invalid { border-color: var(--mx-danger); }
+
+    /* Tables */
+    .mx-table th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; background: #F8FBFD; white-space: nowrap; }
+    .mx-table td { font-size: 14.5px; vertical-align: middle; }
+    .mx-table tbody tr { transition: background .12s; }
+    .mx-table tbody tr:hover { background: #F8FBFD; }
+    .mx-table tbody tr:last-child td { border-bottom: 0; }
+    .mx-table :where(select, input:not([type=checkbox]):not([type=radio])) { min-height: 36px; padding-top: 6px; padding-bottom: 6px; font-size: 14px; }
+    .mx-table select { padding-right: 34px; }
+
+    /* Messages */
+    .mx-flash { border: 1px solid #BFDDF0; display: flex; gap: 10px; align-items: center; }
+    .mx-flash::before { content: "✓"; display: inline-grid; place-items: center; width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: var(--mx-blue); color: #fff; font-size: 13px; }
+    .mx-errors { border: 1px solid #F4C7C7; }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
     @media (max-width: 860px) {
         .mx-body { display: block; }
-        .mx-sidebar { position: fixed; left: -260px; z-index: 20; transition: left .2s; }
+        .mx-sidebar { position: fixed; left: -270px; z-index: 30; transition: left .2s; box-shadow: 0 0 40px rgba(0,0,0,.25); }
         .mx-nav-toggle:checked ~ .mx-sidebar { left: 0; }
-        .mx-burger { display: inline-block; font-size: 24px; cursor: pointer; margin-bottom: 10px; }
-        .mx-main { padding: 20px 16px 40px; }
-        .mx-grid-2, .mx-grid-3 { grid-template-columns: 1fr; }
-        .mx-row { flex-wrap: wrap; }
+        .mx-nav-toggle:checked ~ .mx-nav-scrim { display: block; position: fixed; inset: 0; background: rgba(16, 44, 63, .45); z-index: 25; }
+        .mx-burger { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #fff; border: 1px solid var(--mx-line); font-size: 22px; cursor: pointer; margin-bottom: 14px; }
+        .mx-main { padding: 18px 16px 40px; }
+        .mx-page-head h1 { font-size: 24px; }
+        .mx-head-actions { width: 100%; }
+        .mx-card { padding: 18px 16px; border-radius: 14px; }
+        .mx-grid-2, .mx-grid-3 { grid-template-columns: 1fr; gap: 0 18px; }
+        .mx-row { flex-wrap: wrap; padding: 14px 16px; }
         .mx-table { display: block; overflow-x: auto; }
+        /* 16px stops iOS zooming into the field on focus */
+        :where(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) { font-size: 16px; }
     }
 </style>

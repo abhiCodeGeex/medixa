@@ -15,6 +15,9 @@
 <style>
     .mx-order-row { display: grid; grid-template-columns: 2fr 2fr 90px auto; gap: 10px; align-items: end; margin-bottom: 10px; }
     .mx-order-row .mx-field { margin: 0; }
+    .mx-order-row [data-remove-row] { min-height: 44px; }
+    .mx-product { background: #fff; transition: border-color .15s, box-shadow .15s; }
+    .mx-product:hover { border-color: #A9C1D2; box-shadow: 0 4px 14px rgba(16, 44, 63, .06); }
     .mx-summary td { padding: 6px 0; }
     .mx-summary td:last-child { text-align: right; }
     .mx-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }

@@ -65,6 +65,7 @@
         <div class="mx-site">medixa.com.au</div>
     </div>
 </aside>
+<label for="mx-nav-toggle" class="mx-nav-scrim" aria-hidden="true"></label>
 
 <main class="mx-main">
     <label for="mx-nav-toggle" class="mx-burger" aria-label="Menu">☰</label>

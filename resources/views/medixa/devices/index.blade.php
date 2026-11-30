@@ -3,88 +3,96 @@
 @section('title', 'Devices')
 @section('subheading', 'QR ID cards and NFC wristbands for the participants you manage.')
 
+@push('styles')
+<style>
+    .mx-dev { padding: 0; overflow: hidden; }
+    .mx-dev-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px 24px; border-bottom: 1px solid var(--mx-line); }
+    .mx-dev-name { font-size: 17px; font-weight: 700; text-decoration: none; color: var(--mx-navy); }
+    .mx-dev-name:hover { color: var(--mx-blue); }
+    .mx-dev-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+    .mx-dev-body { padding: 18px 24px; display: grid; gap: 16px; }
+    .mx-dev-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--mx-muted); margin-bottom: 8px; }
+    .mx-dev-url { display: flex; gap: 8px; max-width: 640px; }
+    .mx-dev-url input { flex: 1; min-width: 0; font-size: 13px !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: #F8FBFD; }
+    .mx-dev-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mx-dev-actions form { display: flex; gap: 8px; align-items: center; margin: 0; }
+    .mx-dev-sep { width: 1px; align-self: stretch; background: var(--mx-line); margin: 0 4px; }
+    @media (max-width: 860px) { .mx-dev-head, .mx-dev-body { padding-left: 16px; padding-right: 16px; } .mx-dev-sep { display: none; } }
+</style>
+@endpush
+
 @section('content')
-<div class="mx-card">
-    @if ($participants->isEmpty())
-        <p class="mx-muted">You don't manage any participants yet. Devices appear here for participants where you hold level {{ config('medixa.manage_level', 4) }}.</p>
-    @else
-        <div style="overflow-x:auto">
-        <table class="mx-table">
-            <thead>
-                <tr>
-                    <th>Participant</th>
-                    <th>ID type</th>
-                    <th>ID status</th>
-                    <th>Scan URL</th>
-                    <th>Last accessed</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach ($participants as $p)
-                <tr>
-                    <td>
-                        @if (Route::has('medixa.participants.show'))
-                            <a href="{{ route('medixa.participants.show', $p) }}">{{ $p->full_name }}</a>
-                        @else
-                            {{ $p->full_name }}
-                        @endif
-                    </td>
-                    <td>{{ $idTypes[$p->id_type] ?? ($p->id_type ?: '-') }}</td>
-                    <td>
+@if ($participants->isEmpty())
+    <div class="mx-card">
+        <p class="mx-muted" style="margin:0">You don't manage any participants yet. Devices appear here for participants where you hold level {{ config('medixa.manage_level', 4) }}.</p>
+    </div>
+@else
+    @foreach ($participants as $p)
+        <section class="mx-card mx-dev">
+            <div class="mx-dev-head">
+                <div>
+                    @if (Route::has('medixa.participants.show'))
+                        <a class="mx-dev-name" href="{{ route('medixa.participants.show', $p) }}">{{ $p->full_name }}</a>
+                    @else
+                        <span class="mx-dev-name">{{ $p->full_name }}</span>
+                    @endif
+                    <div class="mx-dev-meta" style="margin-top:6px">
+                        <span class="mx-badge mx-badge-muted">{{ $idTypes[$p->id_type] ?? ($p->id_type ?: '-') }}</span>
                         @if ($p->id_active)
                             <span class="mx-badge mx-badge-ok">Active</span>
                         @else
-                            <span class="mx-badge mx-badge-muted">Deactivated</span>
+                            <span class="mx-badge mx-badge-warn">Deactivated</span>
                         @endif
-                    </td>
-                    <td style="min-width:220px">
-                        <div class="mx-row" style="gap:6px;flex-wrap:nowrap">
-                            <input type="text" readonly value="{{ $p->scanUrl() }}" class="mx-field" style="font-size:12px;min-width:160px" onclick="this.select()" aria-label="Scan URL for {{ $p->full_name }}">
-                            <button type="button" class="mx-btn mx-btn-soft" data-copy="{{ $p->scanUrl() }}">Copy</button>
-                        </div>
-                    </td>
-                    <td>{{ $p->last_accessed_at ? $p->last_accessed_at->diffForHumans() : 'Never' }}</td>
-                    <td>
-                        <div class="mx-row" style="gap:6px;flex-wrap:wrap">
-                            <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.card', $p) }}" target="_blank">ID card</a>
-                            <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.qr', ['participant' => $p, 'download' => 1]) }}">Download QR (SVG)</a>
-                            <button type="button" class="mx-btn mx-btn-soft" data-nfc-supported hidden
-                                    data-nfc-write="{{ $p->scanUrl() }}?t=nfc" data-nfc-name="{{ $p->full_name }}">Write to NFC tag</button>
-                            @if (Route::has('medixa.orders.create'))
-                                <a class="mx-btn mx-btn-soft" href="{{ route('medixa.orders.create', ['participant' => $p->id]) }}">Order card / wristband</a>
-                            @endif
-
-                            <form method="post" action="{{ route('medixa.devices.update', $p) }}" class="mx-row" style="gap:4px">
-                                @csrf @method('PATCH')
-                                <select name="id_type" class="mx-field" aria-label="ID type">
-                                    @foreach ($idTypes as $value => $label)
-                                        <option value="{{ $value }}" @selected($p->id_type === $value)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                                <button type="submit" class="mx-btn mx-btn-soft">Change ID type</button>
-                            </form>
-
-                            <form method="post" action="{{ route('medixa.devices.update', $p) }}">
-                                @csrf @method('PATCH')
-                                <input type="hidden" name="id_active" value="{{ $p->id_active ? 0 : 1 }}">
-                                <button type="submit" class="mx-btn mx-btn-soft">{{ $p->id_active ? 'Deactivate' : 'Reactivate' }}</button>
-                            </form>
-
-                            <form method="post" action="{{ route('medixa.devices.replace', $p) }}"
-                                  onsubmit="return confirm('Replace the ID for {{ addslashes($p->full_name) }}? The current card and NFC tag will stop working immediately.')">
-                                @csrf
-                                <button type="submit" class="mx-btn mx-btn-danger">Replace ID</button>
-                            </form>
-                        </div>
-                    </td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-        </div>
-    @endif
-</div>
+                        <span class="mx-muted">Last scanned {{ $p->last_accessed_at ? $p->last_accessed_at->diffForHumans() : 'never' }}</span>
+                    </div>
+                </div>
+                <div class="mx-dev-actions">
+                    <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.devices.card', $p) }}" target="_blank">ID card</a>
+                    <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.devices.qr', ['participant' => $p, 'download' => 1]) }}">Download QR</a>
+                    <button type="button" class="mx-btn mx-btn-soft mx-btn-sm" data-nfc-supported hidden
+                            data-nfc-write="{{ $p->scanUrl() }}?t=nfc" data-nfc-name="{{ $p->full_name }}">Write to NFC tag</button>
+                    @if (Route::has('medixa.orders.create'))
+                        <a class="mx-btn mx-btn-primary mx-btn-sm" href="{{ route('medixa.orders.create', ['participant' => $p->id]) }}">Order card / wristband</a>
+                    @endif
+                </div>
+            </div>
+            <div class="mx-dev-body">
+                <div>
+                    <div class="mx-dev-label">Scan URL</div>
+                    <div class="mx-dev-url">
+                        <input type="text" readonly value="{{ $p->scanUrl() }}" onclick="this.select()" aria-label="Scan URL for {{ $p->full_name }}">
+                        <button type="button" class="mx-btn mx-btn-soft" data-copy="{{ $p->scanUrl() }}">Copy</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="mx-dev-label">Manage ID</div>
+                    <div class="mx-dev-actions">
+                        <form method="post" action="{{ route('medixa.devices.update', $p) }}">
+                            @csrf @method('PATCH')
+                            <select name="id_type" aria-label="ID type for {{ $p->full_name }}">
+                                @foreach ($idTypes as $value => $label)
+                                    <option value="{{ $value }}" @selected($p->id_type === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="mx-btn mx-btn-soft">Save ID type</button>
+                        </form>
+                        <span class="mx-dev-sep" aria-hidden="true"></span>
+                        <form method="post" action="{{ route('medixa.devices.update', $p) }}">
+                            @csrf @method('PATCH')
+                            <input type="hidden" name="id_active" value="{{ $p->id_active ? 0 : 1 }}">
+                            <button type="submit" class="mx-btn mx-btn-soft">{{ $p->id_active ? 'Deactivate' : 'Reactivate' }}</button>
+                        </form>
+                        <form method="post" action="{{ route('medixa.devices.replace', $p) }}"
+                              onsubmit="return confirm('Replace the ID for {{ addslashes($p->full_name) }}? The current card and NFC tag will stop working immediately.')">
+                            @csrf
+                            <button type="submit" class="mx-btn mx-btn-danger">Replace ID</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    @endforeach
+@endif
 
 <div class="mx-card" style="margin-top:16px">
     <h2 style="margin-top:0;font-size:18px">NFC wristbands</h2>
