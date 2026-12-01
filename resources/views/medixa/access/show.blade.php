@@ -9,8 +9,8 @@
 @endsection
 @push('styles')
 <style>
-    .mx-access-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
-    .mx-access-actions select { padding:4px 6px; }
+    .mx-access-actions { display:flex; gap:8px; align-items:center; flex-wrap:nowrap; }
+    .mx-access-actions select { min-width: 210px; }
     .mx-matrix td, .mx-matrix th { text-align:center; }
     .mx-matrix td:first-child, .mx-matrix th:first-child { text-align:left; }
     .mx-perm-edit { color:#0a7a3e; font-weight:600; }

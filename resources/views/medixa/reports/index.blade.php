@@ -55,7 +55,7 @@
                 <input type="date" id="to" name="to" value="{{ $filters['to']?->format('Y-m-d') }}">
             </div>
             <button type="submit" class="mx-btn mx-btn-soft">Filter</button>
-            <a href="{{ route('medixa.reports.index') }}" class="mx-muted">Reset</a>
+            <a href="{{ route('medixa.reports.index') }}" class="mx-btn mx-btn-link">Reset</a>
         </form>
 
         <div class="mx-card">

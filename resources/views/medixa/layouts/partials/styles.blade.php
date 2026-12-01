@@ -101,6 +101,8 @@
     .mx-btn-soft:hover { background: #D3E9F6; color: var(--mx-blue-dark); }
     .mx-btn-danger:hover { background: #F9D7D7; color: #9B1C1C; }
     .mx-btn-sm { min-height: 32px; }
+    .mx-btn-link { background: none; color: var(--mx-muted); font-weight: 600; padding-left: 12px; padding-right: 12px; }
+    .mx-btn-link:hover { color: var(--mx-blue); background: var(--mx-soft); }
     .mx-btn[disabled], .mx-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 
     /* Badges */
@@ -147,7 +149,10 @@
     .mx-table tbody tr:hover { background: #F8FBFD; }
     .mx-table tbody tr:last-child td { border-bottom: 0; }
     .mx-table :where(select, input:not([type=checkbox]):not([type=radio])) { min-height: 36px; padding-top: 6px; padding-bottom: 6px; font-size: 14px; }
-    .mx-table select { padding-right: 34px; }
+    .mx-table select { padding-right: 34px; min-width: 230px; }
+    /* .mx-row inside a card is a layout helper (heading + button), not another boxed row */
+    .mx-card .mx-row { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; margin-bottom: 14px; }
+    .mx-card .mx-row h2, .mx-card .mx-row h3 { margin: 0; }
 
     /* Messages */
     .mx-flash { border: 1px solid #BFDDF0; display: flex; gap: 10px; align-items: center; }
@@ -169,6 +174,7 @@
         .mx-grid-2, .mx-grid-3 { grid-template-columns: 1fr; gap: 0 18px; }
         .mx-row { flex-wrap: wrap; padding: 14px 16px; }
         .mx-table { display: block; overflow-x: auto; }
+        .mx-table select { min-width: 170px; }
         /* 16px stops iOS zooming into the field on focus */
         :where(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) { font-size: 16px; }
     }

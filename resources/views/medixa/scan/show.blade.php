@@ -23,7 +23,7 @@
 
         @include('medixa.scan.partials.alert-carers', ['participant' => $participant])
 
-        <h2 style="margin:0">Emergency information</h2>
+        <h2 style="margin:0">Important health information</h2>
         @include('medixa.scan.partials.emergency', ['cards' => $cards])
         <p class="mx-muted">In an emergency call 000. Authorised carers and professionals can log in to see the full profile.</p>
     @else

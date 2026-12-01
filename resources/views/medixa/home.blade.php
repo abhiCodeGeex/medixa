@@ -19,6 +19,13 @@
                 <a class="mx-btn mx-btn-outline mx-btn-lg" href="{{ route('medixa.site.how-it-works') }}">See how it works</a>
             </div>
 
+            @auth
+            <div class="mx-login-card" id="login">
+                <h2>Welcome back, {{ auth()->user()->name }}</h2>
+                <p class="mx-muted" style="margin:0 0 14px">You're logged in. Open your dashboard to see your participants, alerts and care notes.</p>
+                <a class="mx-btn mx-btn-primary" href="{{ url('/care') }}">Go to my dashboard</a>
+            </div>
+            @else
             <div class="mx-login-card" id="login">
                 <h2>Already using Medixa? Log in</h2>
                 @if ($errors->any())
@@ -40,6 +47,7 @@
                     <a class="mx-small" style="margin-left:12px" href="{{ route('medixa.password.request') }}">Forgot password?</a>
                 </form>
             </div>
+            @endauth
         </div>
 
         <div>

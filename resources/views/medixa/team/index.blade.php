@@ -4,8 +4,8 @@
 @section('subheading', 'Your organisation and its team. Each team member holds one level that applies to every participant of the organisation.')
 @push('styles')
 <style>
-    .mx-team-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
-    .mx-team-actions select { padding:4px 6px; }
+    .mx-team-actions { display:flex; gap:8px; align-items:center; flex-wrap:nowrap; }
+    .mx-team-actions select { min-width: 210px; }
     .mx-table-wrap { overflow-x:auto; }
 </style>
 @endpush
