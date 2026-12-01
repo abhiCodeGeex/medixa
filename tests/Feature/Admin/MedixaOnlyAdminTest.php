@@ -91,6 +91,33 @@ class MedixaOnlyAdminTest extends TestCase
         $this->assertSame(3, ParticipantAccess::query()->where('participant_id', $participant->id)->where('user_id', $existing->id)->value('level'));
     }
 
+    public function test_admin_sees_and_cancels_pending_invitations(): void
+    {
+        Mail::fake();
+        $participant = Participant::factory()->create();
+        $owner = User::factory()->portal()->create();
+        $organisation = Organisation::createFor($owner, 'Sunrise Care');
+        $admin = $this->admin();
+        $this->actingAs($admin);
+
+        $inviter = app(\App\Services\Medixa\AdminInviter::class);
+        $inviter->toParticipant($participant, 'pending.person@example.com', 1, $admin);
+        $inviter->toOrganisation($organisation, 'pending.staff@example.com', 2, $admin);
+        $participantInvite = Invitation::query()->where('email', 'pending.person@example.com')->firstOrFail();
+
+        Livewire::test(\App\Filament\Resources\Medixa\Participants\RelationManagers\PendingInvitationsRelationManager::class,
+            ['ownerRecord' => $participant, 'pageClass' => EditParticipant::class])
+            ->assertCanSeeTableRecords([$participantInvite])
+            ->callAction(TestAction::make('cancel')->table($participantInvite))
+            ->assertNotified('Invitation to pending.person@example.com cancelled.');
+        $this->assertDatabaseMissing('medixa_invitations', ['id' => $participantInvite->id]);
+
+        $teamInvite = Invitation::query()->where('email', 'pending.staff@example.com')->firstOrFail();
+        Livewire::test(\App\Filament\Resources\Medixa\Organisations\RelationManagers\PendingInvitationsRelationManager::class,
+            ['ownerRecord' => $organisation, 'pageClass' => EditOrganisation::class])
+            ->assertCanSeeTableRecords([$teamInvite]);
+    }
+
     public function test_admin_invites_a_new_team_member_by_email(): void
     {
         Mail::fake();

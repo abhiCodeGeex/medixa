@@ -116,6 +116,7 @@ class AccessGrantsRelationManager extends RelationManager
                             $action->halt();
                         }
                         Notification::make()->title($message)->success()->send();
+                        $this->dispatch('medixa-invitations-changed');
                     }),
             ])
             ->recordActions([

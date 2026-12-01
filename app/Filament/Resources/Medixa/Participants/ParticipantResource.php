@@ -7,6 +7,7 @@ use App\Filament\Resources\Medixa\Participants\Pages\EditParticipant;
 use App\Filament\Resources\Medixa\Participants\Pages\ListParticipants;
 use App\Filament\Resources\Medixa\Participants\Pages\ViewParticipant;
 use App\Filament\Resources\Medixa\Participants\RelationManagers\AccessGrantsRelationManager;
+use App\Filament\Resources\Medixa\Participants\RelationManagers\PendingInvitationsRelationManager;
 use App\Filament\Resources\Medixa\Participants\Schemas\ParticipantForm;
 use App\Filament\Resources\Medixa\Participants\Schemas\ParticipantInfolist;
 use App\Filament\Resources\Medixa\Participants\Tables\ParticipantsTable;
@@ -65,6 +66,7 @@ class ParticipantResource extends Resource
     {
         return [
             AccessGrantsRelationManager::class,
+            PendingInvitationsRelationManager::class,
         ];
     }
 

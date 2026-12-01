@@ -19,9 +19,7 @@ class DeviceController extends Controller
     public function index(Request $request): View
     {
         $participants = Participant::query()
-            ->whereHas('accessGrants', fn ($q) => $q
-                ->where('user_id', $request->user()->id)
-                ->where('level', '>=', (int) config('medixa.manage_level', 4)))
+            ->managedBy($request->user())
             ->orderBy('first_name')->orderBy('last_name')
             ->get();
 

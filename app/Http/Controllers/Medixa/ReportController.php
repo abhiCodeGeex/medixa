@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Medixa;
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -84,10 +83,9 @@ class ReportController extends Controller
     /** @return list<int> */
     private function managedIds(User $user): array
     {
-        return ParticipantAccess::query()
-            ->where('user_id', $user->id)
-            ->where('level', '>=', (int) config('medixa.manage_level', 4))
-            ->pluck('participant_id')
+        return Participant::query()
+            ->managedBy($user)
+            ->pluck('id')
             ->map(fn ($id): int => (int) $id)
             ->all();
     }

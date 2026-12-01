@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
-use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
 use App\Services\Medixa\AccessLogger;
@@ -19,16 +18,9 @@ class AccessController extends Controller
     /** Sidebar "Access": every participant the user manages. */
     public function index(Request $request): View
     {
-        $manageLevel = (int) config('medixa.manage_level', 4);
-
-        $userId = $request->user()->id;
-
         // Direct level-4 grant, or level 4 in the participant's organisation.
         $participants = Participant::query()
-            ->where(fn ($q) => $q
-                ->whereHas('accessGrants', fn ($g) => $g->where('user_id', $userId)->where('level', '>=', $manageLevel))
-                ->orWhereIn('organisation_id', OrganisationMember::query()->select('organisation_id')
-                    ->where('user_id', $userId)->where('level', '>=', $manageLevel)))
+            ->managedBy($request->user())
             ->with([
                 'organisation',
                 'accessGrants' => fn ($q) => $q->with('user')->orderByDesc('level')->orderBy('created_at'),

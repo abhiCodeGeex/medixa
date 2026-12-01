@@ -30,6 +30,13 @@
         ['Reports', 'medixa.reports.index'],
         ['Settings', 'medixa.settings'],
     ];
+    // Access, Devices, Orders and Reports only work for participants you manage (level 4, directly or
+    // through your team). Family, support workers and clinicians don't see menu items that would be empty.
+    $managerOnly = ['medixa.access.index', 'medixa.devices.index', 'medixa.orders.index', 'medixa.reports.index'];
+    $managesAny = auth()->check() && \App\Models\Medixa\Participant::query()->managedBy(auth()->user())->exists();
+    if (! $managesAny) {
+        $nav = array_values(array_filter($nav, fn (array $item): bool => ! in_array($item[1], $managerOnly, true)));
+    }
 @endphp
 <input type="checkbox" id="mx-nav-toggle" class="mx-nav-toggle" aria-hidden="true">
 <aside class="mx-sidebar">

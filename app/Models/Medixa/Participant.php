@@ -126,6 +126,22 @@ class Participant extends Model
         });
     }
 
+    /**
+     * Participants the user manages: level >= manage_level given directly, or held in the
+     * participant's organisation. The one definition used by Access, Devices, Reports, Orders and the menu
+     * (same rule as SectionPermissions::canManage, which takes the higher of the two).
+     */
+    public function scopeManagedBy(Builder $query, User $user): Builder
+    {
+        $manageLevel = (int) config('medixa.manage_level', 4);
+
+        return $query->where(function (Builder $q) use ($user, $manageLevel): void {
+            $q->whereHas('accessGrants', fn (Builder $g) => $g->where('user_id', $user->id)->where('level', '>=', $manageLevel))
+                ->orWhereIn('organisation_id', OrganisationMember::query()->select('organisation_id')
+                    ->where('user_id', $user->id)->where('level', '>=', $manageLevel));
+        });
+    }
+
     /** Access-checked URL of the participant's photo, or null when none is uploaded. */
     public function photoUrl(): ?string
     {

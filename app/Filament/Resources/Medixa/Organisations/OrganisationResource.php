@@ -9,6 +9,7 @@ use App\Filament\Resources\Medixa\Organisations\Pages\ListOrganisations;
 use App\Filament\Resources\Medixa\Organisations\Pages\ViewOrganisation;
 use App\Filament\Resources\Medixa\Organisations\RelationManagers\MembersRelationManager;
 use App\Filament\Resources\Medixa\Organisations\RelationManagers\ParticipantsRelationManager;
+use App\Filament\Resources\Medixa\Organisations\RelationManagers\PendingInvitationsRelationManager;
 use App\Models\Medixa\Organisation;
 use App\Models\User;
 use BackedEnum;
@@ -117,6 +118,7 @@ class OrganisationResource extends Resource
         return [
             MembersRelationManager::class,
             ParticipantsRelationManager::class,
+            PendingInvitationsRelationManager::class,
         ];
     }
 

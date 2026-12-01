@@ -247,12 +247,8 @@ class OrderController extends Controller
     /** @return Collection<int, Participant> */
     private function managedParticipants(User $user): Collection
     {
-        $permissions = app(SectionPermissions::class);
-
-        return Participant::query()->accessibleBy($user)
+        return Participant::query()->managedBy($user)
             ->orderBy('first_name')->orderBy('last_name')
-            ->get()
-            ->filter(fn (Participant $p) => $permissions->canManage($user, $p))
-            ->values();
+            ->get();
     }
 }
