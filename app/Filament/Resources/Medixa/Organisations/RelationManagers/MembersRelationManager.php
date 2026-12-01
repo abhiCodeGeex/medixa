@@ -7,6 +7,9 @@ use App\Models\Medixa\Organisation;
 use App\Models\Medixa\OrganisationMember;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
+use App\Services\Medixa\AdminInviter;
+use Filament\Forms\Components\TextInput;
+use InvalidArgumentException;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -94,6 +97,27 @@ class MembersRelationManager extends RelationManager
                     ->label('Add member')
                     ->mutateDataUsing(fn (array $data): array => [...$data, 'added_by' => auth()->id()])
                     ->after(fn (OrganisationMember $record) => $this->logChange($record, 'Member added at level '.$record->level)),
+                Action::make('inviteByEmail')
+                    ->label('Invite by email')
+                    ->icon('heroicon-o-envelope')
+                    ->color('gray')
+                    ->modalSubmitActionLabel('Send invitation')
+                    ->modalDescription('For someone who may not have an account yet. They get an email link to create an account and join this organisation at the level you choose.')
+                    ->schema([
+                        TextInput::make('email')->email()->required()->maxLength(255),
+                        Select::make('level')->options(fn (): array => static::levelOptions())->default(2)->required(),
+                    ])
+                    ->action(function (array $data, Action $action): void {
+                        /** @var Organisation $organisation */
+                        $organisation = $this->getOwnerRecord();
+                        try {
+                            $message = app(AdminInviter::class)->toOrganisation($organisation, $data['email'], (int) $data['level'], auth()->user());
+                        } catch (InvalidArgumentException $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+                            $action->halt();
+                        }
+                        Notification::make()->title($message)->success()->send();
+                    }),
             ])
             ->recordActions([
                 EditAction::make()

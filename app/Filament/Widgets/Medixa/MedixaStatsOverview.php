@@ -14,7 +14,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** Medixa counts, shown above the admin Participants list. */
 class MedixaStatsOverview extends StatsOverviewWidget
 {
-    // Shown on the Participants list only (the admin home is a custom page without widgets).
+    // Not discovered: shown on the Participants list and on the Medixa admin home (MedixaHome).
     protected static bool $isDiscovered = false;
 
     protected ?string $pollingInterval = null;

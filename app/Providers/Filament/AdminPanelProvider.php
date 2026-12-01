@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\ScanLinkAppAuthentication;
 use App\Filament\Pages\AdminHome;
+use App\Filament\Pages\ChangePassword;
+use App\Filament\Pages\Medixa\MedixaHome;
 use Filament\Auth\Pages\EditProfile;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -28,6 +30,58 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
+    {
+        return $this->registerContent($this->basePanel($panel));
+    }
+
+    /**
+     * With the ScanLink site switched off (Medixa's default) the admin panel holds only Medixa:
+     * its resources, the participant template, a Medixa home and the admin's profile. ScanLink's
+     * clients, resellers, code/label orders, pricing and email log are not registered at all, so
+     * their URLs 404. With MEDIXA_SCANLINK_SITE=true the full ScanLink admin comes back.
+     */
+    private function registerContent(Panel $panel): Panel
+    {
+        if (config('medixa.scanlink_site')) {
+            return $panel
+                ->navigationGroups([
+                    NavigationGroup::make('Client')->icon(Heroicon::OutlinedBuildingOffice2)->collapsible(),
+                    NavigationGroup::make('Reseller')->icon(Heroicon::OutlinedTicket)->collapsible(),
+                    NavigationGroup::make('Order')->icon(Heroicon::OutlinedShoppingCart)->collapsible(),
+                    NavigationGroup::make('Settings')->icon(Heroicon::OutlinedCog6Tooth)->collapsible(),
+                    NavigationGroup::make('Reports')->icon(Heroicon::OutlinedEnvelopeOpen)->collapsible(),
+                ])
+                ->navigationItems([$this->profileItem('Settings')])
+                ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
+                ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
+                ->pages([AdminHome::class])
+                ->homeUrl(fn (): string => AdminHome::getUrl());
+        }
+
+        return $panel
+            ->navigationGroups([
+                NavigationGroup::make('Medixa')->collapsible(false),
+                NavigationGroup::make('Account')->collapsible(false),
+            ])
+            ->navigationItems([$this->profileItem('Account')])
+            ->discoverResources(in: app_path('Filament/Resources/Medixa'), for: 'App\\Filament\\Resources\\Medixa')
+            ->discoverPages(in: app_path('Filament/Pages/Medixa'), for: 'App\\Filament\\Pages\\Medixa')
+            ->pages([MedixaHome::class, ChangePassword::class])
+            ->homeUrl(fn (): string => MedixaHome::getUrl());
+    }
+
+    private function profileItem(string $group): NavigationItem
+    {
+        // Replaces Settings → Change Password with Profile (same page as user menu).
+        return NavigationItem::make('Profile')
+            ->url(fn (): string => EditProfile::getUrl(panel: 'admin'))
+            ->icon(Heroicon::OutlinedUserCircle)
+            ->group($group)
+            ->sort(4)
+            ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.auth.profile'));
+    }
+
+    private function basePanel(Panel $panel): Panel
     {
         return $panel
             ->default()
@@ -66,28 +120,6 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch()
             ->globalSearchDebounce('400ms')
             ->collapsibleNavigationGroups()
-            ->navigationGroups([
-                NavigationGroup::make('Client')->icon(Heroicon::OutlinedBuildingOffice2)->collapsible(),
-                NavigationGroup::make('Reseller')->icon(Heroicon::OutlinedTicket)->collapsible(),
-                NavigationGroup::make('Order')->icon(Heroicon::OutlinedShoppingCart)->collapsible(),
-                NavigationGroup::make('Settings')->icon(Heroicon::OutlinedCog6Tooth)->collapsible(),
-                NavigationGroup::make('Reports')->icon(Heroicon::OutlinedEnvelopeOpen)->collapsible(),
-            ])
-            ->navigationItems([
-                // Replaces Settings → Change Password with Profile (same page as user menu).
-                NavigationItem::make('Profile')
-                    ->url(fn (): string => EditProfile::getUrl(panel: 'admin'))
-                    ->icon(Heroicon::OutlinedUserCircle)
-                    ->group('Settings')
-                    ->sort(4)
-                    ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.auth.profile')),
-            ])
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
-            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
-            ->pages([
-                AdminHome::class,
-            ])
-            ->homeUrl(fn (): string => AdminHome::getUrl())
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,

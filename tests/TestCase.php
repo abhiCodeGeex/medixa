@@ -14,7 +14,8 @@ abstract class TestCase extends BaseTestCase
         // cache — the container sets CACHE_STORE=redis, and phpunit.xml's array value
         // is not forced, so persisted settings (e.g. label / form-builder prices) would
         // otherwise leak between test runs.
-        foreach ([
+        // Overrides first: with + the left-hand key wins.
+        foreach ($this->envOverrides() + [
             'APP_ENV' => 'testing',
             'DB_CONNECTION' => 'sqlite',
             'DB_DATABASE' => ':memory:',
@@ -42,6 +43,17 @@ abstract class TestCase extends BaseTestCase
         }
 
         return parent::createApplication();
+    }
+
+    /**
+     * Env values a test class needs before the app (and its Filament panels) boot,
+     * e.g. ['MEDIXA_SCANLINK_SITE' => 'false']. They win over the defaults above.
+     *
+     * @return array<string, string>
+     */
+    protected function envOverrides(): array
+    {
+        return [];
     }
 
     protected function setUp(): void
