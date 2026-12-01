@@ -34,6 +34,9 @@ See `docs/medixa-assumptions.md` for each requirement and every decision taken.
 
 ## Settings (`.env.docker` / `config/medixa.php`)
 
+The containers read `.env.docker` only when they are created. After changing it (for example adding
+push or Stripe keys), run `docker compose up -d app queue scheduler` so the new values are picked up.
+
 | Setting | Purpose |
 |---|---|
 | `MEDIXA_ENABLED_TEMPLATES` | ScanLink profile templates left visible (default `asset`) |
