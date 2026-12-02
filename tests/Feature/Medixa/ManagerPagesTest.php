@@ -24,11 +24,20 @@ class ManagerPagesTest extends TestCase
             $page->assertDontSee('href="'.$url.'"', false);
         }
         $page->assertSee('href="'.route('medixa.participants.index').'"', false)
-            ->assertSee('href="'.route('medixa.team.index').'"', false);
+            ->assertDontSee('href="'.route('medixa.team.index').'"', false);
 
         $this->actingAs($participant->owner)->get(route('medixa.dashboard'))
             ->assertSee('href="'.route('medixa.devices.index').'"', false)
-            ->assertSee('href="'.route('medixa.reports.index').'"', false);
+            ->assertSee('href="'.route('medixa.reports.index').'"', false)
+            ->assertSee('href="'.route('medixa.team.index').'"', false);
+
+        // A level-2 team member manages nobody but still sees Team (to see the team or leave it).
+        $organisation = \App\Models\Medixa\Organisation::createFor($participant->owner, 'Sunrise Care');
+        $worker = $this->careUser();
+        $organisation->members()->create(['user_id' => $worker->id, 'level' => 2]);
+        $this->actingAs($worker)->get(route('medixa.dashboard'))
+            ->assertSee('href="'.route('medixa.team.index').'"', false)
+            ->assertDontSee('href="'.route('medixa.devices.index').'"', false);
     }
 
     public function test_a_team_level_4_manager_sees_the_organisations_participants_on_every_manager_page(): void

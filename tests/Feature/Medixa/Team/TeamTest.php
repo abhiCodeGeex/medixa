@@ -34,8 +34,24 @@ class TeamTest extends TestCase
 
     public function test_user_without_organisation_sees_create_form(): void
     {
-        $this->actingAs($this->careUser())->get(route('medixa.team.index'))
+        // A manager: owns (level 4 on) at least one participant.
+        $owner = $this->careUser();
+        $this->participantFor($owner);
+
+        $this->actingAs($owner)->get(route('medixa.team.index'))
             ->assertOk()->assertSee('Create your organisation');
+    }
+
+    public function test_someone_who_manages_nobody_cannot_create_an_organisation(): void
+    {
+        // Family member: level 1 on someone else's participant only.
+        $family = $this->userWithLevel($this->participantFor(), 1);
+
+        $this->actingAs($family)->get(route('medixa.team.index'))
+            ->assertRedirect(route('medixa.participants.index'))->assertSessionHas('status');
+        $this->actingAs($family)->post(route('medixa.team.store'), ['name' => 'Not allowed'])
+            ->assertRedirect(route('medixa.participants.index'));
+        $this->assertSame(0, Organisation::query()->count());
     }
 
     public function test_create_organisation_makes_owner_a_level_4_member_and_moves_participants(): void

@@ -26,13 +26,16 @@ use Illuminate\View\View;
  */
 class TeamController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $user = $request->user();
         $organisation = Organisation::currentFor($user);
         $levels = (array) config('medixa.levels', []);
 
         if (! $organisation) {
+            if (! $this->canCreateOrganisation($user)) {
+                return $this->notYetAManager();
+            }
             $movable = $this->movableParticipants($user)->count();
 
             return view('medixa.team.create', compact('movable'));
@@ -59,6 +62,9 @@ class TeamController extends Controller
         $user = $request->user();
         if (Organisation::currentFor($user)) {
             return redirect()->route('medixa.team.index')->withErrors(['name' => 'You already belong to an organisation.']);
+        }
+        if (! $this->canCreateOrganisation($user)) {
+            return $this->notYetAManager();
         }
 
         $data = $request->validate($this->detailRules() + ['move_participants' => ['nullable', 'boolean']]);
@@ -272,5 +278,21 @@ class TeamController extends Controller
             'abn' => ['nullable', 'string', 'max:20'],
             'phone' => ['nullable', 'string', 'max:40'],
         ];
+    }
+
+    /**
+     * Organisations are for providers. Only someone who already manages a participant (Level 4,
+     * e.g. after adding their first participant) can create one; a family member or worker who was
+     * only invited to someone else's participant cannot, and does not see Team in the menu.
+     */
+    private function canCreateOrganisation(User $user): bool
+    {
+        return Participant::query()->managedBy($user)->exists();
+    }
+
+    private function notYetAManager(): RedirectResponse
+    {
+        return redirect()->route('medixa.participants.index')
+            ->with('status', 'Teams are for providers. Add a participant first: once you manage a participant you can set up your organisation and invite your staff.');
     }
 }
