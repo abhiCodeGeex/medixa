@@ -21,7 +21,7 @@ class SitePagesTest extends TestCase
         return [
             'how it works' => ['medixa.site.how-it-works', '/how-it-works', 'How Medixa works'],
             'ndis providers' => ['medixa.site.ndis-providers', '/ndis-providers', 'Medixa for NDIS providers'],
-            'id and bracelet' => ['medixa.site.id-bracelet', '/id-and-bracelet', 'Medixa ID card and bracelet'],
+            'id and wristband' => ['medixa.site.id-wristband', '/id-and-wristband', 'Medixa ID card and wristband'],
             'security' => ['medixa.site.security', '/security', 'Security at Medixa'],
             'resources' => ['medixa.site.resources', '/resources', 'Resources and FAQ'],
             'privacy' => ['medixa.site.privacy', '/privacy-policy', 'Privacy policy'],

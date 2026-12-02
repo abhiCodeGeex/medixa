@@ -19,7 +19,7 @@
             <div class="mx-step"><h3>Encrypted in transit and at rest</h3><p>All traffic uses HTTPS (TLS). Sensitive participant fields are encrypted in the database.</p></div>
             <div class="mx-step"><h3>Role-based access</h3><p>Each person is given an access level for each participant and sees only the sections that level allows.</p></div>
             <div class="mx-step"><h3>Audit log of every access</h3><p>Every scan, view and edit is logged with who, what and when, and can be reviewed by the provider.</p></div>
-            <div class="mx-step"><h3>Lost cards and bracelets</h3><p>An ID can be deactivated straight away and replaced. A deactivated QR code or NFC tag no longer opens the profile.</p></div>
+            <div class="mx-step"><h3>Lost cards and wristbands</h3><p>An ID can be deactivated straight away and replaced. A deactivated QR code or NFC tag no longer opens the profile.</p></div>
             <div class="mx-step"><h3>Emergency view is limited</h3><p>Scanning without logging in shows only the emergency information the participant has chosen to share.</p></div>
             <div class="mx-step"><h3>Australian hosting (planned)</h3><p>We plan to host Medixa and store participant data in Australian data centres.</p></div>
         </div>

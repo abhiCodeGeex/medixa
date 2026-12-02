@@ -196,7 +196,6 @@ return [
         'qr' => 'QR ID card',
         'nfc' => 'NFC wristband',
         'qr_nfc' => 'QR + NFC',
-        'bracelet' => 'Bracelet',
     ],
 
     'statuses' => [

@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Route;
 Route::controller(SiteController::class)->name('medixa.site.')->group(function (): void {
     Route::get('/how-it-works', 'howItWorks')->name('how-it-works');
     Route::get('/ndis-providers', 'ndisProviders')->name('ndis-providers');
-    Route::get('/id-and-bracelet', 'idBracelet')->name('id-bracelet');
+    Route::get('/id-and-wristband', 'idWristband')->name('id-wristband');
+    // Old address (the ID type "bracelet" was renamed to wristband): keep links working.
+    Route::permanentRedirect('/id-and-bracelet', '/id-and-wristband');
     Route::get('/security', 'security')->name('security');
     Route::get('/resources', 'resources')->name('resources');
     Route::get('/privacy-policy', 'privacy')->name('privacy');

@@ -1,6 +1,6 @@
 @extends('medixa.layouts.public')
 
-@section('title', 'Medixa ID card and bracelet')
+@section('title', 'Medixa ID card and wristband')
 
 @push('styles')
     @include('medixa.site.partials.styles')
@@ -8,23 +8,23 @@
 
 @section('content')
 @include('medixa.site.partials.page-hero', [
-    'eyebrow' => 'ID & bracelet',
-    'title' => 'Medixa ID card and bracelet',
-    'intro' => 'One ID. Two ways to connect. QR + NFC built into a simple participant bracelet.',
+    'eyebrow' => 'ID & wristband',
+    'title' => 'Medixa ID card and wristband',
+    'intro' => 'One ID. Two ways to connect. QR + NFC built into a simple participant wristband.',
 ])
 
 <section class="mx-sec">
     <div class="mx-wrap mx-split">
         <div>
             <h2>Scan it. Tap it. Access it.</h2>
-            <p class="mx-copy">The bracelet carries a QR code and an NFC chip that both open the participant's secure Medixa profile. Neither stores health information itself — they hold a link that only works while the ID is active.</p>
+            <p class="mx-copy">The wristband carries a QR code and an NFC chip that both open the participant's secure Medixa profile. Neither stores health information itself — they hold a link that only works while the ID is active.</p>
             <ul class="mx-list" style="margin-top:14px">
                 <li><strong>QR ID card</strong> — print it from Medixa for a wallet, lanyard or bag.</li>
-                <li><strong>NFC bracelet</strong> — tap with a compatible phone; the QR code works as a backup.</li>
+                <li><strong>NFC wristband</strong> — tap with a compatible phone; the QR code works as a backup.</li>
                 <li><strong>Lost or damaged?</strong> Deactivate the old ID in Medixa and link a replacement.</li>
             </ul>
         </div>
-        @include('medixa.site.partials.bracelet')
+        @include('medixa.site.partials.wristband')
     </div>
 </section>
 

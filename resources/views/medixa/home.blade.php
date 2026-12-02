@@ -78,8 +78,8 @@
             <h2>Simple to access. <span class="mx-blue">Powerful for care.</span></h2>
         </div>
         <div class="mx-grid-3" style="margin-top:28px">
-            <div class="mx-step"><div class="mx-num">01 SCAN</div><h3>Scan the QR code</h3><p>Scan the QR code on a participant's Medixa ID card or bracelet with any phone camera.</p></div>
-            <div class="mx-step"><div class="mx-num">02 TAP</div><h3>Tap the bracelet</h3><p>Tap an NFC-enabled Medixa bracelet against a phone to open the same secure profile.</p></div>
+            <div class="mx-step"><div class="mx-num">01 SCAN</div><h3>Scan the QR code</h3><p>Scan the QR code on a participant's Medixa ID card or wristband with any phone camera.</p></div>
+            <div class="mx-step"><div class="mx-num">02 TAP</div><h3>Tap the wristband</h3><p>Tap an NFC-enabled Medixa wristband against a phone to open the same secure profile.</p></div>
             <div class="mx-step"><div class="mx-num">03 SUPPORT</div><h3>Give better care</h3><p>Authorised people see the information appropriate to their role, so care is safer and more consistent.</p></div>
         </div>
     </div>
@@ -114,15 +114,15 @@
 <section class="mx-sec">
     <div class="mx-wrap mx-split">
         <div>
-            <span class="mx-eyebrow">ID &amp; bracelet</span>
-            <h2>One ID. Two ways to connect. <span class="mx-blue">QR + NFC built into a simple participant bracelet.</span></h2>
+            <span class="mx-eyebrow">ID &amp; wristband</span>
+            <h2>One ID. Two ways to connect. <span class="mx-blue">QR + NFC built into a simple participant wristband.</span></h2>
             <p class="mx-lead">Scan it. Tap it. Access it.</p>
             <p class="mx-copy"><a href="https://medixa.com.au/">https://medixa.com.au/</a></p>
             <div class="mx-actions">
-                <a class="mx-btn mx-btn-soft" href="{{ route('medixa.site.id-bracelet') }}">About the ID card and bracelet</a>
+                <a class="mx-btn mx-btn-soft" href="{{ route('medixa.site.id-wristband') }}">About the ID card and wristband</a>
             </div>
         </div>
-        @include('medixa.site.partials.bracelet')
+        @include('medixa.site.partials.wristband')
     </div>
 </section>
 

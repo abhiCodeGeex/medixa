@@ -29,7 +29,7 @@
         <p>Medixa is an information-sharing tool. It does not provide medical advice and does not replace emergency services. In an emergency, call 000.</p>
 
         <h2>Lost IDs</h2>
-        <p>If a Medixa ID card or bracelet is lost or stolen, deactivate it in Medixa as soon as possible.</p>
+        <p>If a Medixa ID card or wristband is lost or stolen, deactivate it in Medixa as soon as possible.</p>
 
         <h2>Availability</h2>
         <p>We aim to keep Medixa available but cannot guarantee it will always be uninterrupted or error-free.</p>

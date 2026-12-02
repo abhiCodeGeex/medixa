@@ -24,9 +24,9 @@ class SiteController extends Controller
         return view('medixa.site.ndis-providers');
     }
 
-    public function idBracelet(): View
+    public function idWristband(): View
     {
-        return view('medixa.site.id-bracelet');
+        return view('medixa.site.id-wristband');
     }
 
     public function security(): View

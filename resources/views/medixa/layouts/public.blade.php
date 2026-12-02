@@ -38,7 +38,7 @@
     <div class="mx-wrap">
         <a href="{{ route('marketing.home') }}" aria-label="{{ config('medixa.brand.name') }} home"><img src="{{ config('medixa.brand.logo') }}" alt="{{ config('medixa.brand.name') }}"></a>
         <nav class="mx-pub-nav">
-            @foreach ([['How it works', 'medixa.site.how-it-works'], ['For NDIS providers', 'medixa.site.ndis-providers'], ['ID & bracelet', 'medixa.site.id-bracelet'], ['Security', 'medixa.site.security'], ['Resources', 'medixa.site.resources']] as [$label, $name])
+            @foreach ([['How it works', 'medixa.site.how-it-works'], ['For NDIS providers', 'medixa.site.ndis-providers'], ['ID & wristband', 'medixa.site.id-wristband'], ['Security', 'medixa.site.security'], ['Resources', 'medixa.site.resources']] as [$label, $name])
                 @if (Route::has($name))<a href="{{ route($name) }}">{{ $label }}</a>@endif
             @endforeach
             @auth

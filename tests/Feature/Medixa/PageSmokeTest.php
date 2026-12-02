@@ -68,7 +68,7 @@ class PageSmokeTest extends TestCase
         $alex = Participant::query()->where('first_name', 'Alex')->firstOrFail();
 
         $problems = [];
-        foreach (['/', '/how-it-works', '/ndis-providers', '/id-and-bracelet', '/security', '/resources', '/privacy-policy', '/terms-of-use',
+        foreach (['/', '/how-it-works', '/ndis-providers', '/id-and-wristband', '/security', '/resources', '/privacy-policy', '/terms-of-use',
             '/contact-us', '/care/login', '/care/register', '/care/forgot-password', '/care/app', '/m/'.$alex->scan_token] as $url) {
             $status = $this->get($url)->getStatusCode();
             if ($status !== 200) {

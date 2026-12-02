@@ -26,6 +26,9 @@ abstract class TestCase extends BaseTestCase
             // token is set — so tests were minting real short links for fake localhost
             // profiles in the account, and URL assertions depended on the network.
             'SCANLINK_SHORT_URL_API_TOKEN' => '',
+            // Same for the local TinyURL service: tests that need short links fake it themselves.
+            'TINYURL_SERVICE_URL' => '',
+            'TINYURL_SERVICE_KEY' => '',
             // Inherited ScanLink tests cover every template; MedixaSetupTest covers the filter.
             'MEDIXA_ENABLED_TEMPLATES' => '*',
             // Inherited ScanLink portal tests need the portal on; MedixaAccountRulesTest turns it off.

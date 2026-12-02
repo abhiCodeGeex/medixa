@@ -27,10 +27,10 @@
             </details>
             <details>
                 <summary>Do I need an app to scan?</summary>
-                <p>No. The QR code opens in any phone browser. NFC bracelets work with phones that support NFC.</p>
+                <p>No. The QR code opens in any phone browser. NFC wristbands work with phones that support NFC.</p>
             </details>
             <details>
-                <summary>What happens if a card or bracelet is lost?</summary>
+                <summary>What happens if a card or wristband is lost?</summary>
                 <p>Deactivate it in Medixa and it stops working straight away. You can then link a replacement.</p>
             </details>
             <details>

@@ -42,7 +42,7 @@
     .mx-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
     .mx-cta { text-align: center; padding: 56px 0; }
     .mx-cta h2 { color: #fff; margin: 0 0 22px; font-size: clamp(24px, 3.2vw, 34px); }
-    /* ID card + bracelet graphics */
+    /* ID card + wristband graphics */
     .mx-id-card { background: #fff; border: 1px solid var(--mx-line); border-radius: 20px; padding: 22px; box-shadow: 0 14px 34px rgba(24,62,85,.10); display: flex; gap: 18px; align-items: center; justify-content: space-between; }
     .mx-id-label { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: var(--mx-blue); }
     .mx-id-card strong { display: block; font-size: 20px; margin-top: 6px; }
@@ -57,8 +57,8 @@
     .mx-profile-row:last-child { border-bottom: 0; }
     .mx-dot-ok { color: #1E8E5A; font-weight: 700; }
     .mx-warn-txt { color: var(--mx-warn); font-weight: 700; }
-    .mx-bracelet { display: flex; justify-content: center; }
-    .mx-bracelet svg { width: 100%; max-width: 460px; height: auto; }
+    .mx-wristband { display: flex; justify-content: center; }
+    .mx-wristband svg { width: 100%; max-width: 460px; height: auto; }
     .mx-login-card { background: #fff; border: 1px solid var(--mx-line); border-radius: 18px; padding: 20px 22px; margin-top: 26px; max-width: 560px; }
     .mx-login-card h2 { font-size: 18px; margin: 0 0 12px; }
     .mx-login-card .mx-field { margin-bottom: 12px; }

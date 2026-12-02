@@ -64,7 +64,7 @@ class MedixaDemoSeeder extends Seeder
             ['Alex', 'Smith', '1994-03-12', 'active', 'qr_nfc', ['fam' => 1, 'worker' => 2, 'nurse' => 3], 2],
             ['Jane', 'Brown', '1988-07-02', 'active', 'qr', ['worker' => 2, 'nurse' => 3], 26],
             ['Michael', 'Jones', '2001-11-20', 'needs_attention', 'nfc', ['worker' => 2, 'nurse' => 3], 72],
-            ['Emily', 'Wilson', '1979-01-30', 'active', 'bracelet', ['nurse' => 3], 96],
+            ['Emily', 'Wilson', '1979-01-30', 'active', 'nfc', ['nurse' => 3], 96],
         ];
 
         foreach ($people as [$first, $last, $dob, $status, $idType, $grants, $hoursAgo]) {
