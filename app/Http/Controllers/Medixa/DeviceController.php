@@ -40,7 +40,7 @@ class DeviceController extends Controller
             $headers['Content-Disposition'] = 'attachment; filename="medixa-qr-'.$participant->id.'.svg"';
         }
 
-        return response($qr->svg($participant->scanUrl(), $size), 200, $headers);
+        return response($qr->svg($participant->qrLink(), $size), 200, $headers);
     }
 
     public function card(Request $request, Participant $participant, QrCodeService $qr): View
@@ -49,8 +49,9 @@ class DeviceController extends Controller
 
         return view('medixa.devices.card', [
             'participant' => $participant,
-            'qrSvg' => $qr->svg($participant->scanUrl(), 200),
-            'scanUrl' => $participant->scanUrl(),
+            'qrSvg' => $qr->svg($participant->qrLink(), 200),
+            'qrLink' => $participant->qrLink(),
+            'nfcLink' => $participant->nfcLink(),
         ]);
     }
 

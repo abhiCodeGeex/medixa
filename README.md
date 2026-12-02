@@ -47,6 +47,11 @@ See `docs/medixa-assumptions.md` for each requirement and every decision taken.
 The containers read `.env.docker` only when they are created. After changing it (for example adding
 push or Stripe keys), run `docker compose up -d app queue scheduler` so the new values are picked up.
 
+**Short links (QR + wristband).** Participant IDs use the same TinyURL service as ScanLink
+(`tinyurl-service/`, see its README). Set `TINYURL_SERVICE_URL` and `TINYURL_SERVICE_KEY` in `.env.docker`,
+recreate the containers, then run `php artisan medixa:short-links` once for existing participants. New
+participants and replaced IDs get short links automatically; without the service the long links are used.
+
 | Setting | Purpose |
 |---|---|
 | `MEDIXA_ENABLED_TEMPLATES` | ScanLink profile templates left visible (default `asset`) |

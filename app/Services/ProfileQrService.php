@@ -9,7 +9,6 @@ use chillerlan\QRCode\Data\QRMatrix;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use TCPDF;
@@ -718,75 +717,17 @@ class ProfileQrService
     }
 
     /**
-     * Whether any shortener is set up: the Medixa TinyURL service (TINYURL_SERVICE_URL +
-     * TINYURL_SERVICE_KEY), or the TinyURL API token used until now.
+     * Whether any shortener is set up: the TinyURL service (TINYURL_SERVICE_URL +
+     * TINYURL_SERVICE_KEY), or the TinyURL API token used until now. See ShortUrlClient.
      */
     public function shorteningConfigured(): bool
     {
-        return $this->tinyUrlServiceConfigured() || filled(config('scanlink.short_url_api_token'));
+        return app(ShortUrlClient::class)->isConfigured();
     }
 
-    protected function tinyUrlServiceConfigured(): bool
-    {
-        return filled(config('scanlink.tinyurl_service.url')) && filled(config('scanlink.tinyurl_service.key'));
-    }
-
-    /**
-     * The service takes over when it is configured; otherwise the TinyURL API as before.
-     * Either way null means "no short link" and the caller keeps the long URL.
-     */
+    /** Short link for the profile (external_id = profile id), or null to keep the long URL. */
     protected function shorten(string $url, Profile $profile): ?string
     {
-        if ($this->tinyUrlServiceConfigured()) {
-            return $this->shortenViaService($url, $profile);
-        }
-
-        return $this->shortenUrl($url, (string) config('scanlink.short_url_api_token'));
-    }
-
-    /**
-     * The separate TinyURL service: POST /api/v1/short-urls with this client's API key. The
-     * service keeps its own record of the link; Medixa stores the returned short_url in
-     * profiles.shorturl exactly as it stored the TinyURL one.
-     */
-    protected function shortenViaService(string $url, Profile $profile): ?string
-    {
-        try {
-            $response = Http::timeout(10)
-                ->withToken((string) config('scanlink.tinyurl_service.key'))
-                ->acceptJson()
-                ->post(rtrim((string) config('scanlink.tinyurl_service.url'), '/').'/api/v1/short-urls', [
-                    'url' => $url,
-                    'external_id' => (string) $profile->id,
-                ]);
-
-            if (! $response->successful()) {
-                return null;
-            }
-
-            $short = $response->json('data.short_url');
-
-            return is_string($short) && $short !== '' ? $short : null;
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
-    protected function shortenUrl(string $url, string $token): ?string
-    {
-        try {
-            // Legacy parity (classes/shortURL.php shortenUrl): TinyURL create API —
-            // POST with a Bearer token, body {"url": <longUrl>}, returns data.tiny_url.
-            $response = Http::timeout(10)
-                ->withToken($token)
-                ->acceptJson()
-                ->post('https://api.tinyurl.com/create', ['url' => $url]);
-
-            $short = $response->json('data.tiny_url');
-
-            return is_string($short) && $short !== '' ? $short : null;
-        } catch (\Throwable) {
-            return null;
-        }
+        return app(ShortUrlClient::class)->shorten($url, (string) $profile->id);
     }
 }

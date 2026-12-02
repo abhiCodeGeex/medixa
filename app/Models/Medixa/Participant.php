@@ -2,7 +2,10 @@
 
 namespace App\Models\Medixa;
 
+use App\Jobs\Medixa\EnsureParticipantShortLinks;
 use App\Models\User;
+use App\Services\Medixa\ParticipantLinks;
+use App\Services\ShortUrlClient;
 use Database\Factories\Medixa\ParticipantFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,7 +28,7 @@ class Participant extends Model
         'status', 'id_type', 'scan_token', 'id_active', 'last_accessed_at',
     ];
 
-    protected $hidden = ['scan_token'];
+    protected $hidden = ['scan_token', 'qr_short_url', 'nfc_short_url'];
 
     protected function casts(): array
     {
@@ -51,6 +54,41 @@ class Participant extends Model
                 }
             }
         });
+
+        // Short links (ParticipantLinks) point at the scan link. A new participant gets them in the
+        // background; when the ID is replaced the old ones are dropped, so a lost card stops working,
+        // and new ones are made for the new link.
+        static::created(fn (Participant $participant) => self::queueShortLinks($participant));
+        static::updating(function (Participant $participant): void {
+            if ($participant->isDirty('scan_token')) {
+                $participant->qr_short_url = null;
+                $participant->nfc_short_url = null;
+            }
+        });
+        static::updated(function (Participant $participant): void {
+            if ($participant->wasChanged('scan_token')) {
+                self::queueShortLinks($participant);
+            }
+        });
+    }
+
+    private static function queueShortLinks(Participant $participant): void
+    {
+        if (app(ShortUrlClient::class)->isConfigured()) {
+            EnsureParticipantShortLinks::dispatch($participant->id)->afterCommit();
+        }
+    }
+
+    /** QR code / ID card link: the short link when one exists, otherwise the scan link. */
+    public function qrLink(): string
+    {
+        return app(ParticipantLinks::class)->qr($this);
+    }
+
+    /** NFC wristband link: the short link when one exists, otherwise the scan link + ?t=nfc. */
+    public function nfcLink(): string
+    {
+        return app(ParticipantLinks::class)->nfc($this);
     }
 
     public function organisation(): BelongsTo

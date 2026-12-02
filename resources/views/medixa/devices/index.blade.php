@@ -12,12 +12,13 @@
     .mx-dev-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
     .mx-dev-body { padding: 18px 24px; display: grid; gap: 16px; }
     .mx-dev-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--mx-muted); margin-bottom: 8px; }
-    .mx-dev-url { display: flex; gap: 8px; max-width: 640px; }
+    .mx-dev-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .mx-dev-url { display: flex; gap: 8px; }
     .mx-dev-url input { flex: 1; min-width: 0; font-size: 13px !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: #F8FBFD; }
     .mx-dev-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .mx-dev-actions form { display: flex; gap: 8px; align-items: center; margin: 0; }
     .mx-dev-sep { width: 1px; align-self: stretch; background: var(--mx-line); margin: 0 4px; }
-    @media (max-width: 860px) { .mx-dev-head, .mx-dev-body { padding-left: 16px; padding-right: 16px; } .mx-dev-sep { display: none; } }
+    @media (max-width: 860px) { .mx-dev-links { grid-template-columns: 1fr; } .mx-dev-head, .mx-dev-body { padding-left: 16px; padding-right: 16px; } .mx-dev-sep { display: none; } }
 </style>
 @endpush
 
@@ -50,19 +51,23 @@
                     <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.devices.card', $p) }}" target="_blank">ID card</a>
                     <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.devices.qr', ['participant' => $p, 'download' => 1]) }}">Download QR</a>
                     <button type="button" class="mx-btn mx-btn-soft mx-btn-sm" data-nfc-supported hidden
-                            data-nfc-write="{{ $p->scanUrl() }}?t=nfc" data-nfc-name="{{ $p->full_name }}">Write to NFC tag</button>
+                            data-nfc-write="{{ $p->nfcLink() }}" data-nfc-name="{{ $p->full_name }}">Write to NFC tag</button>
                     @if (Route::has('medixa.orders.create'))
                         <a class="mx-btn mx-btn-primary mx-btn-sm" href="{{ route('medixa.orders.create', ['participant' => $p->id]) }}">Order card / wristband</a>
                     @endif
                 </div>
             </div>
             <div class="mx-dev-body">
-                <div>
-                    <div class="mx-dev-label">Scan URL</div>
-                    <div class="mx-dev-url">
-                        <input type="text" readonly value="{{ $p->scanUrl() }}" onclick="this.select()" aria-label="Scan URL for {{ $p->full_name }}">
-                        <button type="button" class="mx-btn mx-btn-soft" data-copy="{{ $p->scanUrl() }}">Copy</button>
-                    </div>
+                <div class="mx-dev-links">
+                    @foreach ([['QR code link', $p->qrLink()], ['Wristband (NFC) link', $p->nfcLink()]] as [$linkLabel, $link])
+                        <div>
+                            <div class="mx-dev-label">{{ $linkLabel }}</div>
+                            <div class="mx-dev-url">
+                                <input type="text" readonly value="{{ $link }}" onclick="this.select()" aria-label="{{ $linkLabel }} for {{ $p->full_name }}">
+                                <button type="button" class="mx-btn mx-btn-soft" data-copy="{{ $link }}">Copy</button>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
                 <div>
                     <div class="mx-dev-label">Manage ID</div>

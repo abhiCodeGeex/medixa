@@ -36,6 +36,9 @@ abstract class TestCase extends BaseTestCase
             // The container's MAIL_MAILER=smtp (Mailpit) would otherwise win over phpunit.xml,
             // and every test email landed in the local Mailpit inbox.
             'MAIL_MAILER' => 'array',
+            // Same for the container's QUEUE_CONNECTION=redis: queued jobs from tests went to the
+            // real local queue, where the worker ran them against the dev database.
+            'QUEUE_CONNECTION' => 'sync',
         ] as $key => $value) {
             putenv($key.'='.$value);
             $_ENV[$key] = $value;
