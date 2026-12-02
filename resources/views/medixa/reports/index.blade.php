@@ -79,7 +79,7 @@
                     @endforelse
                 </tbody>
             </table>
-            {{ $logs->links() }}
+            {{ $logs->links('medixa.partials.pagination') }}
         </div>
     @endif
 @endsection

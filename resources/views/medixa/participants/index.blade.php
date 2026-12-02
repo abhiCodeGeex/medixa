@@ -61,5 +61,5 @@
     </div>
 @endforelse
 
-{{ $participants->links() }}
+{{ $participants->links('medixa.partials.pagination') }}
 @endsection

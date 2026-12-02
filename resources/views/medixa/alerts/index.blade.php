@@ -59,7 +59,7 @@
                 </li>
             @endforeach
         </ul>
-        <div style="margin-top:12px">{{ $notifications->links() }}</div>
+        <div style="margin-top:12px">{{ $notifications->links('medixa.partials.pagination') }}</div>
     @endif
 </div>
 

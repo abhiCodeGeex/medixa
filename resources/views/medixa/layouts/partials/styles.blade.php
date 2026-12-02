@@ -159,6 +159,17 @@
     .mx-flash::before { content: "✓"; display: inline-grid; place-items: center; width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: var(--mx-blue); color: #fff; font-size: 13px; }
     .mx-errors { border: 1px solid #F4C7C7; }
 
+    /* Pagination (medixa.partials.pagination) */
+    .mx-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .mx-pager-info { margin: 0; font-size: 13px; color: var(--mx-muted); }
+    .mx-pager-list { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; align-items: center; }
+    .mx-pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 12px;
+        border: 1px solid var(--mx-line); border-radius: 10px; background: #fff; color: var(--mx-navy); font-size: 14px; font-weight: 600; text-decoration: none; }
+    a.mx-pager-btn:hover { border-color: var(--mx-blue); color: var(--mx-blue); background: var(--mx-soft); }
+    .mx-pager-btn.is-current { background: var(--mx-blue); border-color: var(--mx-blue); color: #fff; }
+    .mx-pager-btn.is-disabled { color: #A9B7C2; background: #F8FBFD; cursor: not-allowed; }
+    .mx-pager-gap { padding: 0 4px; color: var(--mx-muted); }
+
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
     @media (max-width: 860px) {

@@ -37,7 +37,7 @@
             </tbody>
         </table>
         </div>
-        {{ $orders->links() }}
+        {{ $orders->links('medixa.partials.pagination') }}
     @endif
 </div>
 @endsection

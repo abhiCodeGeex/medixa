@@ -39,6 +39,6 @@
         @empty
             <p class="mx-muted">No care notes yet.</p>
         @endforelse
-        {{ $notes->links() }}
+        {{ $notes->links('medixa.partials.pagination') }}
     </div>
 @endsection
