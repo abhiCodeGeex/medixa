@@ -68,7 +68,7 @@ class ParticipantTemplate extends Page
         foreach (SectionPermissions::allSectionKeys() as $position => $key) {
             $state[$key] = [
                 'is_enabled' => $rows[$key]->is_enabled ?? true,
-                'sort' => $rows[$key]->sort ?? ($position + 1) * 10,
+                'sort' => $rows[$key]->sort ?? $position + 1,
                 'permissions' => $this->matrixState(SectionPermissions::defaultsFor($key)),
             ];
         }
@@ -141,6 +141,7 @@ class ParticipantTemplate extends Page
                             ->helperText('Off = the section is removed for every participant.'),
                         TextInput::make("sections.{$key}.sort")
                             ->label('Sort order')
+                            ->helperText('Position of this section on the profile: 1 shows first, then 2, 3 and so on.')
                             ->integer()
                             ->minValue(1)
                             ->maxValue(9999)
