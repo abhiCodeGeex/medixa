@@ -33,7 +33,7 @@ class InvitationAcceptTest extends TestCase
         $this->get($url)
             ->assertOk()
             ->assertSee('Ava Lee')
-            ->assertSee('Support worker')
+            ->assertSee('Level 2')
             ->assertSee(route('medixa.register', ['email' => 'invitee@example.com']), false)
             ->assertSessionHas('url.intended', $url);
     }

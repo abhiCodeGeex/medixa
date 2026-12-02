@@ -58,7 +58,7 @@ class ParticipantsTest extends TestCase
             ->assertSee('Alice Smith')
             ->assertSee('Bob Jones')
             ->assertDontSee('Carol Hidden')
-            ->assertSee('Support worker')
+            ->assertSee('Level 2')
             ->assertSee('Never')
             ->assertSee('View profile');
 

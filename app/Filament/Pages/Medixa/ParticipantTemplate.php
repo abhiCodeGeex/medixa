@@ -115,7 +115,7 @@ class ParticipantTemplate extends Page
             $levels = [];
             foreach ((array) config('medixa.levels', []) as $level => $label) {
                 $levels[] = CheckboxList::make("sections.{$key}.permissions.{$level}")
-                    ->label($level.' - '.$label)
+                    ->label($label)
                     ->options($actionOptions)
                     ->columns(2)
                     ->bulkToggleable(false);

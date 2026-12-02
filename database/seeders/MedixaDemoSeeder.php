@@ -17,24 +17,25 @@ use Illuminate\Support\Facades\Hash;
  * LOCAL DEMO DATA for the Medixa care app. Run:
  *   docker compose exec app php artisan db:seed --class=MedixaDemoSeeder
  *
- * Demo logins (local only), all with password Medixa@12345:
- *   sarah@medixa.test  level 4 Provider / coordinator (owner of all participants)
- *   fam@medixa.test    level 1 Family / carer        (Alex Smith only)
- *   worker@medixa.test level 2 Support worker        (team member of Sunrise Care Services: all participants)
- *   nurse@medixa.test  level 3 Healthcare professional (all)
+ * Demo logins (local only), all with password "password":
+ *   level4@yopmail.com  Level 4 (owner of all participants)
+ *   level3@yopmail.com  Level 3 (all participants)
+ *   level2@yopmail.com  Level 2 (team member of Sunrise Care Services: all participants)
+ *   level1@yopmail.com  Level 1 (Alex Smith only)
+ * yopmail.com inboxes are public: use these accounts with demo data only, never real participants.
  */
 class MedixaDemoSeeder extends Seeder
 {
-    public const PASSWORD = 'Medixa@12345';
+    public const PASSWORD = 'password';
 
     public function run(): void
     {
         $users = [];
         foreach ([
-            'sarah' => ['Sarah Mitchell', 'sarah@medixa.test'],
-            'fam' => ['Linda Smith', 'fam@medixa.test'],
-            'worker' => ['Tom Nguyen', 'worker@medixa.test'],
-            'nurse' => ['Priya Patel', 'nurse@medixa.test'],
+            'sarah' => ['Sarah Mitchell', 'level4@yopmail.com'],
+            'fam' => ['Linda Smith', 'level1@yopmail.com'],
+            'worker' => ['Tom Nguyen', 'level2@yopmail.com'],
+            'nurse' => ['Priya Patel', 'level3@yopmail.com'],
         ] as $key => [$name, $email]) {
             $users[$key] = User::query()->updateOrCreate(['email' => $email], [
                 'name' => $name,

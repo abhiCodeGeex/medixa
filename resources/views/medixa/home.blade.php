@@ -92,13 +92,13 @@
             <h2>One participant. One secure profile. <span class="mx-blue">Everything important, in one place.</span></h2>
             <p class="mx-copy">Emergency details, medications, support needs and care notes live in a single encrypted profile. Emergency information can be seen by scanning, even without logging in. Everything else is shown only to people the participant or their provider has authorised.</p>
             <div class="mx-card" style="margin-top:22px">
-                <span class="mx-eyebrow">Role-based access</span>
+                <span class="mx-eyebrow">Level-based access</span>
                 <h3 style="margin:0">Everyone sees what they need.</h3>
                 <div class="mx-chips">
-                    <span class="mx-chip">Family</span>
-                    <span class="mx-chip">Support worker</span>
-                    <span class="mx-chip">Healthcare</span>
-                    <span class="mx-chip">Provider</span>
+                    <span class="mx-chip">Level 1</span>
+                    <span class="mx-chip">Level 2</span>
+                    <span class="mx-chip">Level 3</span>
+                    <span class="mx-chip">Level 4</span>
                 </div>
             </div>
         </div>

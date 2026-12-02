@@ -35,10 +35,10 @@ class Phase3SeederTest extends TestCase
     {
         $this->seed(Phase2Seeder::class);
 
-        $admin = User::query()->where('email', 'admin@scanlink.com')->first();
+        $admin = User::query()->where('email', 'admin@yopmail.com')->first();
 
         $this->assertSame(AdminRole::SuperAdmin, $admin->admin_role);
         $this->assertTrue($admin->canManageAdmins());
-        $this->assertTrue(Hash::check('Admin@12345', $admin->password));
+        $this->assertTrue(Hash::check('password', $admin->password));
     }
 }

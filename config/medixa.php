@@ -53,10 +53,10 @@ return [
 
     // Access levels a user can hold on a participant. Level 4 can also manage access.
     'levels' => [
-        1 => 'Family / carer',
-        2 => 'Support worker',
-        3 => 'Healthcare professional',
-        4 => 'Provider / coordinator',
+        1 => 'Level 1',
+        2 => 'Level 2',
+        3 => 'Level 3',
+        4 => 'Level 4',
     ],
 
     // Level that may invite users, change levels, toggle sections and edit permissions.

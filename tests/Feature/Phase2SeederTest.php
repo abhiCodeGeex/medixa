@@ -17,11 +17,11 @@ class Phase2SeederTest extends TestCase
         $this->seed(Phase2Seeder::class);
 
         $this->assertDatabaseHas('users', [
-            'email' => 'admin@scanlink.com',
+            'email' => 'admin@yopmail.com',
         ]);
 
-        $admin = User::query()->where('email', 'admin@scanlink.com')->first();
-        $this->assertTrue(Hash::check('Admin@12345', $admin->password));
+        $admin = User::query()->where('email', 'admin@yopmail.com')->first();
+        $this->assertTrue(Hash::check('password', $admin->password));
 
         $this->assertDatabaseCount('clients', 2);
         $this->assertDatabaseCount('client_users', 3);

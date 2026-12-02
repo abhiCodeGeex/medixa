@@ -22,7 +22,7 @@ panel under **Medixa › Participant template**.
 
 | # | Topic | Decision | Where to change |
 |---|---|---|---|
-| 1 | Level names | 1 Family / carer, 2 Support worker, 3 Healthcare professional, 4 Provider / coordinator | `levels` |
+| 1 | Level names | Level 1, Level 2, Level 3, Level 4 (Level 4 manages the participant) | `levels` |
 | 2 | Managers | Level 4 manages access, section settings and IDs. The person who creates a participant gets level 4. | `manage_level` |
 | 3 | Meaning of the actions | **view**: see the section. **create**: fill an empty section, add files, add care notes. **edit**: change existing data or notes. **delete**: clear the section, remove files, delete notes. A write action always includes view. | `SectionPermissions` |
 | 4 | Effective level | The higher of a direct grant on the participant and the user's level in the participant's organisation | `SectionPermissions::levelFor` |

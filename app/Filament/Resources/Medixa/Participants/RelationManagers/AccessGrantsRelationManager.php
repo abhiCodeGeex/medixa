@@ -82,7 +82,7 @@ class AccessGrantsRelationManager extends RelationManager
                     ->description(fn (ParticipantAccess $record): ?string => $record->user?->email),
                 TextColumn::make('level')
                     ->badge()
-                    ->formatStateUsing(fn (int $state): string => $state.' - '.config('medixa.levels.'.$state, 'Level '.$state))
+                    ->formatStateUsing(fn (int $state): string => config('medixa.levels.'.$state, 'Level '.$state))
                     ->color(fn (int $state): string => $state >= static::manageLevel() ? 'primary' : 'gray'),
                 TextColumn::make('grantedBy.name')
                     ->label('Granted by')
@@ -142,7 +142,7 @@ class AccessGrantsRelationManager extends RelationManager
     public static function levelOptions(): array
     {
         return collect(config('medixa.levels', []))
-            ->mapWithKeys(fn (string $label, int $level): array => [$level => $level.' - '.$label])
+            ->mapWithKeys(fn (string $label, int $level): array => [$level => $label])
             ->all();
     }
 

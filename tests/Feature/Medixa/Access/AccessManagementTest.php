@@ -26,7 +26,7 @@ class AccessManagementTest extends TestCase
             ->assertSee($family->email)
             ->assertSee('Invite someone')
             ->assertSee('Allergies')
-            ->assertSee('Family / carer')
+            ->assertSee('Level 1')
             ->assertSee('V C E D') // level 4 default: view, create, edit, delete
             ->assertSee('= Delete', false);
     }

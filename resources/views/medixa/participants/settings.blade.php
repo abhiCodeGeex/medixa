@@ -60,7 +60,7 @@
                 <th>Section</th>
                 <th>Shown</th>
                 @foreach ($levels as $level => $label)
-                    <th>Level {{ $level }}<small>{{ $label }}</small></th>
+                    <th>{{ $label }}</th>
                 @endforeach
                 <th>Reset</th>
             </tr>

@@ -18,7 +18,7 @@
                     <tr>
                         <td>{{ $grant->user?->name ?? 'Unknown user' }}</td>
                         <td>{{ $grant->user?->email }}</td>
-                        <td><span class="mx-badge">{{ $grant->level }} · {{ $grant->levelLabel() }}</span></td>
+                        <td><span class="mx-badge">{{ $grant->levelLabel() }}</span></td>
                         <td>{{ $grant->created_at?->format('j M Y') }}</td>
                     </tr>
                 @endforeach
@@ -26,7 +26,7 @@
                     <tr>
                         <td class="mx-muted">Invited</td>
                         <td>{{ $invitation->email }}</td>
-                        <td><span class="mx-badge mx-badge-warn">{{ $invitation->level }} · {{ config('medixa.levels.'.$invitation->level) }}</span></td>
+                        <td><span class="mx-badge mx-badge-warn">{{ config('medixa.levels.'.$invitation->level, 'Level '.$invitation->level) }}</span></td>
                         <td class="mx-muted">Pending, expires {{ $invitation->expires_at?->format('j M Y') }}</td>
                     </tr>
                 @endforeach
@@ -36,7 +36,7 @@
     @empty
         <div class="mx-card" style="text-align:center;padding:40px 20px">
             <h2 style="margin-top:0">No participants to manage yet</h2>
-            <p class="mx-muted">You can manage access for participants where you are a {{ config('medixa.levels.'.config('medixa.manage_level', 4)) }} (level {{ config('medixa.manage_level', 4) }}).
+            <p class="mx-muted">You can manage access for participants where you hold {{ config('medixa.levels.'.config('medixa.manage_level', 4)) }}.
                 When you create a participant, or someone gives you that level, they'll show up here.</p>
             <p class="mx-muted">Staff who work with all your participants are best added once to your team (organisation): their team level applies to every participant of the organisation.</p>
             @if (Route::has('medixa.participants.index'))

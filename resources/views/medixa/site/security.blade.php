@@ -31,13 +31,13 @@
         <h2>Access levels</h2>
         <div class="mx-card mx-table-wrap" style="margin-top:16px">
             <table class="mx-table">
-                <thead><tr><th>Level</th><th>Role</th><th>Typically sees</th></tr></thead>
+                <thead><tr><th>Level</th><th>Typically sees</th></tr></thead>
                 <tbody>
-                    <tr><td>—</td><td>Anyone who scans (not logged in)</td><td>Emergency information only: allergies, medications, emergency contact</td></tr>
-                    <tr><td>1</td><td>Family / carer</td><td>Emergency information, daily routines and support needs</td></tr>
-                    <tr><td>2</td><td>Support worker</td><td>Level 1, plus care plans and care notes</td></tr>
-                    <tr><td>3</td><td>Healthcare professional</td><td>Level 2, plus medical history and clinical details</td></tr>
-                    <tr><td>4</td><td>Provider / coordinator</td><td>Everything, plus managing access, IDs and the audit log</td></tr>
+                    <tr><td>Anyone who scans (not logged in)</td><td>Emergency information only: allergies, medications, emergency contact</td></tr>
+                    <tr><td>Level 1</td><td>Emergency information, daily routines and support needs</td></tr>
+                    <tr><td>Level 2</td><td>Level 1, plus care plans and care notes</td></tr>
+                    <tr><td>Level 3</td><td>Level 2, plus medical history and clinical details</td></tr>
+                    <tr><td>Level 4</td><td>Everything, plus managing access, IDs and the audit log</td></tr>
                 </tbody>
             </table>
         </div>

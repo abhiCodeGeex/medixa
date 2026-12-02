@@ -67,8 +67,8 @@ Revokes the current token. `200 {"message":"Signed out."}`
 {
   "user": {"id": 5, "name": "Anna", "email": "anna@example.com", "email_verified": true, "two_factor_enabled": true},
   "access": {"participants": 3, "highest_level": 2,
-             "by_level": [{"level": 1, "label": "Family / carer", "participants": 1}, {"level": 2, "label": "Support worker", "participants": 2}, ...]},
-  "organisations": [{"id": 1, "name": "Sunrise Care", "level": 2, "level_label": "Support worker", "is_owner": false}]
+             "by_level": [{"level": 1, "label": "Level 1", "participants": 1}, {"level": 2, "label": "Level 2", "participants": 2}, ...]},
+  "organisations": [{"id": 1, "name": "Sunrise Care", "level": 2, "level_label": "Level 2", "is_owner": false}]
 }
 ```
 
@@ -79,7 +79,7 @@ name. `q` matches first / last name (every word must match).
 {"data": [{
   "id": 12, "name": "Alex Smith", "first_name": "Alex", "last_name": "Smith", "initials": "AS",
   "status": "active", "status_label": "Active", "id_type": "qr_nfc", "id_type_label": "QR + NFC",
-  "id_active": true, "level": 2, "level_label": "Support worker",
+  "id_active": true, "level": 2, "level_label": "Level 2",
   "last_accessed_at": "2026-11-30T09:12:00+00:00",
   "photo_url": "https://medixa.example/api/v1/participants/12/photo?v=1a2b3c4d"
 }], "links": {...}, "meta": {...}}

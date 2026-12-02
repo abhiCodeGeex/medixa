@@ -125,7 +125,7 @@ class TeamTest extends TestCase
         $html = InvitationMail::forTeam($organisation, 2, 'Pat', 'https://example.test/x')->render();
 
         $this->assertStringContainsString('join <strong>Sunrise Care</strong>', $html);
-        $this->assertStringContainsString('Support worker', $html);
+        $this->assertStringContainsString('Level 2', $html);
     }
 
     public function test_accepting_never_lowers_existing_level(): void

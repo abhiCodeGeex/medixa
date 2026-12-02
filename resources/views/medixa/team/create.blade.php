@@ -5,7 +5,7 @@
 @section('content')
     <div class="mx-card" style="max-width:640px">
         <h2 style="margin-top:0;font-size:18px">Create your organisation</h2>
-        <p class="mx-muted">You become the owner with level {{ config('medixa.manage_level', 4) }} ({{ config('medixa.levels.'.config('medixa.manage_level', 4)) }}).
+        <p class="mx-muted">You become the owner with {{ config('medixa.levels.'.config('medixa.manage_level', 4)) }}.
             Participants you create from now on belong to the organisation, so your team can open them at their team level.
             Family and others can still be invited to a single participant from that participant's access page.</p>
         <form method="post" action="{{ route('medixa.team.store') }}">

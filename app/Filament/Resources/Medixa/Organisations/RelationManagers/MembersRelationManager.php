@@ -84,7 +84,7 @@ class MembersRelationManager extends RelationManager
                     ->description(fn (OrganisationMember $record): ?string => $record->user?->email.($this->isOwner($record) ? ' - owner' : '')),
                 TextColumn::make('level')
                     ->badge()
-                    ->formatStateUsing(fn (int $state): string => $state.' - '.config('medixa.levels.'.$state, 'Level '.$state))
+                    ->formatStateUsing(fn (int $state): string => config('medixa.levels.'.$state, 'Level '.$state))
                     ->color(fn (int $state): string => $state >= static::manageLevel() ? 'primary' : 'gray'),
                 TextColumn::make('added_by')
                     ->label('Added by')
@@ -150,7 +150,7 @@ class MembersRelationManager extends RelationManager
     public static function levelOptions(): array
     {
         return collect(config('medixa.levels', []))
-            ->mapWithKeys(fn (string $label, int $level): array => [$level => $level.' - '.$label])
+            ->mapWithKeys(fn (string $label, int $level): array => [$level => $label])
             ->all();
     }
 

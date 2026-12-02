@@ -28,6 +28,16 @@ Ports differ from ScanLink's so both stacks can run side by side.
 Demo logins are listed at the top of `database/seeders/MedixaDemoSeeder.php`. Levels 3-4 must set
 up two-factor at first login (use any authenticator app).
 
+| Login | Email | Password |
+|---|---|---|
+| Admin (`/admin/login`) | admin@yopmail.com | password |
+| Level 4 (`/care/login`) | level4@yopmail.com | password |
+| Level 3 | level3@yopmail.com | password |
+| Level 2 | level2@yopmail.com | password |
+| Level 1 | level1@yopmail.com | password |
+
+yopmail.com inboxes are public. Use these accounts with demo data only, never with real participants.
+
 ## How the requirement is built
 
 See `docs/medixa-assumptions.md` for each requirement and every decision taken.

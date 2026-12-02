@@ -16,10 +16,10 @@ class Phase2Seeder extends Seeder
     public function run(): void
     {
         User::query()->updateOrCreate(
-            ['email' => 'admin@scanlink.com'],
+            ['email' => 'admin@yopmail.com'],
             [
                 'name' => 'Medixa Admin',
-                'password' => 'Admin@12345',
+                'password' => 'password',
                 'admin_role' => AdminRole::SuperAdmin,
             ],
         );

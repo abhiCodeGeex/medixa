@@ -41,10 +41,10 @@ class PageSmokeTest extends TestCase
         $alex = Participant::query()->where('first_name', 'Alex')->firstOrFail();
 
         $users = [
-            'level 4' => 'sarah@medixa.test',
-            'level 3' => 'nurse@medixa.test',
-            'level 2' => 'worker@medixa.test',
-            'level 1' => 'fam@medixa.test',
+            'level 4' => 'level4@yopmail.com',
+            'level 3' => 'level3@yopmail.com',
+            'level 2' => 'level2@yopmail.com',
+            'level 1' => 'level1@yopmail.com',
         ];
 
         $problems = [];

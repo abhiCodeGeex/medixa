@@ -40,14 +40,14 @@
                     <td>
                         @if ($isSelf || $isOwnerRow)
                             {{-- Nobody changes their own level; the owner always keeps manager level. --}}
-                            <span class="mx-badge">{{ $grant->level }} · {{ $levels[$grant->level] ?? 'Level '.$grant->level }}</span>
+                            <span class="mx-badge">{{ $levels[$grant->level] ?? 'Level '.$grant->level }}</span>
                             <div class="mx-muted" style="font-size:12px;margin-top:4px">{{ $isSelf ? 'Another manager can change your level.' : 'The owner always keeps this level.' }}</div>
                         @else
                             <form method="post" action="{{ route('medixa.participants.access.update', [$participant, $grant]) }}" class="mx-access-actions">
                                 @csrf @method('PUT')
                                 <select name="level" aria-label="Level for {{ $grant->user?->name }}">
                                     @foreach ($levels as $value => $label)
-                                        <option value="{{ $value }}" @selected($grant->level === (int) $value)>{{ $value }} · {{ $label }}</option>
+                                        <option value="{{ $value }}" @selected($grant->level === (int) $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
                                 <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Save</button>
@@ -93,7 +93,7 @@
                                 @if ((int) $member->user_id === (int) auth()->id())<span class="mx-badge mx-badge-muted">You</span>@endif
                             </td>
                             <td>{{ $member->user?->email }}</td>
-                            <td><span class="mx-badge">{{ $member->level }} · {{ $member->levelLabel() }}</span></td>
+                            <td><span class="mx-badge">{{ $member->levelLabel() }}</span></td>
                             <td>{{ $member->created_at?->format('j M Y') }}</td>
                         </tr>
                     @endforeach
@@ -115,7 +115,7 @@
                 @foreach ($invitations as $invitation)
                     <tr>
                         <td>{{ $invitation->email }}</td>
-                        <td><span class="mx-badge mx-badge-warn">{{ $invitation->level }} · {{ $levels[$invitation->level] ?? '' }}</span></td>
+                        <td><span class="mx-badge mx-badge-warn">{{ $levels[$invitation->level] ?? 'Level '.$invitation->level }}</span></td>
                         <td>{{ $invitation->created_at?->format('j M Y') }}@if ($invitation->inviter)<br><span class="mx-muted">by {{ $invitation->inviter->name }}</span>@endif</td>
                         <td>{{ $invitation->expires_at?->format('j M Y') }}</td>
                         <td>
@@ -146,7 +146,7 @@
                     <label for="invite-level">Level</label>
                     <select id="invite-level" name="level" required>
                         @foreach ($levels as $value => $label)
-                            <option value="{{ $value }}" @selected((int) old('level', 1) === (int) $value)>{{ $value }} · {{ $label }}</option>
+                            <option value="{{ $value }}" @selected((int) old('level', 1) === (int) $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -158,7 +158,7 @@
         <p class="mx-muted" style="margin-top:0">Level {{ config('medixa.manage_level', 4) }} can also invite people and change access. Section permissions can be adjusted per participant.</p>
         <div class="mx-table-wrap">
         <table class="mx-table mx-matrix">
-            <thead><tr><th>Section</th>@foreach ($levels as $value => $label)<th title="{{ $label }}">L{{ $value }}<br><span class="mx-muted" style="font-weight:400;font-size:12px">{{ $label }}</span></th>@endforeach</tr></thead>
+            <thead><tr><th>Section</th>@foreach ($levels as $value => $label)<th>{{ $label }}</th>@endforeach</tr></thead>
             <tbody>
             @foreach ($matrix as $row)
                 <tr>

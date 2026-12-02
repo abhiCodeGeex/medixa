@@ -39,7 +39,7 @@
             </p>
         @endif
         <p class="mx-muted" style="margin-bottom:0">{{ $participantCount }} {{ \Illuminate\Support\Str::plural('participant', $participantCount) }} in this organisation.
-            @if ($myMembership)Your team level: <strong>{{ $myMembership->level }} · {{ $myMembership->levelLabel() }}</strong>.@endif</p>
+            @if ($myMembership)Your team level: <strong>{{ $myMembership->levelLabel() }}</strong>.@endif</p>
     </div>
 
     <div class="mx-card" style="margin-bottom:20px">
@@ -62,13 +62,13 @@
                                 @csrf @method('PUT')
                                 <select name="level" aria-label="Team level for {{ $member->user?->name }}">
                                     @foreach ($levels as $value => $label)
-                                        <option value="{{ $value }}" @selected($member->level === (int) $value)>{{ $value }} · {{ $label }}</option>
+                                        <option value="{{ $value }}" @selected($member->level === (int) $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
                                 <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Save</button>
                             </form>
                         @else
-                            <span class="mx-badge">{{ $member->level }} · {{ $member->levelLabel() }}</span>
+                            <span class="mx-badge">{{ $member->levelLabel() }}</span>
                         @endif
                     </td>
                     <td>{{ $member->created_at?->format('j M Y') }}</td>
@@ -108,7 +108,7 @@
                     @foreach ($invitations as $invitation)
                         <tr>
                             <td>{{ $invitation->email }}</td>
-                            <td><span class="mx-badge mx-badge-warn">{{ $invitation->level }} · {{ $levels[$invitation->level] ?? '' }}</span></td>
+                            <td><span class="mx-badge mx-badge-warn">{{ $levels[$invitation->level] ?? 'Level '.$invitation->level }}</span></td>
                             <td>{{ $invitation->created_at?->format('j M Y') }}@if ($invitation->inviter)<br><span class="mx-muted">by {{ $invitation->inviter->name }}</span>@endif</td>
                             <td>{{ $invitation->expires_at?->format('j M Y') }}</td>
                             <td>
@@ -141,7 +141,7 @@
                         <label for="team-invite-level">Level</label>
                         <select id="team-invite-level" name="level" required>
                             @foreach ($levels as $value => $label)
-                                <option value="{{ $value }}" @selected((int) old('level', 2) === (int) $value)>{{ $value }} · {{ $label }}</option>
+                                <option value="{{ $value }}" @selected((int) old('level', 2) === (int) $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>

@@ -46,7 +46,7 @@ trait ListsPendingInvitations
                 TextColumn::make('email')->searchable(),
                 TextColumn::make('level')
                     ->badge()
-                    ->formatStateUsing(fn (int $state): string => $state.' - '.config('medixa.levels.'.$state, 'Level '.$state)),
+                    ->formatStateUsing(fn (int $state): string => config('medixa.levels.'.$state, 'Level '.$state)),
                 TextColumn::make('inviter.name')->label('Invited by')->placeholder('-'),
                 TextColumn::make('created_at')->label('Sent')->dateTime('d/m/Y'),
                 TextColumn::make('expires_at')
