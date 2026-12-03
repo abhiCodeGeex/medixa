@@ -27,10 +27,19 @@ class ScanController extends Controller
             'source' => ['nullable', 'in:qr,nfc,manual'],
         ]);
 
-        [$token, $viaNfc] = self::parse((string) ($data['url'] ?? $data['token'] ?? ''));
-        $source = $data['source'] ?? ($viaNfc ? 'nfc' : 'qr');
-
+        $raw = trim((string) ($data['url'] ?? $data['token'] ?? ''));
+        [$token, $viaNfc] = self::parse($raw);
         $participant = $token !== null ? Participant::query()->where('scan_token', $token)->first() : null;
+
+        // QR codes and wristbands hold the participant's short link (ParticipantLinks), not /m/{token}.
+        if (! $participant && $raw !== '' && str_starts_with($raw, 'http')) {
+            $short = rtrim($raw, '/');
+            $participant = Participant::query()->where('qr_short_url', $short)->first();
+            if (! $participant && ($participant = Participant::query()->where('nfc_short_url', $short)->first())) {
+                $viaNfc = true;
+            }
+        }
+        $source = $data['source'] ?? ($viaNfc ? 'nfc' : 'qr');
 
         if (! $participant) {
             return response()->json(['error' => 'unknown_id', 'message' => 'This code is not a Medixa ID.'], 404);

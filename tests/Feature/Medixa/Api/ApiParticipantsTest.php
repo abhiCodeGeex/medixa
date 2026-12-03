@@ -94,6 +94,20 @@ class ApiParticipantsTest extends TestCase
         Event::assertDispatched(ParticipantScanned::class, fn (ParticipantScanned $e) => $e->method === 'app' && $e->user->is($worker) && $e->participant->is($participant));
     }
 
+    public function test_scan_by_short_link_from_a_qr_code_or_wristband(): void
+    {
+        Event::fake([ParticipantScanned::class]);
+        $participant = $this->participantFor();
+        $participant->forceFill(['qr_short_url' => 'https://s.test/QRCODE1', 'nfc_short_url' => 'https://s.test/NFCTAG1'])->saveQuietly();
+        Sanctum::actingAs($this->userWithLevel($participant, 2));
+
+        $this->postJson('/api/v1/scan', ['url' => 'https://s.test/QRCODE1'])->assertOk()
+            ->assertJsonPath('participant_id', $participant->id)->assertJsonPath('source', 'qr');
+        $this->postJson('/api/v1/scan', ['url' => 'https://s.test/NFCTAG1'])->assertOk()
+            ->assertJsonPath('participant_id', $participant->id)->assertJsonPath('source', 'nfc');
+        $this->postJson('/api/v1/scan', ['url' => 'https://s.test/UNKNOWN'])->assertNotFound()->assertJsonPath('error', 'unknown_id');
+    }
+
     public function test_scan_unknown_inactive_and_no_access(): void
     {
         Event::fake([ParticipantScanned::class]);

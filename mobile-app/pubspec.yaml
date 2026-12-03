@@ -1,0 +1,27 @@
+name: medixa_app
+description: Medixa care app - participants, QR / NFC scan, care notes and alerts for authorised carers.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  http: ^1.2.2
+  flutter_secure_storage: ^11.2.0
+  mobile_scanner: ^7.5.0
+  nfc_manager: ^4.4.0
+  nfc_manager_ndef: ^1.1.0
+  ndef_record: ^1.5.0
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

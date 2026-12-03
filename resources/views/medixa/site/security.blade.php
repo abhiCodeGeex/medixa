@@ -31,17 +31,17 @@
         <h2>Access levels</h2>
         <div class="mx-card mx-table-wrap" style="margin-top:16px">
             <table class="mx-table">
-                <thead><tr><th>Level</th><th>Typically sees</th></tr></thead>
+                <thead><tr><th>Level</th><th>What they can do (by default)</th></tr></thead>
                 <tbody>
-                    <tr><td>Anyone who scans (not logged in)</td><td>Emergency information only: allergies, medications, emergency contact</td></tr>
-                    <tr><td>Level 1</td><td>Emergency information, daily routines and support needs</td></tr>
-                    <tr><td>Level 2</td><td>Level 1, plus care plans and care notes</td></tr>
-                    <tr><td>Level 3</td><td>Level 2, plus medical history and clinical details</td></tr>
-                    <tr><td>Level 4</td><td>Everything, plus managing access, IDs and the audit log</td></tr>
+                    <tr><td>Anyone who scans (not logged in)</td><td>Sees the emergency information only: photo, emergency contact, allergies and medications</td></tr>
+                    <tr><td>Level 1</td><td>Views the participant's profile</td></tr>
+                    <tr><td>Level 2</td><td>Views the profile and adds care notes</td></tr>
+                    <tr><td>Level 3</td><td>Views, adds and edits the profile and care notes</td></tr>
+                    <tr><td>Level 4</td><td>Everything, including deleting information, managing who has access, IDs and the audit log</td></tr>
                 </tbody>
             </table>
         </div>
-        <p class="mx-small">The participant or their provider can adjust which sections each level can see.</p>
+        <p class="mx-small">The provider can change what each level can view, add, edit and delete, section by section, and hide sections for a participant.</p>
         <p class="mx-copy" style="margin-top:18px">Found a security issue? Please <a href="{{ route('medixa.site.contact') }}">contact us</a>.</p>
     </div>
 </section>
