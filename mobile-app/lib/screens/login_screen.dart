@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
+import '../config.dart';
 import '../session.dart';
 import '../theme.dart';
 
@@ -97,6 +98,16 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Test builds only: fills the form with a demo account (seeded on the server, password "password").
+  void _useDemo(int level) {
+    setState(() {
+      _email.text = 'level$level@yopmail.com';
+      _password.text = 'password';
+      _error = null;
+      _websitePath = null;
+    });
+  }
+
   void _openWebsite(String path) {
     launchUrl(Uri.parse('${widget.session.server}$path'), mode: LaunchMode.externalApplication);
   }
@@ -113,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Form(
                 key: _form,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Icon(Icons.local_hospital_rounded, size: 56, color: MxColors.blue),
+                  Center(child: Image.asset('assets/brand/logo.png', height: 76, semanticLabel: 'Medixa')),
                   const SizedBox(height: 8),
                   const Text('Medixa', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: MxColors.navy)),
                   const Text('Trusted information. Healthier lives.', textAlign: TextAlign.center, style: TextStyle(color: MxColors.muted)),
@@ -192,6 +203,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     )
                   else
                     TextButton(onPressed: () => _openWebsite('/care/forgot-password'), child: const Text('Forgot password?')),
+                  if (AppConfig.demoLogins && !_needsCode) ...[
+                    const SizedBox(height: 20),
+                    _DemoLogins(onPick: _useDemo),
+                  ],
                   const SizedBox(height: 24),
                   TextButton.icon(
                     onPressed: _editServer,
@@ -209,3 +224,40 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
+/// One-tap demo accounts for testing (Level 1-4). Hidden unless built with MEDIXA_DEMO_LOGINS=true.
+class _DemoLogins extends StatelessWidget {
+  const _DemoLogins({required this.onPick});
+
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: MxColors.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Demo logins', style: TextStyle(fontWeight: FontWeight.w700, color: MxColors.navy)),
+        const SizedBox(height: 2),
+        const Text('Tap a level to fill in its account, then Log in. Levels 3 and 4 need two-factor set up on the website.',
+            style: TextStyle(color: MxColors.muted, fontSize: 12)),
+        const SizedBox(height: 10),
+        Row(children: [
+          for (var level = 1; level <= 4; level++) ...[
+            if (level > 1) const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42), padding: EdgeInsets.zero),
+                onPressed: () => onPick(level),
+                child: Text('Level $level', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+            ),
+          ],
+        ]),
+      ]),
+    );
+  }
+}

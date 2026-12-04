@@ -11,6 +11,11 @@ class AppConfig {
 
   static const String appName = 'Medixa';
 
+  /// Shows one-tap demo accounts (level1-4@yopmail.com) on the login screen. For test builds only:
+  ///   flutter build apk --dart-define=MEDIXA_DEMO_LOGINS=true
+  /// Leave it off for store builds.
+  static const bool demoLogins = bool.fromEnvironment('MEDIXA_DEMO_LOGINS');
+
   /// Normalises what a user types: adds https:// and drops trailing slashes and /api/v1.
   static String normaliseServer(String input) {
     var s = input.trim();

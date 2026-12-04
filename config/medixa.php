@@ -10,6 +10,9 @@
 
 return [
 
+    // One-tap demo accounts on the care and admin login pages (testing only, never in production).
+    'demo_logins' => (bool) env('MEDIXA_DEMO_LOGINS', false),
+
     'brand' => [
         'name' => env('APP_NAME', 'Medixa'),
         'tagline' => 'Trusted Information. Healthier Lives.',

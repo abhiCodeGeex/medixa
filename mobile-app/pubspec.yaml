@@ -1,7 +1,7 @@
 name: medixa_app
 description: Medixa care app - participants, QR / NFC scan, care notes and alerts for authorised carers.
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -22,6 +22,36 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: any
+  flutter_native_splash: any
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/logo.png
+
+# App icon (all Android and iPhone sizes): dart run flutter_launcher_icons
+# Images come from tool/brand_assets.py (the Medixa logo redrawn at 1024 px).
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  image_path: "assets/brand/icon.png"
+  remove_alpha_ios: true
+  background_color_ios: "#FFFFFF"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/brand/icon_foreground.png"
+  min_sdk_android: 24
+
+# Splash screen: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#F5F9FC"
+  image: assets/brand/splash.png
+  branding: assets/brand/splash_branding.png
+  branding_mode: bottom
+  android_12:
+    color: "#F5F9FC"
+    image: assets/brand/splash_android12.png
+    branding: assets/brand/splash_branding.png
+  android: true
+  ios: true
+  web: false

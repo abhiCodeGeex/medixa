@@ -13,6 +13,7 @@
             <div class="mx-field" style="display:flex;justify-content:space-between;align-items:center"><label style="margin:0"><input type="checkbox" name="remember" value="1"> Remember me</label><a href="{{ route('medixa.password.request') }}">Forgot password?</a></div>
             <button class="mx-btn mx-btn-primary" type="submit" style="width:100%">Log in</button>
         </form>
+        @include('medixa.partials.demo-logins', ['accounts' => [['Level 1', 'level1@yopmail.com'], ['Level 2', 'level2@yopmail.com'], ['Level 3', 'level3@yopmail.com'], ['Level 4', 'level4@yopmail.com']]])
         <p class="mx-muted" style="text-align:center">New to Medixa? <a href="{{ route('medixa.register') }}">Create an account</a></p>
     </div>
 </div>

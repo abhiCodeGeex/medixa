@@ -121,6 +121,11 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearchDebounce('400ms')
             ->collapsibleNavigationGroups()
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
+            // Testing only (MEDIXA_DEMO_LOGINS): one-tap admin account on the login page.
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn (): string => view('medixa.partials.demo-logins', ['accounts' => [['Admin', 'admin@yopmail.com']]])->render(),
+            )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,
                 fn (): string => view('filament.hooks.sidebar-sign-out')->render(),
