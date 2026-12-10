@@ -6,6 +6,8 @@ services:
   app:
     build: .
     container_name: tinyurl-service-app
+    # Come back after reboots / Docker restarts, however the container was stopped.
+    restart: always
     volumes:
       - ./:/var/www/html
       - vendor_data:/var/www/html/vendor
@@ -28,6 +30,7 @@ services:
   mysql:
     image: mysql:8.4
     container_name: tinyurl-service-mysql
+    restart: always
     environment:
       MYSQL_DATABASE: tinyurl_service
       MYSQL_USER: tinyurl

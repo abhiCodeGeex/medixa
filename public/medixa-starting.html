@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta http-equiv="refresh" content="10">
+    <title>Medixa is starting</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
+            font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; color: #102C3F;
+            background: radial-gradient(1200px 500px at 50% -10%, #E6F3FA 0%, #F5F9FC 60%); }
+        .card { max-width: 440px; width: 100%; background: #fff; border: 1px solid #D9E6EF; border-radius: 20px;
+            padding: 36px 30px; text-align: center; box-shadow: 0 10px 30px rgba(16, 44, 63, .08); }
+        .logo { height: 40px; margin-bottom: 22px; }
+        .spinner { width: 34px; height: 34px; margin: 0 auto 16px; border: 3px solid #E6F3FA; border-top-color: #0B52CC;
+            border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        h1 { font-size: 22px; margin: 0 0 8px; }
+        p { color: #5F7383; margin: 0; line-height: 1.5; }
+        @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <img class="logo" src="/images/medixa/logo.svg" alt="Medixa">
+        <div class="spinner" aria-hidden="true"></div>
+        <h1>Medixa is starting</h1>
+        <p>The service is starting up or restarting. This page refreshes by itself every 10 seconds.</p>
+    </main>
+</body>
+</html>
