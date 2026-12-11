@@ -8,10 +8,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /**
- * Participant with the sections the user may view. Each section: key, label, actions,
- * fields [{name, label, type, value, display}]. File fields list {name, download_url}
- * (download_url is the website route, session-authenticated; left out when the route does
- * not exist). Record sections (care notes) have no fields and records: true.
+ * Participant with the sections the user may view. Each section: key, label, public, shown,
+ * records, list, can_edit, fields [{name, label, type, value, display}] and, for list sections,
+ * items [{index, fields: [...]}] + count. File fields list {name, download_url} (download_url is
+ * the website route, session-authenticated; left out when the route does not exist). Record
+ * sections (care notes) have no fields and records: true.
+ *
+ * Deprecated, kept for older app builds: emergency (= public) and actions (['view'], or
+ * ['view', 'create', 'edit', 'delete'] when can_edit).
  *
  * @mixin Participant
  */
@@ -27,21 +31,45 @@ class ParticipantDetailResource extends ParticipantResource
         $sections = [];
         foreach ($perms->viewableSections($user, $participant) as $key) {
             $definition = (array) config('medixa.sections.'.$key, []);
-            $data = (array) ($participant->sections->firstWhere('section_key', $key)?->data ?? []);
-            $fields = [];
+            $row = $participant->sections->firstWhere('section_key', $key);
+            $data = (array) ($row?->data ?? []);
+            $records = SectionPermissions::isRecords($key);
+            $ticks = $perms->visibilityFor($participant, $key, $row);
+            $canEdit = $perms->canEdit($user, $participant, $key);
 
+            $fields = [];
             foreach ((array) ($definition['fields'] ?? []) as $field) {
                 $fields[] = $this->field($key, $field, $data[$field['name']] ?? null);
             }
 
-            $sections[] = [
+            $section = [
                 'key' => $key,
                 'label' => (string) ($definition['label'] ?? $key),
-                'emergency' => (bool) ($definition['emergency'] ?? false),
-                'records' => (bool) ($definition['records'] ?? false),
-                'actions' => $perms->actionsFor($user, $participant, $key),
+                'public' => ! $records && $ticks[SectionPermissions::PUBLIC],
+                'shown' => $records || $ticks[SectionPermissions::SHOW],
+                'records' => $records,
+                'list' => SectionPermissions::isList($key),
+                'can_edit' => $canEdit,
                 'fields' => $fields,
+                'items' => [],
+                'count' => null,
+                // Deprecated aliases for older app builds.
+                'emergency' => ! $records && $ticks[SectionPermissions::PUBLIC],
+                'actions' => $canEdit ? ['view', 'create', 'edit', 'delete'] : ['view'],
             ];
+
+            if ($section['list']) {
+                foreach (array_values((array) ($data['items'] ?? [])) as $index => $item) {
+                    $itemFields = [];
+                    foreach ((array) $definition['items']['fields'] as $field) {
+                        $itemFields[] = $this->field($key, $field, ((array) $item)[$field['name']] ?? null);
+                    }
+                    $section['items'][] = ['index' => $index, 'fields' => $itemFields];
+                }
+                $section['count'] = count($section['items']);
+            }
+
+            $sections[] = $section;
         }
 
         return parent::toArray($request) + [

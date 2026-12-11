@@ -10,14 +10,15 @@ class ParticipantSection extends Model
 {
     protected $table = 'medixa_participant_sections';
 
-    protected $fillable = ['participant_id', 'section_key', 'data', 'is_visible', 'permissions', 'updated_by'];
+    // visibility: only the ticks (show / public / family / carer / doctor) that differ from the
+    // template; null = template defaults. See SectionPermissions.
+    protected $fillable = ['participant_id', 'section_key', 'data', 'visibility', 'updated_by'];
 
     protected function casts(): array
     {
         return [
             'data' => 'encrypted:array',
-            'is_visible' => 'boolean',
-            'permissions' => 'array',
+            'visibility' => 'array',
         ];
     }
 

@@ -9,6 +9,7 @@ use App\Models\Medixa\Organisation;
 use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\User;
+use App\Services\Medixa\Roles;
 use App\Services\Medixa\SectionPermissions;
 use App\Services\Medixa\TwoFactor;
 use Illuminate\Http\JsonResponse;
@@ -107,32 +108,34 @@ class AuthController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $levels = Participant::query()->accessibleBy($user)->get()
-            ->map(fn (Participant $p): ?int => $perms->levelFor($user, $p))
+        $roles = Participant::query()->accessibleBy($user)->get()
+            ->map(fn (Participant $p): ?string => $perms->roleFor($user, $p))
             ->filter();
 
-        $levelNames = (array) config('medixa.levels', []);
-        $byLevel = [];
-        foreach ($levelNames as $level => $label) {
-            $byLevel[] = ['level' => (int) $level, 'label' => $label, 'participants' => $levels->filter(fn ($l) => $l === (int) $level)->count()];
+        $byRole = [];
+        foreach (Roles::options() as $role => $label) {
+            $byRole[] = ['role' => $role, 'label' => $label, 'participants' => $roles->filter(fn ($r) => $r === $role)->count()];
         }
+        $highest = $roles->reduce(fn (?string $carry, string $role): ?string => Roles::stronger($carry, $role));
 
         $organisations = OrganisationMember::query()->with('organisation')->where('user_id', $user->id)->get()
             ->filter(fn (OrganisationMember $m): bool => $m->organisation instanceof Organisation)
             ->map(fn (OrganisationMember $m): array => [
                 'id' => $m->organisation->id,
                 'name' => $m->organisation->name,
-                'level' => $m->level,
-                'level_label' => $m->levelLabel(),
+                'role' => $m->role,
+                'role_label' => $m->roleLabel(),
+                'can_edit' => $m->role === Roles::MANAGER || (bool) $m->can_edit,
                 'is_owner' => (int) $m->organisation->owner_user_id === (int) $user->id,
             ])->values();
 
         return response()->json([
             'user' => (new UserResource($user))->resolve($request),
             'access' => [
-                'participants' => $levels->count(),
-                'highest_level' => $levels->max(),
-                'by_level' => $byLevel,
+                'participants' => $roles->count(),
+                'highest_role' => $highest,
+                'highest_role_label' => $highest ? Roles::label($highest) : null,
+                'by_role' => $byRole,
             ],
             'organisations' => $organisations,
         ]);

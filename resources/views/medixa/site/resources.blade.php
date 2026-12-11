@@ -35,7 +35,7 @@
             </details>
             <details>
                 <summary>Who decides what each person can see?</summary>
-                <p>The participant or their provider gives each person an access level, and can change or remove it at any time.</p>
+                <p>The participant or their provider gives each person a role, and can change or remove it at any time.</p>
             </details>
             <details>
                 <summary>Is every access recorded?</summary>

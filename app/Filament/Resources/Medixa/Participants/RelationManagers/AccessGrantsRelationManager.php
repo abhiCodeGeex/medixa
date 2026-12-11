@@ -8,23 +8,29 @@ use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\AdminInviter;
-use Filament\Forms\Components\TextInput;
-use InvalidArgumentException;
+use App\Services\Medixa\Roles;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
+use InvalidArgumentException;
 
-/** Who holds which level (1-4) on the participant. The last level-4 grant cannot be removed. */
+/**
+ * Who holds which role (Family / Carer / Doctor / Manager, + Edit Profile) on the participant.
+ * The owner stays Manager and the last Manager cannot be changed or removed.
+ */
 class AccessGrantsRelationManager extends RelationManager
 {
     protected static string $relationship = 'accessGrants';
@@ -65,9 +71,13 @@ class AccessGrantsRelationManager extends RelationManager
                         modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('participant_id', $this->getOwnerRecord()->getKey()),
                     )
                     ->validationMessages(['unique' => 'This user already has access to this participant.']),
-                Select::make('level')
-                    ->options(fn (): array => static::levelOptions())
+                Select::make('role')
+                    ->options(fn (): array => Roles::options())
+                    ->default(Roles::FAMILY)
                     ->required(),
+                Toggle::make('can_edit')
+                    ->label('Edit Profile')
+                    ->helperText('May add, change and remove information in the sections they can see. Managers always can.'),
             ]);
     }
 
@@ -75,15 +85,19 @@ class AccessGrantsRelationManager extends RelationManager
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['user', 'grantedBy']))
-            ->defaultSort('level', 'desc')
+            ->defaultSort('created_at')
             ->columns([
                 TextColumn::make('user.name')
                     ->label('User')
                     ->description(fn (ParticipantAccess $record): ?string => $record->user?->email),
-                TextColumn::make('level')
+                TextColumn::make('role')
                     ->badge()
-                    ->formatStateUsing(fn (int $state): string => config('medixa.levels.'.$state, 'Level '.$state))
-                    ->color(fn (int $state): string => $state >= static::manageLevel() ? 'primary' : 'gray'),
+                    ->formatStateUsing(fn (?string $state): string => Roles::label($state))
+                    ->color(fn (?string $state): string => $state === Roles::MANAGER ? 'primary' : 'gray'),
+                IconColumn::make('can_edit')
+                    ->label('Edit Profile')
+                    ->boolean()
+                    ->getStateUsing(fn (ParticipantAccess $record): bool => $record->role === Roles::MANAGER || (bool) $record->can_edit),
                 TextColumn::make('grantedBy.name')
                     ->label('Granted by')
                     ->placeholder('-'),
@@ -94,23 +108,24 @@ class AccessGrantsRelationManager extends RelationManager
             ->headerActions([
                 CreateAction::make()
                     ->label('Grant access')
-                    ->mutateDataUsing(fn (array $data): array => [...$data, 'granted_by' => auth()->id()])
-                    ->after(fn (ParticipantAccess $record) => $this->logChange($record, 'access_changed', 'Granted level '.$record->level.' by admin')),
+                    ->mutateDataUsing(fn (array $data): array => self::normaliseData($data) + ['granted_by' => auth()->id()])
+                    ->after(fn (ParticipantAccess $record) => $this->logChange($record, 'access_changed', 'Granted '.$record->describe().' by admin')),
                 Action::make('inviteByEmail')
                     ->label('Invite by email')
                     ->icon('heroicon-o-envelope')
                     ->color('gray')
                     ->modalSubmitActionLabel('Send invitation')
-                    ->modalDescription('For someone who may not have an account yet. They get an email link to create an account and see this participant at the level you choose.')
+                    ->modalDescription('For someone who may not have an account yet. They get an email link to create an account and see this participant with the role you choose.')
                     ->schema([
                         TextInput::make('email')->email()->required()->maxLength(255),
-                        Select::make('level')->options(fn (): array => static::levelOptions())->default(1)->required(),
+                        Select::make('role')->options(fn (): array => Roles::options())->default(Roles::FAMILY)->required(),
+                        Toggle::make('can_edit')->label('Edit Profile'),
                     ])
                     ->action(function (array $data, Action $action): void {
                         /** @var Participant $participant */
                         $participant = $this->getOwnerRecord();
                         try {
-                            $message = app(AdminInviter::class)->toParticipant($participant, $data['email'], (int) $data['level'], auth()->user());
+                            $message = app(AdminInviter::class)->toParticipant($participant, $data['email'], (string) $data['role'], (bool) ($data['can_edit'] ?? false), auth()->user());
                         } catch (InvalidArgumentException $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                             $action->halt();
@@ -121,56 +136,63 @@ class AccessGrantsRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make()
+                    ->mutateDataUsing(fn (array $data): array => self::normaliseData($data))
                     ->before(function (ParticipantAccess $record, array $data, Action $action): void {
-                        if ((int) ($data['level'] ?? $record->level) < static::manageLevel() && $this->isLastManager($record)) {
-                            $this->blockLastManager($action);
+                        $role = (string) ($data['role'] ?? $record->role);
+                        if ($role !== Roles::MANAGER && $this->isOwner($record)) {
+                            $this->block($action, "The participant's owner is always a Manager.", 'Change the owner on the participant first.');
+                        }
+                        if ($role !== Roles::MANAGER && $this->isLastManager($record)) {
+                            $this->block($action, 'This is the last Manager.', 'Make another person a Manager first, then change or remove this one.');
                         }
                     })
-                    ->after(fn (ParticipantAccess $record) => $this->logChange($record, 'access_changed', 'Level set to '.$record->level.' by admin')),
+                    ->after(fn (ParticipantAccess $record) => $this->logChange($record, 'access_changed', 'Role set to '.$record->describe().' by admin')),
                 DeleteAction::make()
                     ->label('Remove')
                     ->before(function (ParticipantAccess $record, Action $action): void {
+                        if ($this->isOwner($record)) {
+                            $this->block($action, "The participant's owner can't be removed.", 'Change the owner on the participant first.');
+                        }
                         if ($this->isLastManager($record)) {
-                            $this->blockLastManager($action);
+                            $this->block($action, 'This is the last Manager.', 'Make another person a Manager first, then change or remove this one.');
                         }
                     })
                     ->after(fn (ParticipantAccess $record) => $this->logChange($record, 'access_revoked', 'Access removed by admin')),
             ]);
     }
 
-    /** @return array<int, string> */
-    public static function levelOptions(): array
+    /** Managers always have Edit Profile. */
+    public static function normaliseData(array $data): array
     {
-        return collect(config('medixa.levels', []))
-            ->mapWithKeys(fn (string $label, int $level): array => [$level => $label])
-            ->all();
+        $data['can_edit'] = ($data['role'] ?? null) === Roles::MANAGER || ! empty($data['can_edit']);
+
+        return $data;
     }
 
-    protected static function manageLevel(): int
+    protected function isOwner(ParticipantAccess $record): bool
     {
-        return (int) config('medixa.manage_level', 4);
+        /** @var Participant $participant */
+        $participant = $this->getOwnerRecord();
+
+        return (int) $participant->owner_user_id === (int) $record->user_id;
     }
 
     protected function isLastManager(ParticipantAccess $record): bool
     {
-        if ($record->level < static::manageLevel()) {
+        if ($record->role !== Roles::MANAGER) {
             return false;
         }
 
         return ! ParticipantAccess::query()
             ->where('participant_id', $record->participant_id)
             ->whereKeyNot($record->getKey())
-            ->where('level', '>=', static::manageLevel())
+            ->where('role', Roles::MANAGER)
             ->exists();
     }
 
-    protected function blockLastManager(Action $action): void
+    protected function block(Action $action, string $title, string $body): void
     {
-        Notification::make()
-            ->title('This is the last level '.static::manageLevel().' manager.')
-            ->body('Give another person level '.static::manageLevel().' first, then change or remove this one.')
-            ->danger()
-            ->send();
+        Notification::make()->title($title)->body($body)->danger()->send();
 
         $action->halt();
     }

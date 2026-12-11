@@ -1,7 +1,7 @@
 @extends('medixa.layouts.app')
 
 @section('title', 'Add participant')
-@section('subheading', 'You will be the manager (level '.config('medixa.manage_level').') of this profile.')
+@section('subheading', 'You will be the owner and Manager of this profile.')
 
 @section('content')
 <form method="post" action="{{ route('medixa.participants.store') }}" class="mx-card">

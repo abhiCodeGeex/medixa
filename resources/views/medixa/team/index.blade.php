@@ -1,11 +1,12 @@
 @extends('medixa.layouts.app')
 @section('title', 'Team · '.$organisation->name)
 @section('heading', $organisation->name)
-@section('subheading', 'Your organisation and its team. Each team member holds one level that applies to every participant of the organisation.')
+@section('subheading', 'Your organisation and its team. Each team member holds one role that applies to every participant of the organisation.')
 @push('styles')
 <style>
     .mx-team-actions { display:flex; gap:8px; align-items:center; flex-wrap:nowrap; }
-    .mx-team-actions select { min-width: 210px; }
+    .mx-team-actions select { min-width: 150px; }
+    .mx-team-actions label { display:inline-flex; gap:6px; align-items:center; margin:0; font-weight:500; white-space:nowrap; }
     .mx-table-wrap { overflow-x:auto; }
 </style>
 @endpush
@@ -39,14 +40,14 @@
             </p>
         @endif
         <p class="mx-muted" style="margin-bottom:0">{{ $participantCount }} {{ \Illuminate\Support\Str::plural('participant', $participantCount) }} in this organisation.
-            @if ($myMembership)Your team level: <strong>{{ $myMembership->levelLabel() }}</strong>.@endif</p>
+            @if ($myMembership)Your team role: <strong>{{ $myMembership->describe() }}</strong>.@endif</p>
     </div>
 
     <div class="mx-card" style="margin-bottom:20px">
         <h2 style="margin-top:0;font-size:18px">Team members</h2>
         <div class="mx-table-wrap">
         <table class="mx-table">
-            <thead><tr><th>Name</th><th>Email</th><th>Level</th><th>Added</th>@if ($canManage)<th></th>@endif</tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Added</th>@if ($canManage)<th></th>@endif</tr></thead>
             <tbody>
             @foreach ($members as $member)
                 @php($memberIsOwner = (int) $member->user_id === (int) $organisation->owner_user_id)
@@ -60,15 +61,18 @@
                         @if ($canManage && ! $memberIsOwner && (int) $member->user_id !== (int) auth()->id())
                             <form method="post" action="{{ route('medixa.team.members.update', $member) }}" class="mx-team-actions">
                                 @csrf @method('PUT')
-                                <select name="level" aria-label="Team level for {{ $member->user?->name }}">
-                                    @foreach ($levels as $value => $label)
-                                        <option value="{{ $value }}" @selected($member->level === (int) $value)>{{ $label }}</option>
+                                <select name="role" aria-label="Team role for {{ $member->user?->name }}">
+                                    @foreach ($roles as $value => $label)
+                                        <option value="{{ $value }}" @selected($member->role === $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
+                                <label title="May add, change and remove information in the sections they can see (Managers always can)">
+                                    <input type="checkbox" name="can_edit" value="1" @checked($member->can_edit || $member->role === 'manager')> Edit Profile
+                                </label>
                                 <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Save</button>
                             </form>
                         @else
-                            <span class="mx-badge">{{ $member->levelLabel() }}</span>
+                            <span class="mx-badge">{{ $member->describe() }}</span>
                         @endif
                     </td>
                     <td>{{ $member->created_at?->format('j M Y') }}</td>
@@ -103,12 +107,12 @@
             @else
                 <div class="mx-table-wrap">
                 <table class="mx-table">
-                    <thead><tr><th>Email</th><th>Level</th><th>Invited</th><th>Expires</th><th></th></tr></thead>
+                    <thead><tr><th>Email</th><th>Role</th><th>Invited</th><th>Expires</th><th></th></tr></thead>
                     <tbody>
                     @foreach ($invitations as $invitation)
                         <tr>
                             <td>{{ $invitation->email }}</td>
-                            <td><span class="mx-badge mx-badge-warn">{{ $levels[$invitation->level] ?? 'Level '.$invitation->level }}</span></td>
+                            <td><span class="mx-badge mx-badge-warn">{{ $invitation->describe() }}</span></td>
                             <td>{{ $invitation->created_at?->format('j M Y') }}@if ($invitation->inviter)<br><span class="mx-muted">by {{ $invitation->inviter->name }}</span>@endif</td>
                             <td>{{ $invitation->expires_at?->format('j M Y') }}</td>
                             <td>
@@ -127,7 +131,7 @@
 
         <div class="mx-card">
             <h2 style="margin-top:0;font-size:18px">Invite a team member</h2>
-            <p class="mx-muted">The level you choose applies to every participant of {{ $organisation->name }}, including ones added later.
+            <p class="mx-muted">The role you choose applies to every participant of {{ $organisation->name }}, including ones added later.
                 If they already have a {{ config('medixa.brand.name') }} account they are added straight away; otherwise we email them a link to create an account and accept.
                 To give someone (for example family) access to one participant only, use that participant's access page.</p>
             <form method="post" action="{{ route('medixa.team.invitations.store') }}">
@@ -138,13 +142,19 @@
                         <input type="email" id="team-invite-email" name="email" value="{{ old('email') }}" required>
                     </div>
                     <div class="mx-field">
-                        <label for="team-invite-level">Level</label>
-                        <select id="team-invite-level" name="level" required>
-                            @foreach ($levels as $value => $label)
-                                <option value="{{ $value }}" @selected((int) old('level', 2) === (int) $value)>{{ $label }}</option>
+                        <label for="team-invite-role">Role</label>
+                        <select id="team-invite-role" name="role" required>
+                            @foreach ($roles as $value => $label)
+                                <option value="{{ $value }}" @selected(old('role', 'carer') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
+                </div>
+                <div class="mx-field">
+                    <label style="display:flex;gap:8px;align-items:center;font-weight:500">
+                        <input type="checkbox" name="can_edit" value="1" @checked(old('can_edit'))>
+                        Edit Profile — may add, change and remove information in the sections they can see (Managers always can)
+                    </label>
                 </div>
                 <button type="submit" class="mx-btn mx-btn-primary">Send invitation</button>
             </form>

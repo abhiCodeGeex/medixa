@@ -20,7 +20,7 @@
             <div class="mx-step"><h3>Access by role</h3><p>Choose what family, support workers, healthcare professionals and coordinators can see. Change it at any time.</p></div>
             <div class="mx-step"><h3>Every access logged</h3><p>Each scan, view and edit is recorded, so you can see who accessed a profile and when.</p></div>
             <div class="mx-step"><h3>Care notes on shift</h3><p>Support workers can add care notes from their phone, so the next person on shift is up to date.</p></div>
-            <div class="mx-step"><h3>Fast onboarding</h3><p>Invite staff by email and assign an access level. When someone leaves, remove their access in one step.</p></div>
+            <div class="mx-step"><h3>Fast onboarding</h3><p>Invite staff by email and give them a role. When someone leaves, remove their access in one step.</p></div>
             <div class="mx-step"><h3>Emergency ready</h3><p>Emergency information can be seen by scanning the participant's ID, even by someone without an account.</p></div>
         </div>
     </div>

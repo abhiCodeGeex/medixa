@@ -10,6 +10,7 @@ use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
+use App\Services\Medixa\Roles;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -20,9 +21,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * The provider organisation ("main site profile") and its team. Managers (owner or level >=
- * manage_level) invite staff once with a level; that level applies to every participant of the
- * organisation (SectionPermissions::levelFor takes the higher of a direct grant and this).
+ * The provider organisation ("main site profile") and its team. Managers (the owner or members
+ * with the Manager role) invite staff once with a role (+ Edit Profile); that role applies to every
+ * participant of the organisation (SectionPermissions::accessFor takes the stronger of a direct
+ * grant and this).
  */
 class TeamController extends Controller
 {
@@ -30,7 +32,7 @@ class TeamController extends Controller
     {
         $user = $request->user();
         $organisation = Organisation::currentFor($user);
-        $levels = (array) config('medixa.levels', []);
+        $roles = Roles::options();
 
         if (! $organisation) {
             if (! $this->canCreateOrganisation($user)) {
@@ -41,7 +43,7 @@ class TeamController extends Controller
             return view('medixa.team.create', compact('movable'));
         }
 
-        $members = $organisation->members()->with('user')->orderByDesc('level')->orderBy('created_at')->get();
+        $members = AccessController::byRole($organisation->members()->with('user')->orderBy('created_at')->get());
         $canManage = $organisation->isManagedBy($user);
         $invitations = $canManage
             ? $organisation->invitations()->with('inviter')->whereNull('participant_id')
@@ -52,11 +54,11 @@ class TeamController extends Controller
         $isOwner = (int) $organisation->owner_user_id === (int) $user->id;
 
         return view('medixa.team.index', compact(
-            'organisation', 'members', 'invitations', 'levels', 'canManage', 'participantCount', 'myMembership', 'isOwner',
+            'organisation', 'members', 'invitations', 'roles', 'canManage', 'participantCount', 'myMembership', 'isOwner',
         ));
     }
 
-    /** Create the organisation; the creator becomes owner and level-4 member. */
+    /** Create the organisation; the creator becomes owner and Manager member. */
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -104,27 +106,29 @@ class TeamController extends Controller
         $organisation = $this->managedOrganisation($request);
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'level' => ['required', 'integer', Rule::in(array_keys((array) config('medixa.levels', [])))],
+            'role' => ['required', Rule::in(Roles::ALL)],
+            'can_edit' => ['nullable', 'boolean'],
         ]);
         $email = strtolower(trim($data['email']));
-        $level = (int) $data['level'];
+        $role = $data['role'];
+        $canEdit = $role === Roles::MANAGER || $request->boolean('can_edit');
         $inviter = $request->user();
-        $levelLabel = (string) config('medixa.levels.'.$level, 'Level '.$level);
+        $as = Roles::phrase($role, $canEdit);
 
         $existing = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
         if ($existing && $organisation->members()->where('user_id', $existing->id)->exists()) {
-            return back()->withInput()->withErrors(['email' => 'That person is already in the team. Change their level in the list instead.']);
+            return back()->withInput()->withErrors(['email' => 'That person is already in the team. Change their role in the list instead.']);
         }
 
         if ($existing) {
-            $organisation->members()->create(['user_id' => $existing->id, 'level' => $level, 'added_by' => $inviter->id]);
+            $organisation->members()->create(['user_id' => $existing->id, 'role' => $role, 'can_edit' => $canEdit, 'added_by' => $inviter->id]);
             app(SectionPermissions::class)->forget();
 
-            Mail::to($existing->email)->send(InvitationMail::forTeam($organisation, $level, (string) $inviter->name, url('/care'), true));
-            app(AccessLogger::class)->log(null, 'team_member_added', null, 'web', "{$organisation->name}: {$email} added at level {$level} (existing account)");
+            Mail::to($existing->email)->send(InvitationMail::forTeam($organisation, $role, $canEdit, (string) $inviter->name, url('/care'), true));
+            app(AccessLogger::class)->log(null, 'team_member_added', null, 'web', "{$organisation->name}: {$email} added as {$as} (existing account)");
 
-            return back()->with('status', "{$existing->name} already had an account and is now in the team as {$levelLabel}. We've emailed them.");
+            return back()->with('status', "{$existing->name} already had an account and is now in the team as {$as}. We've emailed them.");
         }
 
         // Replace any earlier unaccepted team invitation for the same email.
@@ -135,12 +139,13 @@ class TeamController extends Controller
             'organisation_id' => $organisation->id,
             'participant_id' => null,
             'email' => $email,
-            'level' => $level,
+            'role' => $role,
+            'can_edit' => $canEdit,
             'invited_by' => $inviter->id,
         ]);
 
-        Mail::to($email)->send(InvitationMail::forTeam($organisation, $level, (string) $inviter->name, route('medixa.invitations.show', $invitation->token)));
-        app(AccessLogger::class)->log(null, 'team_invite', null, 'web', "{$organisation->name}: {$email} invited at level {$level}");
+        Mail::to($email)->send(InvitationMail::forTeam($organisation, $role, $canEdit, (string) $inviter->name, route('medixa.invitations.show', $invitation->token)));
+        app(AccessLogger::class)->log(null, 'team_invite', null, 'web', "{$organisation->name}: {$email} invited as {$as}");
 
         return back()->with('status', "Invitation sent to {$email}.");
     }
@@ -161,30 +166,31 @@ class TeamController extends Controller
         abort_unless((int) $member->organisation_id === (int) $organisation->id, 404);
 
         $data = $request->validate([
-            'level' => ['required', 'integer', Rule::in(array_keys((array) config('medixa.levels', [])))],
+            'role' => ['required', Rule::in(Roles::ALL)],
+            'can_edit' => ['nullable', 'boolean'],
         ]);
-        $newLevel = (int) $data['level'];
-        $manageLevel = (int) config('medixa.manage_level', 4);
+        $newRole = $data['role'];
+        $canEdit = $newRole === Roles::MANAGER || $request->boolean('can_edit');
 
-        // Nobody sets their own level: another manager must do it (use "Leave organisation" to go).
+        // Nobody sets their own role: another manager must do it (use "Leave organisation" to go).
         if ((int) $member->user_id === (int) $request->user()->id) {
-            return back()->withErrors(['level' => "You can't change your own level. Ask another level-{$manageLevel} member."]);
+            return back()->withErrors(['role' => "You can't change your own role. Ask another manager."]);
         }
-        if ((int) $member->user_id === (int) $organisation->owner_user_id && $newLevel < $manageLevel) {
-            return back()->withErrors(['level' => "The organisation's owner always keeps level {$manageLevel}."]);
+        if ((int) $member->user_id === (int) $organisation->owner_user_id && $newRole !== Roles::MANAGER) {
+            return back()->withErrors(['role' => "The organisation's owner is always a Manager."]);
         }
-        if ($member->level >= $manageLevel && $newLevel < $manageLevel && $this->otherManagers($organisation, $member) === 0) {
-            return back()->withErrors(['level' => "This is the only level-{$manageLevel} member. Give someone else level {$manageLevel} first."]);
+        if ($member->role === Roles::MANAGER && $newRole !== Roles::MANAGER && $this->otherManagers($organisation, $member) === 0) {
+            return back()->withErrors(['role' => 'This is the only Manager in the team. Make someone else a Manager first.']);
         }
 
-        $old = $member->level;
-        $member->update(['level' => $newLevel]);
+        $old = $member->describe();
+        $member->update(['role' => $newRole, 'can_edit' => $canEdit]);
         app(SectionPermissions::class)->forget();
 
         app(AccessLogger::class)->log(null, 'team_member_changed', null, 'web',
-            "{$organisation->name}: ".($member->user?->email ?? 'user #'.$member->user_id).": level {$old} -> {$newLevel}");
+            "{$organisation->name}: ".($member->user?->email ?? 'user #'.$member->user_id).": {$old} -> ".$member->describe());
 
-        return back()->with('status', 'Team level updated for '.($member->user?->name ?? 'user').'.');
+        return back()->with('status', 'Team role updated for '.($member->user?->name ?? 'user').'.');
     }
 
     public function removeMember(Request $request, OrganisationMember $member): RedirectResponse
@@ -203,7 +209,7 @@ class TeamController extends Controller
         $member->delete();
         app(SectionPermissions::class)->forget();
 
-        app(AccessLogger::class)->log(null, 'team_member_removed', null, 'web', "{$organisation->name}: {$label} (level {$member->level})");
+        app(AccessLogger::class)->log(null, 'team_member_removed', null, 'web', "{$organisation->name}: {$label} (".$member->describe().')');
 
         return back()->with('status', "{$label} was removed from the team.");
     }
@@ -223,7 +229,7 @@ class TeamController extends Controller
         $member->delete();
         app(SectionPermissions::class)->forget();
 
-        app(AccessLogger::class)->log(null, 'team_member_removed', null, 'web', "{$organisation->name}: {$user->email} left (level {$member->level})");
+        app(AccessLogger::class)->log(null, 'team_member_removed', null, 'web', "{$organisation->name}: {$user->email} left (".$member->describe().')');
 
         return redirect()->route('medixa.team.index')->with('status', "You've left {$organisation->name}.");
     }
@@ -232,13 +238,11 @@ class TeamController extends Controller
 
     private function removalProblem(Organisation $organisation, OrganisationMember $member): ?string
     {
-        $manageLevel = (int) config('medixa.manage_level', 4);
-
         if ((int) $member->user_id === (int) $organisation->owner_user_id) {
             return "The organisation's owner can't be removed or leave.";
         }
-        if ($member->level >= $manageLevel && $this->otherManagers($organisation, $member) === 0) {
-            return "This is the only level-{$manageLevel} member. Give someone else level {$manageLevel} first.";
+        if ($member->role === Roles::MANAGER && $this->otherManagers($organisation, $member) === 0) {
+            return 'This is the only Manager in the team. Make someone else a Manager first.';
         }
 
         return null;
@@ -248,7 +252,7 @@ class TeamController extends Controller
     {
         return $organisation->members()
             ->where('id', '!=', $member->id)
-            ->where('level', '>=', (int) config('medixa.manage_level', 4))
+            ->where('role', Roles::MANAGER)
             ->count();
     }
 
@@ -256,7 +260,7 @@ class TeamController extends Controller
     {
         $organisation = Organisation::currentFor($request->user());
         abort_unless($organisation !== null, 404, "You don't belong to an organisation yet.");
-        abort_unless($organisation->isManagedBy($request->user()), 403, 'Only the organisation owner and level-'.config('medixa.manage_level', 4).' members can manage the team.');
+        abort_unless($organisation->isManagedBy($request->user()), 403, 'Only the organisation owner and its Managers can manage the team.');
 
         return $organisation;
     }
@@ -267,7 +271,7 @@ class TeamController extends Controller
         return Participant::query()
             ->where('owner_user_id', $user->id)
             ->whereNull('organisation_id')
-            ->whereHas('accessGrants', fn ($q) => $q->where('user_id', $user->id)->where('level', '>=', (int) config('medixa.manage_level', 4)));
+            ->whereHas('accessGrants', fn ($q) => $q->where('user_id', $user->id)->where('role', Roles::MANAGER));
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -281,7 +285,7 @@ class TeamController extends Controller
     }
 
     /**
-     * Organisations are for providers. Only someone who already manages a participant (Level 4,
+     * Organisations are for providers. Only someone who already manages a participant (Manager,
      * e.g. after adding their first participant) can create one; a family member or worker who was
      * only invited to someone else's participant cannot, and does not see Team in the menu.
      */

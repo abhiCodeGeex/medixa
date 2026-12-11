@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
 
-/** Care notes of a participant: view permission on 'care_notes' reads, create permission adds. */
+/** Care notes of a participant: every authorised user (any role) reads and adds notes. */
 class CareNoteController extends Controller
 {
     public function __construct(private readonly SectionPermissions $perms) {}
@@ -28,14 +28,14 @@ class CareNoteController extends Controller
             ->paginate(min(100, max(1, $request->integer('per_page', 30))));
 
         return CareNoteResource::collection($notes)->additional([
-            'can_create' => $this->perms->canCreate($request->user(), $participant, 'care_notes'),
+            'can_create' => $this->perms->canAddRecords($request->user(), $participant),
             'categories' => self::categories(),
         ]);
     }
 
     public function store(Request $request, Participant $participant, AccessLogger $logger): JsonResponse
     {
-        abort_unless($this->perms->canCreate($request->user(), $participant, 'care_notes'), 403, 'You may not add care notes for this participant.');
+        abort_unless($this->perms->canAddRecords($request->user(), $participant), 403, 'You may not add care notes for this participant.');
 
         $categories = self::categories();
         $data = $request->validate([

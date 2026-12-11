@@ -12,13 +12,13 @@
                 <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.participants.access.index', $participant) }}">Manage access</a>
             </div>
             <table class="mx-table" style="margin-top:12px">
-                <thead><tr><th>Name</th><th>Email</th><th>Level</th><th>Granted</th></tr></thead>
+                <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Granted</th></tr></thead>
                 <tbody>
                 @foreach ($participant->accessGrants as $grant)
                     <tr>
                         <td>{{ $grant->user?->name ?? 'Unknown user' }}</td>
                         <td>{{ $grant->user?->email }}</td>
-                        <td><span class="mx-badge">{{ $grant->levelLabel() }}</span></td>
+                        <td><span class="mx-badge">{{ $grant->describe() }}</span></td>
                         <td>{{ $grant->created_at?->format('j M Y') }}</td>
                     </tr>
                 @endforeach
@@ -26,7 +26,7 @@
                     <tr>
                         <td class="mx-muted">Invited</td>
                         <td>{{ $invitation->email }}</td>
-                        <td><span class="mx-badge mx-badge-warn">{{ config('medixa.levels.'.$invitation->level, 'Level '.$invitation->level) }}</span></td>
+                        <td><span class="mx-badge mx-badge-warn">{{ $invitation->describe() }}</span></td>
                         <td class="mx-muted">Pending, expires {{ $invitation->expires_at?->format('j M Y') }}</td>
                     </tr>
                 @endforeach
@@ -36,9 +36,9 @@
     @empty
         <div class="mx-card" style="text-align:center;padding:40px 20px">
             <h2 style="margin-top:0">No participants to manage yet</h2>
-            <p class="mx-muted">You can manage access for participants where you hold {{ config('medixa.levels.'.config('medixa.manage_level', 4)) }}.
-                When you create a participant, or someone gives you that level, they'll show up here.</p>
-            <p class="mx-muted">Staff who work with all your participants are best added once to your team (organisation): their team level applies to every participant of the organisation.</p>
+            <p class="mx-muted">You can manage access for participants where you are a Manager.
+                When you create a participant, or someone makes you a Manager, they'll show up here.</p>
+            <p class="mx-muted">Staff who work with all your participants are best added once to your team (organisation): their team role applies to every participant of the organisation.</p>
             @if (Route::has('medixa.participants.index'))
                 <a class="mx-btn mx-btn-primary" href="{{ route('medixa.participants.index') }}">Go to participants</a>
             @endif

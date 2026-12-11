@@ -7,6 +7,7 @@ use App\Filament\Resources\Medixa\Participants\ParticipantResource;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
 use App\Services\Medixa\AccessLogger;
+use App\Services\Medixa\Roles;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
@@ -31,16 +32,15 @@ class EditParticipant extends EditRecord
     {
         /** @var Participant $participant */
         $participant = $this->record;
-        $manageLevel = (int) config('medixa.manage_level', 4);
-
         // The owner always manages the participant, as in the care app's create flow.
         $grant = ParticipantAccess::query()->firstOrNew([
             'participant_id' => $participant->id,
             'user_id' => $participant->owner_user_id,
         ]);
 
-        if (! $grant->exists || $grant->level < $manageLevel) {
-            $grant->level = $manageLevel;
+        if (! $grant->exists || $grant->role !== Roles::MANAGER) {
+            $grant->role = Roles::MANAGER;
+            $grant->can_edit = true;
             $grant->granted_by ??= auth()->id();
             $grant->save();
         }

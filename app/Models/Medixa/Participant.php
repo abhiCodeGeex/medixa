@@ -5,6 +5,7 @@ namespace App\Models\Medixa;
 use App\Jobs\Medixa\EnsureParticipantShortLinks;
 use App\Models\User;
 use App\Services\Medixa\ParticipantLinks;
+use App\Services\Medixa\Roles;
 use App\Services\ShortUrlClient;
 use Database\Factories\Medixa\ParticipantFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +46,7 @@ class Participant extends Model
             $participant->scan_token ??= self::newScanToken();
 
             // A participant created by someone who manages an organisation belongs to it, so the
-            // organisation's team gets access at their member level.
+            // organisation's team gets access with their team role.
             if ($participant->organisation_id === null && $participant->owner_user_id) {
                 $owner = User::query()->find($participant->owner_user_id);
                 $organisation = Organisation::currentFor($owner);
@@ -129,7 +130,7 @@ class Participant extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'medixa_participant_user', 'participant_id', 'user_id')
-            ->withPivot(['level', 'granted_by'])
+            ->withPivot(['role', 'can_edit', 'granted_by'])
             ->withTimestamps();
     }
 
@@ -148,13 +149,13 @@ class Participant extends Model
         return $this->hasMany(AccessLog::class, 'participant_id');
     }
 
-    /** Section row for a key, created (empty, visible, default permissions) if missing. */
+    /** Section row for a key, created (empty, template ticks) if missing. */
     public function section(string $key): ParticipantSection
     {
-        return $this->sections()->firstOrCreate(['section_key' => $key], ['is_visible' => true]);
+        return $this->sections()->firstOrCreate(['section_key' => $key]);
     }
 
-    /** Participants the user holds any level on. */
+    /** Participants the user holds any role on. */
     public function scopeAccessibleBy(Builder $query, User $user): Builder
     {
         // Direct grant on the participant, or membership of the participant's organisation.
@@ -165,18 +166,16 @@ class Participant extends Model
     }
 
     /**
-     * Participants the user manages: level >= manage_level given directly, or held in the
-     * participant's organisation. The one definition used by Access, Devices, Reports, Orders and the menu
-     * (same rule as SectionPermissions::canManage, which takes the higher of the two).
+     * Participants the user manages: Manager given directly, or held in the participant's
+     * organisation. The one definition used by Access, Devices, Reports, Orders and the menu
+     * (same rule as SectionPermissions::canManage, which takes the stronger of the two).
      */
     public function scopeManagedBy(Builder $query, User $user): Builder
     {
-        $manageLevel = (int) config('medixa.manage_level', 4);
-
-        return $query->where(function (Builder $q) use ($user, $manageLevel): void {
-            $q->whereHas('accessGrants', fn (Builder $g) => $g->where('user_id', $user->id)->where('level', '>=', $manageLevel))
+        return $query->where(function (Builder $q) use ($user): void {
+            $q->whereHas('accessGrants', fn (Builder $g) => $g->where('user_id', $user->id)->where('role', Roles::MANAGER))
                 ->orWhereIn('organisation_id', OrganisationMember::query()->select('organisation_id')
-                    ->where('user_id', $user->id)->where('level', '>=', $manageLevel));
+                    ->where('user_id', $user->id)->where('role', Roles::MANAGER));
         });
     }
 

@@ -3,13 +3,14 @@
 namespace App\Models\Medixa;
 
 use App\Models\User;
+use App\Services\Medixa\Roles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A provider account ("main site profile"). Members hold a level (1-4) that applies to every
- * participant of the organisation. The owner is always a level-4 member.
+ * A provider account ("main site profile"). Members hold a role (+ Edit Profile) that applies to
+ * every participant of the organisation. The owner is always a Manager member.
  */
 class Organisation extends Model
 {
@@ -37,7 +38,7 @@ class Organisation extends Model
         return $this->hasMany(Invitation::class, 'organisation_id');
     }
 
-    /** The organisation a user works in: one they own first, else the one where they hold the highest level. */
+    /** The organisation a user works in: one they own first, else the one where they hold the strongest role. */
     public static function currentFor(?User $user): ?self
     {
         if (! $user) {
@@ -51,36 +52,38 @@ class Organisation extends Model
 
         $membership = OrganisationMember::query()
             ->where('user_id', $user->id)
-            ->orderByDesc('level')->orderBy('organisation_id')
+            ->orderBy('organisation_id')
+            ->get()
+            ->sortByDesc(fn (OrganisationMember $m): int => Roles::rank($m->role))
             ->first();
 
         return $membership?->organisation;
     }
 
-    /** Creates an organisation with the user as owner and level-4 member. */
+    /** Creates an organisation with the user as owner and Manager member. */
     public static function createFor(User $user, string $name): self
     {
         $organisation = self::query()->create(['name' => $name, 'owner_user_id' => $user->id]);
         $organisation->members()->create([
             'user_id' => $user->id,
-            'level' => (int) config('medixa.manage_level', 4),
+            'role' => Roles::MANAGER,
+            'can_edit' => true,
             'added_by' => $user->id,
         ]);
 
         return $organisation;
     }
 
-    public function levelOf(User $user): ?int
+    public function roleOf(User $user): ?string
     {
-        $level = $this->members()->where('user_id', $user->id)->value('level');
+        $role = $this->members()->where('user_id', $user->id)->value('role');
 
-        return $level === null ? null : (int) $level;
+        return $role === null ? null : (string) $role;
     }
 
     public function isManagedBy(?User $user): bool
     {
         return $user !== null
-            && ((int) $this->owner_user_id === (int) $user->id
-                || ($this->levelOf($user) ?? 0) >= (int) config('medixa.manage_level', 4));
+            && ((int) $this->owner_user_id === (int) $user->id || $this->roleOf($user) === Roles::MANAGER);
     }
 }

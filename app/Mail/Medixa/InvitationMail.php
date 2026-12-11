@@ -4,6 +4,7 @@ namespace App\Mail\Medixa;
 
 use App\Models\Medixa\Organisation;
 use App\Models\Medixa\Participant;
+use App\Services\Medixa\Roles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -21,16 +22,17 @@ class InvitationMail extends Mailable
 
     public function __construct(
         public ?Participant $participant,
-        public int $level,
+        public string $role,
+        public bool $canEdit,
         public string $inviterName,
         public string $url,
         public bool $granted = false,
         public ?Organisation $organisation = null,
     ) {}
 
-    public static function forTeam(Organisation $organisation, int $level, string $inviterName, string $url, bool $granted = false): self
+    public static function forTeam(Organisation $organisation, string $role, bool $canEdit, string $inviterName, string $url, bool $granted = false): self
     {
-        return new self(null, $level, $inviterName, $url, $granted, $organisation);
+        return new self(null, $role, $canEdit, $inviterName, $url, $granted, $organisation);
     }
 
     public function isTeam(): bool
@@ -38,9 +40,10 @@ class InvitationMail extends Mailable
         return $this->participant === null && $this->organisation !== null;
     }
 
-    public function levelLabel(): string
+    /** "Carer" or "Doctor with Edit Profile". */
+    public function roleLabel(): string
     {
-        return (string) config('medixa.levels.'.$this->level, 'Level '.$this->level);
+        return Roles::phrase($this->role, $this->canEdit);
     }
 
     public function envelope(): Envelope
@@ -66,7 +69,7 @@ class InvitationMail extends Mailable
     {
         return new Content(
             view: 'medixa.mail.invitation',
-            with: ['levelLabel' => $this->levelLabel(), 'isTeam' => $this->isTeam()],
+            with: ['roleLabel' => $this->roleLabel(), 'isTeam' => $this->isTeam()],
         );
     }
 }

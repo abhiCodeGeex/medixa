@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
 use App\Services\Medixa\AccessLogger;
+use App\Services\Medixa\Roles;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,12 +33,13 @@ class ParticipantController extends Controller
             ->orderBy('first_name')->orderBy('last_name')
             ->paginate(25)->withQueryString();
 
-        $levels = ParticipantAccess::query()
-            ->where('user_id', $user->id)
-            ->whereIn('participant_id', $participants->pluck('id'))
-            ->pluck('level', 'participant_id');
+        // Effective role (direct grant or team, the stronger) on each listed participant.
+        $perms = app(SectionPermissions::class);
+        $roles = $participants->getCollection()
+            ->mapWithKeys(fn (Participant $p): array => [$p->id => $perms->accessFor($user, $p)])
+            ->all();
 
-        return view('medixa.participants.index', compact('participants', 'levels', 'q'));
+        return view('medixa.participants.index', compact('participants', 'roles', 'q'));
     }
 
     public function create(): View
@@ -58,7 +60,8 @@ class ParticipantController extends Controller
             ParticipantAccess::query()->create([
                 'participant_id' => $participant->id,
                 'user_id' => $request->user()->id,
-                'level' => (int) config('medixa.manage_level', 4),
+                'role' => Roles::MANAGER,
+                'can_edit' => true,
                 'granted_by' => $request->user()->id,
             ]);
 
@@ -74,30 +77,29 @@ class ParticipantController extends Controller
     {
         $perms = app(SectionPermissions::class);
         $user = $request->user();
-        $level = $perms->levelFor($user, $participant);
-        abort_if($level === null, 403);
+        $access = $perms->accessFor($user, $participant);
+        abort_if($access === null, 403);
 
         $participant->load('sections');
-        $canManage = $perms->canManage($user, $participant);
+        $canManage = $access['role'] === Roles::MANAGER;
 
         $sections = [];
         foreach ($perms->viewableSections($user, $participant) as $key) {
             $row = $participant->sections->firstWhere('section_key', $key);
             $data = (array) ($row?->data ?? []);
-            $actions = $perms->actionsFor($user, $participant, $key);
+            $ticks = $perms->visibilityFor($participant, $key, $row);
             $hasData = SectionController::hasData($data);
+            $canEdit = $perms->canEdit($user, $participant, $key);
             $sections[$key] = [
                 'def' => (array) config('medixa.sections.'.$key),
                 'data' => $data,
-                'visible' => $row?->is_visible ?? true,
-                'actions' => $actions,
+                'items' => array_values((array) ($data['items'] ?? [])),
+                'is_list' => SectionPermissions::isList($key),
+                'visible' => SectionPermissions::isRecords($key) || $ticks[SectionPermissions::SHOW],
+                'public' => ! SectionPermissions::isRecords($key) && $ticks[SectionPermissions::PUBLIC],
                 'has_data' => $hasData,
-                // Buttons: Add (create, empty section), Edit (edit, has data), Clear (delete, has data).
-                // A files-only section (Documents) lets create keep adding files.
-                'can_add' => in_array(SectionPermissions::CREATE, $actions, true)
-                    && (! $hasData || (! in_array(SectionPermissions::EDIT, $actions, true) && $this->filesOnly($key))),
-                'can_edit' => $hasData && in_array(SectionPermissions::EDIT, $actions, true),
-                'can_clear' => $hasData && in_array(SectionPermissions::DELETE, $actions, true),
+                // Buttons: Add (empty section) / Edit (has data) and Clear, for Edit Profile + managers.
+                'can_edit' => $canEdit,
                 'updated_at' => $row?->updated_at,
             ];
         }
@@ -107,25 +109,24 @@ class ParticipantController extends Controller
 
         return view('medixa.participants.show', [
             'participant' => $participant,
-            'level' => $level,
-            'levelLabel' => (string) config('medixa.levels.'.$level, 'Level '.$level),
+            'role' => $access['role'],
+            'roleLabel' => Roles::describe($access['role'], $access['can_edit']),
             'canManage' => $canManage,
+            'canEditProfile' => $access['can_edit'],
             'sections' => $sections,
         ]);
     }
 
-    private function filesOnly(string $key): bool
-    {
-        $fields = (array) config('medixa.sections.'.$key.'.fields', []);
-
-        return $fields !== [] && collect($fields)->every(fn ($f) => ($f['type'] ?? '') === 'files');
-    }
-
+    /** Managers edit the details; people with Edit Profile only reach the photo part of this page. */
     public function edit(Request $request, Participant $participant): View
     {
-        $this->authorizeManage($request, $participant);
+        $perms = app(SectionPermissions::class);
+        abort_unless($perms->canEditProfile($request->user(), $participant), 403);
 
-        return view('medixa.participants.edit', compact('participant'));
+        return view('medixa.participants.edit', [
+            'participant' => $participant,
+            'canManage' => $perms->canManage($request->user(), $participant),
+        ]);
     }
 
     public function update(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse

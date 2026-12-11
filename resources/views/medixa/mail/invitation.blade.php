@@ -11,20 +11,20 @@
         <p>Hello,</p>
         @if ($isTeam)
             @if ($granted)
-                <p><strong>{{ $inviterName }}</strong> has added you to <strong>{{ $organisation->name }}</strong> on {{ $brand }} as <strong>{{ $levelLabel }}</strong>.</p>
-                <p>You can now open every participant of {{ $organisation->name }} at that level.</p>
+                <p><strong>{{ $inviterName }}</strong> has added you to <strong>{{ $organisation->name }}</strong> on {{ $brand }} as <strong>{{ $roleLabel }}</strong>.</p>
+                <p>You can now open every participant of {{ $organisation->name }} with that role.</p>
                 <p style="margin:28px 0;"><a href="{{ $url }}" style="{{ $btn }}">Open {{ $brand }}</a></p>
             @else
-                <p><strong>{{ $inviterName }}</strong> has invited you to join <strong>{{ $organisation->name }}</strong> on {{ $brand }} as <strong>{{ $levelLabel }}</strong>.</p>
-                <p>Once you join you can open every participant of {{ $organisation->name }} at that level. Use the button below to create an account (or log in) and accept the invitation.</p>
+                <p><strong>{{ $inviterName }}</strong> has invited you to join <strong>{{ $organisation->name }}</strong> on {{ $brand }} as <strong>{{ $roleLabel }}</strong>.</p>
+                <p>Once you join you can open every participant of {{ $organisation->name }} with that role. Use the button below to create an account (or log in) and accept the invitation.</p>
                 <p style="margin:28px 0;"><a href="{{ $url }}" style="{{ $btn }}">Accept invitation</a></p>
                 <p style="font-size:13px;color:#5b7083;">This invitation expires in 14 days. If you weren't expecting it, you can ignore this email.</p>
             @endif
         @elseif ($granted)
-            <p><strong>{{ $inviterName }}</strong> has given you access to <strong>{{ $participant->full_name }}</strong>'s profile on {{ $brand }} as <strong>{{ $levelLabel }}</strong>.</p>
+            <p><strong>{{ $inviterName }}</strong> has given you access to <strong>{{ $participant->full_name }}</strong>'s profile on {{ $brand }} as <strong>{{ $roleLabel }}</strong>.</p>
             <p style="margin:28px 0;"><a href="{{ $url }}" style="{{ $btn }}">Open profile</a></p>
         @else
-            <p><strong>{{ $inviterName }}</strong> has invited you to <strong>{{ $participant->full_name }}</strong>'s profile on {{ $brand }} as <strong>{{ $levelLabel }}</strong>.</p>
+            <p><strong>{{ $inviterName }}</strong> has invited you to <strong>{{ $participant->full_name }}</strong>'s profile on {{ $brand }} as <strong>{{ $roleLabel }}</strong>.</p>
             <p>Use the button below to create an account (or log in) and accept the invitation.</p>
             <p style="margin:28px 0;"><a href="{{ $url }}" style="{{ $btn }}">Accept invitation</a></p>
             <p style="font-size:13px;color:#5b7083;">This invitation expires in 14 days. If you weren't expecting it, you can ignore this email.</p>

@@ -15,8 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Participant photo (identity info). Stored privately on the 'local' disk and only served through
- * these routes: any access level may see it, managers may upload/remove it, and the public scan
- * page may show it only while the ID is active and the public emergency view is on.
+ * these routes: anyone with access may see it, managers and people with Edit Profile may
+ * upload/remove it, and the public scan page shows it while the ID is active.
  */
 class ParticipantPhotoController extends Controller
 {
@@ -34,14 +34,14 @@ class ParticipantPhotoController extends Controller
     {
         $participant = Participant::query()->where('scan_token', $token)->first();
 
-        abort_if(! $participant || ! $participant->id_active || ! config('medixa.public_emergency_view', true), 404);
+        abort_if(! $participant || ! $participant->id_active, 404);
 
         return $this->serve($participant);
     }
 
     public function update(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
     {
-        abort_unless(app(SectionPermissions::class)->canManage($request->user(), $participant), 403);
+        abort_unless(app(SectionPermissions::class)->canEditProfile($request->user(), $participant), 403);
 
         $request->validate([
             'photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -63,7 +63,7 @@ class ParticipantPhotoController extends Controller
 
     public function destroy(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
     {
-        abort_unless(app(SectionPermissions::class)->canManage($request->user(), $participant), 403);
+        abort_unless(app(SectionPermissions::class)->canEditProfile($request->user(), $participant), 403);
 
         if ($participant->photo_path) {
             Storage::disk('local')->delete($participant->photo_path);

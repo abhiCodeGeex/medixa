@@ -30,7 +30,7 @@
         <p>To provide the service, show participant information to people authorised to see it, keep an audit log of access, keep the platform secure, and respond to enquiries. We do not sell personal information.</p>
 
         <h2>Who can see participant information</h2>
-        <p>Only people given access by the participant or their provider, at the access level they were given. Emergency information the participant chooses to share can be seen by anyone who scans their ID.</p>
+        <p>Only people given access by the participant or their provider, with the role they were given. Information ticked Public can be seen by anyone who scans their ID.</p>
 
         <h2>Storage and security</h2>
         <p>Information is encrypted in transit and at rest. We intend to store participant data in Australia. Where a service provider outside Australia is used, we will take reasonable steps to ensure it handles information consistently with the APPs.</p>

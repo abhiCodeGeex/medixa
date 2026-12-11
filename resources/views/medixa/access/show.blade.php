@@ -1,7 +1,7 @@
 @extends('medixa.layouts.app')
 @section('title', 'Access · '.$participant->full_name)
 @section('heading', 'Who can see '.$participant->full_name)
-@section('subheading', 'Invite people and set what level they hold on this participant.')
+@section('subheading', 'Invite people and choose their role on this participant.')
 @section('header_actions')
     @if (Route::has('medixa.participants.show'))
         <a class="mx-btn mx-btn-soft" href="{{ route('medixa.participants.show', $participant) }}">Back to profile</a>
@@ -9,13 +9,13 @@
 @endsection
 @push('styles')
 <style>
-    .mx-access-actions { display:flex; gap:8px; align-items:center; flex-wrap:nowrap; }
-    .mx-access-actions select { min-width: 210px; }
+    .mx-access-actions { display:flex; gap:10px; align-items:center; flex-wrap:nowrap; }
+    .mx-access-actions select { min-width: 150px; }
+    .mx-access-actions label { display:inline-flex; gap:6px; align-items:center; margin:0; font-weight:500; white-space:nowrap; }
     .mx-matrix td, .mx-matrix th { text-align:center; }
     .mx-matrix td:first-child, .mx-matrix th:first-child { text-align:left; }
-    .mx-perm-edit { color:#0a7a3e; font-weight:600; }
-    .mx-perm-view { color:#0B52CC; }
-    .mx-perm-none { color:#9aa8b4; }
+    .mx-tick-on { color:#0a7a3e; font-weight:700; }
+    .mx-tick-off { color:#9aa8b4; }
     .mx-table-wrap { overflow-x:auto; }
 </style>
 @endpush
@@ -24,32 +24,35 @@
         <h2 style="margin-top:0;font-size:18px">People with access</h2>
         <div class="mx-table-wrap">
         <table class="mx-table">
-            <thead><tr><th>Name</th><th>Email</th><th>Level</th><th>Granted</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Granted</th><th></th></tr></thead>
             <tbody>
             @foreach ($grants as $grant)
+                @php
+                    $isSelf = (int) $grant->user_id === (int) auth()->id();
+                    $isOwnerRow = (int) $grant->user_id === (int) $participant->owner_user_id;
+                @endphp
                 <tr>
                     <td>{{ $grant->user?->name ?? 'Unknown user' }}
-                        @if ((int) $grant->user_id === (int) $participant->owner_user_id)<span class="mx-badge mx-badge-muted">Owner</span>@endif
-                        @if ((int) $grant->user_id === (int) auth()->id())<span class="mx-badge mx-badge-muted">You</span>@endif
+                        @if ($isOwnerRow)<span class="mx-badge mx-badge-muted">Owner</span>@endif
+                        @if ($isSelf)<span class="mx-badge mx-badge-muted">You</span>@endif
                     </td>
                     <td>{{ $grant->user?->email }}</td>
-                    @php
-                        $isSelf = (int) $grant->user_id === (int) auth()->id();
-                        $isOwnerRow = (int) $grant->user_id === (int) $participant->owner_user_id;
-                    @endphp
                     <td>
                         @if ($isSelf || $isOwnerRow)
-                            {{-- Nobody changes their own level; the owner always keeps manager level. --}}
-                            <span class="mx-badge">{{ $levels[$grant->level] ?? 'Level '.$grant->level }}</span>
-                            <div class="mx-muted" style="font-size:12px;margin-top:4px">{{ $isSelf ? 'Another manager can change your level.' : 'The owner always keeps this level.' }}</div>
+                            {{-- Nobody changes their own role; the owner is always a Manager. --}}
+                            <span class="mx-badge">{{ $grant->describe() }}</span>
+                            <div class="mx-muted" style="font-size:12px;margin-top:4px">{{ $isSelf ? 'Another manager can change your role.' : 'The owner is always a Manager.' }}</div>
                         @else
                             <form method="post" action="{{ route('medixa.participants.access.update', [$participant, $grant]) }}" class="mx-access-actions">
                                 @csrf @method('PUT')
-                                <select name="level" aria-label="Level for {{ $grant->user?->name }}">
-                                    @foreach ($levels as $value => $label)
-                                        <option value="{{ $value }}" @selected($grant->level === (int) $value)>{{ $label }}</option>
+                                <select name="role" aria-label="Role for {{ $grant->user?->name }}">
+                                    @foreach ($roles as $value => $label)
+                                        <option value="{{ $value }}" @selected($grant->role === $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
+                                <label title="May add, change and remove information in the sections they can see (Managers always can)">
+                                    <input type="checkbox" name="can_edit" value="1" @checked($grant->can_edit || $grant->role === 'manager')> Edit Profile
+                                </label>
                                 <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Save</button>
                             </form>
                         @endif
@@ -78,13 +81,13 @@
                     <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.team.index') }}">Manage team</a>
                 @endif
             </div>
-            <p class="mx-muted">Team members can open every participant of {{ $organisation->name }} at their team level. Change their level on the team page. When someone has both, the higher level applies.</p>
+            <p class="mx-muted">Team members can open every participant of {{ $organisation->name }} with their team role. Change their role on the team page. When someone has both, the stronger role applies (Manager, then Doctor, Carer, Family), and Edit Profile if either has it.</p>
             @if ($orgMembers->isEmpty())
                 <p class="mx-muted">No team members.</p>
             @else
                 <div class="mx-table-wrap">
                 <table class="mx-table">
-                    <thead><tr><th>Name</th><th>Email</th><th>Team level</th><th>Added</th></tr></thead>
+                    <thead><tr><th>Name</th><th>Email</th><th>Team role</th><th>Added</th></tr></thead>
                     <tbody>
                     @foreach ($orgMembers as $member)
                         <tr>
@@ -93,7 +96,7 @@
                                 @if ((int) $member->user_id === (int) auth()->id())<span class="mx-badge mx-badge-muted">You</span>@endif
                             </td>
                             <td>{{ $member->user?->email }}</td>
-                            <td><span class="mx-badge">{{ $member->levelLabel() }}</span></td>
+                            <td><span class="mx-badge">{{ $member->describe() }}</span></td>
                             <td>{{ $member->created_at?->format('j M Y') }}</td>
                         </tr>
                     @endforeach
@@ -110,12 +113,12 @@
             <p class="mx-muted">No invitations waiting.</p>
         @else
             <table class="mx-table">
-                <thead><tr><th>Email</th><th>Level</th><th>Invited</th><th>Expires</th><th></th></tr></thead>
+                <thead><tr><th>Email</th><th>Role</th><th>Invited</th><th>Expires</th><th></th></tr></thead>
                 <tbody>
                 @foreach ($invitations as $invitation)
                     <tr>
                         <td>{{ $invitation->email }}</td>
-                        <td><span class="mx-badge mx-badge-warn">{{ $levels[$invitation->level] ?? 'Level '.$invitation->level }}</span></td>
+                        <td><span class="mx-badge mx-badge-warn">{{ $invitation->describe() }}</span></td>
                         <td>{{ $invitation->created_at?->format('j M Y') }}@if ($invitation->inviter)<br><span class="mx-muted">by {{ $invitation->inviter->name }}</span>@endif</td>
                         <td>{{ $invitation->expires_at?->format('j M Y') }}</td>
                         <td>
@@ -132,7 +135,7 @@
     </div>
 
     <div class="mx-card">
-        <h2 style="margin-top:0;font-size:18px">Invite someone</h2>
+        <h2 style="margin-top:0;font-size:18px">Add authorised user</h2>
         <p class="mx-muted">For this participant only (for example family). If they already have a {{ config('medixa.brand.name') }} account they get access straight away. Otherwise we email them a link to create an account and accept.
             @if (Route::has('medixa.team.index'))To give staff access to every participant at once, <a href="{{ route('medixa.team.index') }}">invite them to your team</a>.@endif</p>
         <form method="post" action="{{ route('medixa.participants.invitations.store', $participant) }}">
@@ -143,45 +146,41 @@
                     <input type="email" id="invite-email" name="email" value="{{ old('email') }}" required>
                 </div>
                 <div class="mx-field">
-                    <label for="invite-level">Level</label>
-                    <select id="invite-level" name="level" required>
-                        @foreach ($levels as $value => $label)
-                            <option value="{{ $value }}" @selected((int) old('level', 1) === (int) $value)>{{ $label }}</option>
+                    <label for="invite-role">Role</label>
+                    <select id="invite-role" name="role" required>
+                        @foreach ($roles as $value => $label)
+                            <option value="{{ $value }}" @selected(old('role', 'family') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
             </div>
+            <div class="mx-field">
+                <label style="display:flex;gap:8px;align-items:center;font-weight:500">
+                    <input type="checkbox" name="can_edit" value="1" @checked(old('can_edit'))>
+                    Edit Profile — may add, change and remove information in the sections they can see (Managers always can)
+                </label>
+            </div>
             <button type="submit" class="mx-btn mx-btn-primary">Send invitation</button>
         </form>
 
-        <h3 style="font-size:15px;margin:24px 0 8px">What each level can do by default</h3>
-        <p class="mx-muted" style="margin-top:0">Level {{ config('medixa.manage_level', 4) }} can also invite people and change access. Section permissions can be adjusted per participant.</p>
+        <h3 style="font-size:15px;margin:24px 0 8px">Who sees which section of {{ $participant->first_name }}'s profile</h3>
+        <p class="mx-muted" style="margin-top:0">Managers see every section and also manage access. Care notes are open to everyone with access.
+            @if (Route::has('medixa.participants.settings'))<a href="{{ route('medixa.participants.settings', $participant) }}">Change the ticks</a>.@endif</p>
         <div class="mx-table-wrap">
         <table class="mx-table mx-matrix">
-            <thead><tr><th>Section</th>@foreach ($levels as $value => $label)<th>{{ $label }}</th>@endforeach</tr></thead>
+            <thead><tr><th>Section</th>@foreach ($audiences as $tick => $label)<th>{{ $label }}</th>@endforeach</tr></thead>
             <tbody>
-            @foreach ($matrix as $row)
+            @foreach ($visibility as $row)
                 <tr>
-                    <td>{{ $row['label'] }}</td>
-                    @foreach ($levels as $value => $label)
-                        @php($actions = (array) ($row['levels'][$value] ?? []))
-                        @php($class = $actions === [] ? 'none' : (count(array_diff($actions, ['view'])) > 0 ? 'edit' : 'view'))
-                        <td class="mx-perm-{{ $class }}" title="{{ $actions === [] ? 'No access' : implode(', ', array_map(fn ($a) => $actionLabels[$a][1] ?? $a, $actions)) }}">
-                            @if ($actions === [])
-                                –
-                            @else
-                                {{ implode(' ', array_map(fn ($a) => $actionLabels[$a][0] ?? $a, $actions)) }}
-                            @endif
-                        </td>
+                    <td>{{ $row['label'] }}@if (! $row['ticks']['show']) <span class="mx-badge mx-badge-muted">Hidden</span>@endif</td>
+                    @foreach ($audiences as $tick => $label)
+                        @php($on = $row['ticks']['show'] && $row['ticks'][$tick])
+                        <td class="{{ $on ? 'mx-tick-on' : 'mx-tick-off' }}" title="{{ $on ? 'Sees this section' : 'Does not see this section' }}">{{ $on ? '✓' : '–' }}</td>
                     @endforeach
                 </tr>
             @endforeach
             </tbody>
         </table>
         </div>
-        <p class="mx-muted" style="font-size:13px">
-            @foreach ($actionLabels as [$letter, $word])<strong>{{ $letter }}</strong> = {{ $word }}@if (! $loop->last) · @endif @endforeach
-            · – = no access
-        </p>
     </div>
 @endsection

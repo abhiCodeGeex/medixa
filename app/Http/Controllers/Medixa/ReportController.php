@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Audit log reports, limited to participants the user manages (level >= manage_level). */
+/** Audit log reports, limited to participants the user manages (Manager). */
 class ReportController extends Controller
 {
     /** Actions counted as "edits" in the 7-day summary (ASSUMPTION). */

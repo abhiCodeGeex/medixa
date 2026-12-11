@@ -1,12 +1,12 @@
 @extends('medixa.layouts.app')
 @section('title', 'Team')
 @section('heading', 'Create your organisation')
-@section('subheading', 'Set up your provider organisation, then invite your staff once. Their level applies to every participant of the organisation.')
+@section('subheading', 'Set up your provider organisation, then invite your staff once. Their role applies to every participant of the organisation.')
 @section('content')
     <div class="mx-card" style="max-width:640px">
         <h2 style="margin-top:0;font-size:18px">Create your organisation</h2>
-        <p class="mx-muted">You become the owner with {{ config('medixa.levels.'.config('medixa.manage_level', 4)) }}.
-            Participants you create from now on belong to the organisation, so your team can open them at their team level.
+        <p class="mx-muted">You become the owner and a Manager.
+            Participants you create from now on belong to the organisation, so your team can open them with their team role.
             Family and others can still be invited to a single participant from that participant's access page.</p>
         <form method="post" action="{{ route('medixa.team.store') }}">
             @csrf

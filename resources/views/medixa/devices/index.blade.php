@@ -25,7 +25,7 @@
 @section('content')
 @if ($participants->isEmpty())
     <div class="mx-card">
-        <p class="mx-muted" style="margin:0">You don't manage any participants yet. Devices appear here for participants where you hold level {{ config('medixa.manage_level', 4) }}.</p>
+        <p class="mx-muted" style="margin:0">You don't manage any participants yet. Devices appear here for participants where you are a Manager.</p>
     </div>
 @else
     @foreach ($participants as $p)

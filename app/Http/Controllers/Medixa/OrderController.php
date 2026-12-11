@@ -13,6 +13,7 @@ use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\Orders\OrderCalculator;
 use App\Services\Medixa\Orders\OrderPayments;
 use App\Services\Medixa\Orders\StripeCheckout;
+use App\Services\Medixa\Roles;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,7 +85,7 @@ class OrderController extends Controller
             'ship_phone' => 'phone',
         ]);
 
-        // Only participants the user manages (level 4) may have ID products ordered.
+        // Only participants the user manages (Manager) may have ID products ordered.
         $ids = collect($data['items'])->pluck('participant_id')->map(fn ($id) => (int) $id)->unique();
         $participants = Participant::query()->whereIn('id', $ids)->get()->keyBy('id');
         $permissions = app(SectionPermissions::class);
@@ -238,7 +239,7 @@ class OrderController extends Controller
         $owned = Organisation::query()->where('owner_user_id', $user->id)->pluck('id');
         $managed = OrganisationMember::query()
             ->where('user_id', $user->id)
-            ->where('level', '>=', (int) config('medixa.manage_level', 4))
+            ->where('role', Roles::MANAGER)
             ->pluck('organisation_id');
 
         return $owned->merge($managed)->map(fn ($id) => (int) $id)->unique()->values()->all();

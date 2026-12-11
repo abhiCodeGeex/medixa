@@ -19,7 +19,7 @@
 
 @section('content')
     @if (! $hasManaged)
-        <div class="mx-card"><p class="mx-muted">Reports are available for participants you manage (level {{ config('medixa.manage_level', 4) }}). You don't manage any participants yet.</p></div>
+        <div class="mx-card"><p class="mx-muted">Reports are available for participants you manage (Manager). You don't manage any participants yet.</p></div>
     @else
         <div class="mx-grid-3 mx-report-stats">
             <div class="mx-stat"><strong>{{ $summary['scans'] }}</strong><span>Scans (last 7 days)</span></div>

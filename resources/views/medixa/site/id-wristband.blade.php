@@ -40,7 +40,7 @@
         </div>
         <div>
             <h2>What a scan shows</h2>
-            <p class="mx-copy">Without logging in: the emergency information the participant has chosen to share, such as allergies, medications and an emergency contact. After logging in: what that person's access level allows.</p>
+            <p class="mx-copy">Without logging in: the information ticked Public, such as red alerts, allergies, medications and emergency contacts. After logging in: the sections ticked for that person's role.</p>
         </div>
     </div>
 </section>

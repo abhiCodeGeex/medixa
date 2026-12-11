@@ -10,6 +10,7 @@ use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
+use App\Services\Medixa\Roles;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,31 +26,34 @@ class InvitationController extends Controller
     public function store(Request $request, Participant $participant): RedirectResponse
     {
         $perms = app(SectionPermissions::class);
-        abort_unless($perms->canManage($request->user(), $participant), 403, 'Only providers / coordinators can invite people.');
+        abort_unless($perms->canManage($request->user(), $participant), 403, 'Only managers can invite people.');
 
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'level' => ['required', 'integer', Rule::in(array_keys((array) config('medixa.levels', [])))],
+            'role' => ['required', Rule::in(Roles::ALL)],
+            'can_edit' => ['nullable', 'boolean'],
         ]);
         $email = strtolower(trim($data['email']));
-        $level = (int) $data['level'];
+        $role = $data['role'];
+        $canEdit = $role === Roles::MANAGER || $request->boolean('can_edit');
+        $as = Roles::phrase($role, $canEdit);
         $inviter = $request->user();
 
         $existing = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
         if ($existing && $perms->hasAccess($existing, $participant)) {
-            return back()->withInput()->withErrors(['email' => 'That person already has access. Change their level in the list instead.']);
+            return back()->withInput()->withErrors(['email' => 'That person already has access. Change their role in the list instead.']);
         }
 
         if ($existing) {
             ParticipantAccess::query()->updateOrCreate(
                 ['participant_id' => $participant->id, 'user_id' => $existing->id],
-                ['level' => $level, 'granted_by' => $inviter->id],
+                ['role' => $role, 'can_edit' => $canEdit, 'granted_by' => $inviter->id],
             );
             $perms->forget();
 
-            Mail::to($existing->email)->send(new InvitationMail($participant, $level, (string) $inviter->name, $this->participantUrl($participant), true));
-            app(AccessLogger::class)->log($participant, 'invite', null, 'web', "{$email} granted level {$level} (existing account)");
+            Mail::to($existing->email)->send(new InvitationMail($participant, $role, $canEdit, (string) $inviter->name, $this->participantUrl($participant), true));
+            app(AccessLogger::class)->log($participant, 'invite', null, 'web', "{$email} added as {$as} (existing account)");
 
             return back()->with('status', "{$existing->name} already had an account and now has access. We've emailed them.");
         }
@@ -60,12 +64,13 @@ class InvitationController extends Controller
         $invitation = Invitation::query()->create([
             'participant_id' => $participant->id,
             'email' => $email,
-            'level' => $level,
+            'role' => $role,
+            'can_edit' => $canEdit,
             'invited_by' => $inviter->id,
         ]);
 
-        Mail::to($email)->send(new InvitationMail($participant, $level, (string) $inviter->name, route('medixa.invitations.show', $invitation->token)));
-        app(AccessLogger::class)->log($participant, 'invite', null, 'web', "{$email} invited at level {$level}");
+        Mail::to($email)->send(new InvitationMail($participant, $role, $canEdit, (string) $inviter->name, route('medixa.invitations.show', $invitation->token)));
+        app(AccessLogger::class)->log($participant, 'invite', null, 'web', "{$email} invited as {$as}");
 
         return back()->with('status', "Invitation sent to {$email}.");
     }
@@ -98,7 +103,7 @@ class InvitationController extends Controller
             'invitation' => $invitation,
             'participant' => $invitation->participant,
             'organisation' => $invitation->isTeamInvite() ? $invitation->organisation : null,
-            'levelLabel' => (string) config('medixa.levels.'.$invitation->level, 'Level '.$invitation->level),
+            'roleLabel' => Roles::phrase($invitation->role, (bool) $invitation->can_edit),
             'user' => $user,
             'emailMatches' => $user && strcasecmp((string) $user->email, (string) $invitation->email) === 0,
         ]);
@@ -122,30 +127,31 @@ class InvitationController extends Controller
 
         $participant = $invitation->participant;
         $perms = app(SectionPermissions::class);
-        $current = (int) $perms->levelFor($user, $participant);
 
-        ParticipantAccess::query()->updateOrCreate(
-            ['participant_id' => $participant->id, 'user_id' => $user->id],
-            // Accepting never lowers a level the user already holds.
-            ['level' => max($current, $invitation->level), 'granted_by' => $invitation->invited_by],
-        );
+        $grant = ParticipantAccess::query()->firstOrNew(['participant_id' => $participant->id, 'user_id' => $user->id]);
+        // Accepting never lowers a role (or Edit Profile) the user already holds.
+        $grant->role = Roles::stronger($grant->exists ? $grant->role : null, $invitation->role) ?? Roles::FAMILY;
+        $grant->can_edit = $grant->role === Roles::MANAGER || (bool) $grant->can_edit || (bool) $invitation->can_edit;
+        $grant->granted_by ??= $invitation->invited_by;
+        $grant->save();
         $invitation->update(['accepted_at' => now()]);
         $perms->forget();
         $this->markVerified($user);
 
-        app(AccessLogger::class)->log($participant, 'invite_accepted', null, 'web', "{$user->email} accepted level {$invitation->level}");
+        app(AccessLogger::class)->log($participant, 'invite_accepted', null, 'web', "{$user->email} accepted as ".$invitation->describe());
 
         return redirect($this->participantUrl($participant))->with('status', "You now have access to {$participant->full_name}.");
     }
 
-    /** Team invitation: membership of the organisation (level applies to all its participants). */
+    /** Team invitation: membership of the organisation (role applies to all its participants). */
     private function acceptTeam(Invitation $invitation, User $user): RedirectResponse
     {
         $organisation = $invitation->organisation;
 
         $member = OrganisationMember::query()->firstOrNew(['organisation_id' => $organisation->id, 'user_id' => $user->id]);
-        // Accepting never lowers a level the user already holds in the organisation.
-        $member->level = max((int) ($member->level ?? 0), (int) $invitation->level);
+        // Accepting never lowers a role (or Edit Profile) the user already holds in the organisation.
+        $member->role = Roles::stronger($member->exists ? $member->role : null, $invitation->role) ?? Roles::FAMILY;
+        $member->can_edit = $member->role === Roles::MANAGER || (bool) $member->can_edit || (bool) $invitation->can_edit;
         $member->added_by ??= $invitation->invited_by;
         $member->save();
 
@@ -154,7 +160,7 @@ class InvitationController extends Controller
         $this->markVerified($user);
 
         app(AccessLogger::class)->log(null, 'team_member_added', null, 'web',
-            "{$organisation->name}: {$user->email} accepted level {$invitation->level}");
+            "{$organisation->name}: {$user->email} accepted as ".$invitation->describe());
 
         $url = Route::has('medixa.team.index') ? route('medixa.team.index') : url('/care');
 

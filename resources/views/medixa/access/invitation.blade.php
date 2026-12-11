@@ -7,12 +7,12 @@
         @if ($organisation)
             <p><strong>{{ $invitation->inviter?->name ?? 'A care provider' }}</strong> has invited you to join
                 <strong>{{ $organisation->name }}</strong> on {{ config('medixa.brand.name') }}
-                as <strong>{{ $levelLabel }}</strong>.</p>
-            <p class="mx-muted">As a team member you can open every participant of {{ $organisation->name }} at that level.</p>
+                as <strong>{{ $roleLabel }}</strong>.</p>
+            <p class="mx-muted">As a team member you can open every participant of {{ $organisation->name }} with that role.</p>
         @else
             <p><strong>{{ $invitation->inviter?->name ?? 'A care provider' }}</strong> has invited you to
                 <strong>{{ $participant->full_name }}</strong>'s profile on {{ config('medixa.brand.name') }}
-                as <strong>{{ $levelLabel }}</strong>.</p>
+                as <strong>{{ $roleLabel }}</strong>.</p>
         @endif
         <p class="mx-muted">Invitation for {{ $invitation->email }} · expires {{ $invitation->expires_at?->format('j M Y') }}</p>
 

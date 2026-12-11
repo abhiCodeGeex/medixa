@@ -57,14 +57,14 @@
             <p class="mx-muted">You don't have access to any participants yet.</p>
         @else
             <table class="mx-table">
-                <thead><tr><th>Participant</th><th>Your level</th></tr></thead>
+                <thead><tr><th>Participant</th><th>Your role</th></tr></thead>
                 <tbody>
                     @foreach ($access as $row)
                         <tr>
                             <td>
                                 <a href="{{ Route::has('medixa.participants.show') ? route('medixa.participants.show', $row['participant']) : url('/care/participants/'.$row['participant']->id) }}">{{ $row['participant']->full_name }}</a>
                             </td>
-                            <td><span class="mx-badge">Level {{ $row['level'] }} · {{ $row['label'] }}</span></td>
+                            <td><span class="mx-badge">{{ $row['label'] }}</span></td>
                         </tr>
                     @endforeach
                 </tbody>

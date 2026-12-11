@@ -4,6 +4,7 @@ namespace Database\Factories\Medixa;
 
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
+use App\Services\Medixa\Roles;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -27,13 +28,13 @@ class ParticipantFactory extends Factory
         ];
     }
 
-    /** Owner gets level 4 (manager) on create - same as the real create flow. */
+    /** Owner is Manager on create - same as the real create flow. */
     public function configure(): static
     {
         return $this->afterCreating(function (Participant $participant): void {
             ParticipantAccess::query()->firstOrCreate(
                 ['participant_id' => $participant->id, 'user_id' => $participant->owner_user_id],
-                ['level' => (int) config('medixa.manage_level', 4)],
+                ['role' => Roles::MANAGER, 'can_edit' => true],
             );
         });
     }

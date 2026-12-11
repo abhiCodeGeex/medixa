@@ -29,7 +29,7 @@
 @section('content')
 @if ($participants->isEmpty())
     <div class="mx-card">
-        <p class="mx-muted">You can order ID products only for participants you manage (level {{ config('medixa.manage_level', 4) }}). You don't manage any participants yet.</p>
+        <p class="mx-muted">You can order ID products only for participants you manage (Manager). You don't manage any participants yet.</p>
     </div>
 @else
 <div class="mx-products">

@@ -7,7 +7,9 @@ use App\Models\Medixa\Organisation;
 use App\Models\Medixa\OrganisationMember;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
+use App\Filament\Resources\Medixa\Participants\RelationManagers\AccessGrantsRelationManager;
 use App\Services\Medixa\AdminInviter;
+use App\Services\Medixa\Roles;
 use Filament\Forms\Components\TextInput;
 use InvalidArgumentException;
 use Filament\Actions\Action;
@@ -15,9 +17,11 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,8 +29,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 
 /**
- * Organisation members and their level. The owner cannot be removed or dropped below the
- * manage level, and there must always be at least one manage-level member.
+ * Organisation members and their role (+ Edit Profile). The owner cannot be removed and stays
+ * Manager, and there must always be at least one Manager.
  */
 class MembersRelationManager extends RelationManager
 {
@@ -67,9 +71,13 @@ class MembersRelationManager extends RelationManager
                     modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('organisation_id', $this->getOwnerRecord()->getKey()),
                 )
                 ->validationMessages(['unique' => 'This user is already a member of this organisation.']),
-            Select::make('level')
-                ->options(fn (): array => static::levelOptions())
+            Select::make('role')
+                ->options(fn (): array => Roles::options())
+                ->default(Roles::CARER)
                 ->required(),
+            Toggle::make('can_edit')
+                ->label('Edit Profile')
+                ->helperText('May add, change and remove information in the sections they can see. Managers always can.'),
         ]);
     }
 
@@ -77,15 +85,19 @@ class MembersRelationManager extends RelationManager
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('user'))
-            ->defaultSort('level', 'desc')
+            ->defaultSort('created_at')
             ->columns([
                 TextColumn::make('user.name')
                     ->label('User')
                     ->description(fn (OrganisationMember $record): ?string => $record->user?->email.($this->isOwner($record) ? ' - owner' : '')),
-                TextColumn::make('level')
+                TextColumn::make('role')
                     ->badge()
-                    ->formatStateUsing(fn (int $state): string => config('medixa.levels.'.$state, 'Level '.$state))
-                    ->color(fn (int $state): string => $state >= static::manageLevel() ? 'primary' : 'gray'),
+                    ->formatStateUsing(fn (?string $state): string => Roles::label($state))
+                    ->color(fn (?string $state): string => $state === Roles::MANAGER ? 'primary' : 'gray'),
+                IconColumn::make('can_edit')
+                    ->label('Edit Profile')
+                    ->boolean()
+                    ->getStateUsing(fn (OrganisationMember $record): bool => $record->role === Roles::MANAGER || (bool) $record->can_edit),
                 TextColumn::make('added_by')
                     ->label('Added by')
                     ->formatStateUsing(fn ($state): string => (string) (User::query()->whereKey($state)->value('name') ?? '#'.$state))
@@ -95,23 +107,24 @@ class MembersRelationManager extends RelationManager
             ->headerActions([
                 CreateAction::make()
                     ->label('Add member')
-                    ->mutateDataUsing(fn (array $data): array => [...$data, 'added_by' => auth()->id()])
-                    ->after(fn (OrganisationMember $record) => $this->logChange($record, 'Member added at level '.$record->level)),
+                    ->mutateDataUsing(fn (array $data): array => AccessGrantsRelationManager::normaliseData($data) + ['added_by' => auth()->id()])
+                    ->after(fn (OrganisationMember $record) => $this->logChange($record, 'Member added as '.$record->describe())),
                 Action::make('inviteByEmail')
                     ->label('Invite by email')
                     ->icon('heroicon-o-envelope')
                     ->color('gray')
                     ->modalSubmitActionLabel('Send invitation')
-                    ->modalDescription('For someone who may not have an account yet. They get an email link to create an account and join this organisation at the level you choose.')
+                    ->modalDescription('For someone who may not have an account yet. They get an email link to create an account and join this organisation with the role you choose.')
                     ->schema([
                         TextInput::make('email')->email()->required()->maxLength(255),
-                        Select::make('level')->options(fn (): array => static::levelOptions())->default(2)->required(),
+                        Select::make('role')->options(fn (): array => Roles::options())->default(Roles::CARER)->required(),
+                        Toggle::make('can_edit')->label('Edit Profile'),
                     ])
                     ->action(function (array $data, Action $action): void {
                         /** @var Organisation $organisation */
                         $organisation = $this->getOwnerRecord();
                         try {
-                            $message = app(AdminInviter::class)->toOrganisation($organisation, $data['email'], (int) $data['level'], auth()->user());
+                            $message = app(AdminInviter::class)->toOrganisation($organisation, $data['email'], (string) $data['role'], (bool) ($data['can_edit'] ?? false), auth()->user());
                         } catch (InvalidArgumentException $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                             $action->halt();
@@ -122,16 +135,17 @@ class MembersRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make()
+                    ->mutateDataUsing(fn (array $data): array => AccessGrantsRelationManager::normaliseData($data))
                     ->before(function (OrganisationMember $record, array $data, Action $action): void {
-                        $level = (int) ($data['level'] ?? $record->level);
-                        if ($level < static::manageLevel() && $this->isOwner($record)) {
-                            $this->block($action, 'The owner must stay level '.static::manageLevel().'.', 'Change the owner on the organisation first.');
+                        $role = (string) ($data['role'] ?? $record->role);
+                        if ($role !== Roles::MANAGER && $this->isOwner($record)) {
+                            $this->block($action, 'The owner must stay Manager.', 'Change the owner on the organisation first.');
                         }
-                        if ($level < static::manageLevel() && $this->isLastManager($record)) {
-                            $this->block($action, 'This is the last level '.static::manageLevel().' member.', 'Give another member level '.static::manageLevel().' first.');
+                        if ($role !== Roles::MANAGER && $this->isLastManager($record)) {
+                            $this->block($action, 'This is the last Manager.', 'Make another member a Manager first.');
                         }
                     })
-                    ->after(fn (OrganisationMember $record) => $this->logChange($record, 'Member level set to '.$record->level)),
+                    ->after(fn (OrganisationMember $record) => $this->logChange($record, 'Member role set to '.$record->describe())),
                 DeleteAction::make()
                     ->label('Remove')
                     ->before(function (OrganisationMember $record, Action $action): void {
@@ -139,24 +153,11 @@ class MembersRelationManager extends RelationManager
                             $this->block($action, 'The owner cannot be removed.', 'Change the owner on the organisation first.');
                         }
                         if ($this->isLastManager($record)) {
-                            $this->block($action, 'This is the last level '.static::manageLevel().' member.', 'Give another member level '.static::manageLevel().' first.');
+                            $this->block($action, 'This is the last Manager.', 'Make another member a Manager first.');
                         }
                     })
                     ->after(fn (OrganisationMember $record) => $this->logChange($record, 'Member removed')),
             ]);
-    }
-
-    /** @return array<int, string> */
-    public static function levelOptions(): array
-    {
-        return collect(config('medixa.levels', []))
-            ->mapWithKeys(fn (string $label, int $level): array => [$level => $label])
-            ->all();
-    }
-
-    protected static function manageLevel(): int
-    {
-        return (int) config('medixa.manage_level', 4);
     }
 
     protected function isOwner(OrganisationMember $record): bool
@@ -169,14 +170,14 @@ class MembersRelationManager extends RelationManager
 
     protected function isLastManager(OrganisationMember $record): bool
     {
-        if ($record->level < static::manageLevel()) {
+        if ($record->role !== Roles::MANAGER) {
             return false;
         }
 
         return ! OrganisationMember::query()
             ->where('organisation_id', $record->organisation_id)
             ->whereKeyNot($record->getKey())
-            ->where('level', '>=', static::manageLevel())
+            ->where('role', Roles::MANAGER)
             ->exists();
     }
 

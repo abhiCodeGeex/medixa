@@ -46,7 +46,7 @@ class ParticipantForm
                             ->searchable(['name', 'email'])
                             ->preload()
                             ->required()
-                            ->helperText('The owner is given level 4 (manager) access if they do not already have it.'),
+                            ->helperText('The owner is made a Manager if they are not one already.'),
                     ]),
                 Section::make('ID')
                     ->columns(2)

@@ -29,8 +29,8 @@ class SettingsController extends Controller
             ->get()
             ->map(fn (Participant $p): array => [
                 'participant' => $p,
-                'level' => (int) $grants[$p->id]->level,
-                'label' => config('medixa.levels.'.(int) $grants[$p->id]->level, 'Level '.$grants[$p->id]->level),
+                'role' => $grants[$p->id]->role,
+                'label' => $grants[$p->id]->describe(),
             ]);
 
         return view('medixa.settings.index', ['user' => $user, 'access' => $participants]);

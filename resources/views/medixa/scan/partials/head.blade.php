@@ -10,6 +10,13 @@
         .mx-scan-card dl { margin: 0; display: grid; grid-template-columns: minmax(120px, 35%) 1fr; gap: 6px 14px; }
         .mx-scan-card dt { color: #5b6b78; font-size: 14px; }
         .mx-scan-card dd { margin: 0; font-weight: 600; }
+        .mx-scan-card-red { border-left: 5px solid #b42318; background: #FEF3F2; }
+        .mx-scan-card-orange { border-left: 5px solid #c2620a; background: #FFF6ED; }
+        .mx-scan-card-orange h2 { color: #b45309; }
+        .mx-scan-item { padding: 8px 0; border-bottom: 1px solid #EEF3F7; }
+        .mx-scan-item:last-of-type { border-bottom: 0; margin-bottom: 8px; }
+        .mx-scan-item strong { font-size: 16px; }
+        .mx-scan-item-label { color: #5b6b78; font-size: 14px; }
         .mx-scan-login { display: block; text-align: center; font-size: 18px; padding: 16px; margin-top: 20px; }
         .mx-scan-alert { border-left: 4px solid #b42318; }
         .mx-scan-alert-btn { background: #b42318; color: #fff; width: 100%; border: 0; cursor: pointer; }

@@ -35,7 +35,7 @@
     <div class="mx-card">
         <h2>Notes</h2>
         @forelse ($notes as $note)
-            @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'participant' => $participant, 'canEditNotes' => $canEditNotes ?? false, 'canDeleteNotes' => $canDeleteNotes ?? false])
+            @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'participant' => $participant, 'canEditNotes' => ($canManageNotes ?? false) || (int) $note->user_id === (int) auth()->id(), 'canDeleteNotes' => ($canManageNotes ?? false) || (int) $note->user_id === (int) auth()->id()])
         @empty
             <p class="mx-muted">No care notes yet.</p>
         @endforelse

@@ -22,70 +22,74 @@ class AdminInviter
     public function __construct(private readonly SectionPermissions $perms) {}
 
     /** @return string message for the admin */
-    public function toParticipant(Participant $participant, string $email, int $level, User $admin): string
+    public function toParticipant(Participant $participant, string $email, string $role, bool $canEdit, User $admin): string
     {
-        $email = $this->normalise($email, $level);
+        $email = $this->normalise($email, $role);
+        $canEdit = $role === Roles::MANAGER || $canEdit;
+        $as = Roles::phrase($role, $canEdit);
         $existing = $this->userByEmail($email);
 
         if ($existing && ParticipantAccess::query()->where('participant_id', $participant->id)->where('user_id', $existing->id)->exists()) {
-            throw new InvalidArgumentException('That person already has access. Change their level in the list instead.');
+            throw new InvalidArgumentException('That person already has access. Change their role in the list instead.');
         }
 
         if ($existing) {
             ParticipantAccess::query()->create([
-                'participant_id' => $participant->id, 'user_id' => $existing->id, 'level' => $level, 'granted_by' => $admin->id,
+                'participant_id' => $participant->id, 'user_id' => $existing->id, 'role' => $role, 'can_edit' => $canEdit, 'granted_by' => $admin->id,
             ]);
             $this->perms->forget();
             $url = Route::has('medixa.participants.show') ? route('medixa.participants.show', $participant) : url('/care');
-            Mail::to($existing->email)->send(new InvitationMail($participant, $level, (string) $admin->name, $url, true));
-            app(AccessLogger::class)->log($participant, 'invite', null, 'admin', "{$email} granted level {$level} by admin (existing account)");
+            Mail::to($existing->email)->send(new InvitationMail($participant, $role, $canEdit, (string) $admin->name, $url, true));
+            app(AccessLogger::class)->log($participant, 'invite', null, 'admin', "{$email} added as {$as} by admin (existing account)");
 
             return "{$existing->name} already had an account and now has access. We've emailed them.";
         }
 
         $participant->invitations()->whereNull('accepted_at')->whereRaw('LOWER(email) = ?', [$email])->delete();
         $invitation = Invitation::query()->create([
-            'participant_id' => $participant->id, 'email' => $email, 'level' => $level, 'invited_by' => $admin->id,
+            'participant_id' => $participant->id, 'email' => $email, 'role' => $role, 'can_edit' => $canEdit, 'invited_by' => $admin->id,
         ]);
-        Mail::to($email)->send(new InvitationMail($participant, $level, (string) $admin->name, route('medixa.invitations.show', $invitation->token)));
-        app(AccessLogger::class)->log($participant, 'invite', null, 'admin', "{$email} invited at level {$level} by admin");
+        Mail::to($email)->send(new InvitationMail($participant, $role, $canEdit, (string) $admin->name, route('medixa.invitations.show', $invitation->token)));
+        app(AccessLogger::class)->log($participant, 'invite', null, 'admin', "{$email} invited as {$as} by admin");
 
         return "Invitation sent to {$email}. They get access once they create an account and accept.";
     }
 
     /** @return string message for the admin */
-    public function toOrganisation(Organisation $organisation, string $email, int $level, User $admin): string
+    public function toOrganisation(Organisation $organisation, string $email, string $role, bool $canEdit, User $admin): string
     {
-        $email = $this->normalise($email, $level);
+        $email = $this->normalise($email, $role);
+        $canEdit = $role === Roles::MANAGER || $canEdit;
+        $as = Roles::phrase($role, $canEdit);
         $existing = $this->userByEmail($email);
 
         if ($existing && $organisation->members()->where('user_id', $existing->id)->exists()) {
-            throw new InvalidArgumentException('That person is already in the team. Change their level in the list instead.');
+            throw new InvalidArgumentException('That person is already in the team. Change their role in the list instead.');
         }
 
         if ($existing) {
-            $organisation->members()->create(['user_id' => $existing->id, 'level' => $level, 'added_by' => $admin->id]);
+            $organisation->members()->create(['user_id' => $existing->id, 'role' => $role, 'can_edit' => $canEdit, 'added_by' => $admin->id]);
             $this->perms->forget();
-            Mail::to($existing->email)->send(InvitationMail::forTeam($organisation, $level, (string) $admin->name, url('/care'), true));
-            app(AccessLogger::class)->log(null, 'team_member_added', null, 'admin', "{$organisation->name}: {$email} added at level {$level} by admin (existing account)");
+            Mail::to($existing->email)->send(InvitationMail::forTeam($organisation, $role, $canEdit, (string) $admin->name, url('/care'), true));
+            app(AccessLogger::class)->log(null, 'team_member_added', null, 'admin', "{$organisation->name}: {$email} added as {$as} by admin (existing account)");
 
             return "{$existing->name} already had an account and is now in the team. We've emailed them.";
         }
 
         $organisation->invitations()->whereNull('participant_id')->whereNull('accepted_at')->whereRaw('LOWER(email) = ?', [$email])->delete();
         $invitation = Invitation::query()->create([
-            'organisation_id' => $organisation->id, 'participant_id' => null, 'email' => $email, 'level' => $level, 'invited_by' => $admin->id,
+            'organisation_id' => $organisation->id, 'participant_id' => null, 'email' => $email, 'role' => $role, 'can_edit' => $canEdit, 'invited_by' => $admin->id,
         ]);
-        Mail::to($email)->send(InvitationMail::forTeam($organisation, $level, (string) $admin->name, route('medixa.invitations.show', $invitation->token)));
-        app(AccessLogger::class)->log(null, 'team_invite', null, 'admin', "{$organisation->name}: {$email} invited at level {$level} by admin");
+        Mail::to($email)->send(InvitationMail::forTeam($organisation, $role, $canEdit, (string) $admin->name, route('medixa.invitations.show', $invitation->token)));
+        app(AccessLogger::class)->log(null, 'team_invite', null, 'admin', "{$organisation->name}: {$email} invited as {$as} by admin");
 
         return "Invitation sent to {$email}. They join the team once they create an account and accept.";
     }
 
-    private function normalise(string $email, int $level): string
+    private function normalise(string $email, string $role): string
     {
-        if (! array_key_exists($level, (array) config('medixa.levels', []))) {
-            throw new InvalidArgumentException('Choose a level.');
+        if (! Roles::isValid($role)) {
+            throw new InvalidArgumentException('Choose a role.');
         }
 
         return strtolower(trim($email));

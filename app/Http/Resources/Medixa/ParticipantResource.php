@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Medixa;
 
 use App\Models\Medixa\Participant;
+use App\Services\Medixa\Roles;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,7 +18,7 @@ class ParticipantResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $level = app(SectionPermissions::class)->levelFor($request->user(), $this->resource);
+        $access = app(SectionPermissions::class)->accessFor($request->user(), $this->resource);
 
         return [
             'id' => $this->id,
@@ -30,8 +31,9 @@ class ParticipantResource extends JsonResource
             'id_type' => $this->id_type,
             'id_type_label' => $this->id_type ? config('medixa.id_types.'.$this->id_type, $this->id_type) : null,
             'id_active' => (bool) $this->id_active,
-            'level' => $level,
-            'level_label' => $level ? config('medixa.levels.'.$level) : null,
+            'role' => $access['role'] ?? null,
+            'role_label' => $access ? Roles::label($access['role']) : null,
+            'can_edit' => (bool) ($access['can_edit'] ?? false),
             'last_accessed_at' => $this->last_accessed_at?->toIso8601String(),
             'photo_url' => filled($this->photo_path)
                 ? route('api.v1.participants.photo', ['participant' => $this->id, 'v' => substr(md5((string) $this->photo_path), 0, 8)])

@@ -30,7 +30,7 @@
         ['Reports', 'medixa.reports.index'],
         ['Settings', 'medixa.settings'],
     ];
-    // Access, Devices, Orders and Reports only work for participants you manage (level 4, directly or
+    // Access, Devices, Orders and Reports only work for participants you manage (Manager, directly or
     // through your team). Family, support workers and clinicians don't see menu items that would be empty.
     // Team is for providers: shown to managers, and to anyone already in an organisation (to see it or leave it).
     $hidden = [];

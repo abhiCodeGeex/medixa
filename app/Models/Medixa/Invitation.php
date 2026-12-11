@@ -3,6 +3,7 @@
 namespace App\Models\Medixa;
 
 use App\Models\User;
+use App\Services\Medixa\Roles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -12,12 +13,12 @@ class Invitation extends Model
     protected $table = 'medixa_invitations';
 
     // Either participant_id (access to one participant) or organisation_id (join a team) is set.
-    protected $fillable = ['participant_id', 'organisation_id', 'email', 'level', 'token', 'invited_by', 'accepted_at', 'expires_at'];
+    protected $fillable = ['participant_id', 'organisation_id', 'email', 'role', 'can_edit', 'token', 'invited_by', 'accepted_at', 'expires_at'];
 
     protected function casts(): array
     {
         return [
-            'level' => 'integer',
+            'can_edit' => 'boolean',
             'accepted_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
@@ -49,6 +50,12 @@ class Invitation extends Model
     public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');
+    }
+
+    /** "Carer" or "Doctor · Edit Profile". */
+    public function describe(): string
+    {
+        return Roles::describe($this->role, (bool) $this->can_edit);
     }
 
     public function isPending(): bool

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Medixa\Participant;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
+use App\Services\Medixa\SectionPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
@@ -42,13 +43,13 @@ class ScanController extends Controller
             return $this->noStore(redirect()->to($target));
         }
 
-        $public = (bool) config('medixa.public_emergency_view', true);
-        $cards = $public ? $this->emergencyCards($participant) : [];
+        // The public view: photo, first name and the sections ticked Public (Red Alerts and High
+        // Risk first), plus "Alert carers".
+        $public = true;
+        $cards = $this->publicCards($participant);
 
-        if ($public) {
-            $logger->log($participant, 'emergency_view', null, $method, $user ? 'Logged-in user without access' : null);
-            EmergencyAccessed::dispatch($participant, 'view', $method);
-        }
+        $logger->log($participant, 'emergency_view', null, $method, $user ? 'Logged-in user without access' : null);
+        EmergencyAccessed::dispatch($participant, 'view', $method);
 
         if ($user) {
             return $this->noStore(response()->view('medixa.scan.forbidden', [
@@ -69,14 +70,14 @@ class ScanController extends Controller
     }
 
     /**
-     * Public "Alert carers" from the emergency view: optional message + location. Only while the
-     * ID is active and the public view is on. One alert per token per cooldown period.
+     * Public "Alert carers" from the scan page: optional message + location. Only while the ID is
+     * active. One alert per token per cooldown period.
      */
     public function alert(Request $request, string $token): Response
     {
         $participant = Participant::query()->where('scan_token', $token)->first();
 
-        abort_if(! $participant || ! $participant->id_active || ! config('medixa.public_emergency_view', true), 404);
+        abort_if(! $participant || ! $participant->id_active, 404);
 
         $data = $request->validate([
             'message' => ['nullable', 'string', 'max:500'],
@@ -113,37 +114,23 @@ class ScanController extends Controller
     }
 
     /**
-     * Filled-in fields of the public emergency sections.
+     * Filled-in fields and list items of the sections ticked Public (and shown), alert sections
+     * first. Alert sections with nothing recorded are left out; other public sections say so.
      *
-     * @return list<array{label: string, fields: list<array{label: string, value: string}>}>
+     * @return list<array<string, mixed>> see SectionPresenter::card()
      */
-    private function emergencyCards(Participant $participant): array
+    private function publicCards(Participant $participant): array
     {
-        $keys = app(SectionPermissions::class)->emergencySections($participant);
-        $rows = $participant->sections()->whereIn('section_key', $keys)->get()->keyBy('section_key');
+        $participant->load('sections');
+        $keys = SectionPresenter::alertsFirst(app(SectionPermissions::class)->publicSections($participant));
         $cards = [];
 
         foreach ($keys as $key) {
-            $definition = (array) config('medixa.sections.'.$key, []);
-            $data = (array) ($rows->get($key)?->data ?? []);
-            $fields = [];
-
-            foreach ((array) ($definition['fields'] ?? []) as $field) {
-                $type = $field['type'] ?? 'text';
-                $value = $data[$field['name']] ?? null;
-                if ($type === 'files' || $value === null || $value === '' || $value === []) {
-                    continue;
-                }
-                if ($type === 'boolean') {
-                    $value = filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 'Yes' : 'No';
-                }
-                $fields[] = [
-                    'label' => (string) $field['label'],
-                    'value' => is_array($value) ? implode(', ', $value) : (string) $value,
-                ];
+            $card = SectionPresenter::card($key, $participant->sections->firstWhere('section_key', $key)?->data);
+            if ($card['tone'] !== null && $card['fields'] === [] && $card['items'] === []) {
+                continue;
             }
-
-            $cards[] = ['label' => (string) ($definition['label'] ?? $key), 'fields' => $fields];
+            $cards[] = $card;
         }
 
         return $cards;

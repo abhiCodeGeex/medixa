@@ -3,19 +3,20 @@
 namespace App\Models\Medixa;
 
 use App\Models\User;
+use App\Services\Medixa\Roles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A user's level (1-4) on one participant. */
+/** A user's role (Family / Carer / Doctor / Manager) and Edit Profile tick on one participant. */
 class ParticipantAccess extends Model
 {
     protected $table = 'medixa_participant_user';
 
-    protected $fillable = ['participant_id', 'user_id', 'level', 'granted_by'];
+    protected $fillable = ['participant_id', 'user_id', 'role', 'can_edit', 'granted_by'];
 
     protected function casts(): array
     {
-        return ['level' => 'integer'];
+        return ['can_edit' => 'boolean'];
     }
 
     public function participant(): BelongsTo
@@ -33,8 +34,14 @@ class ParticipantAccess extends Model
         return $this->belongsTo(User::class, 'granted_by');
     }
 
-    public function levelLabel(): string
+    public function roleLabel(): string
     {
-        return (string) config('medixa.levels.'.$this->level, 'Level '.$this->level);
+        return Roles::label($this->role);
+    }
+
+    /** "Doctor" or "Doctor · Edit Profile". */
+    public function describe(): string
+    {
+        return Roles::describe($this->role, (bool) $this->can_edit);
     }
 }

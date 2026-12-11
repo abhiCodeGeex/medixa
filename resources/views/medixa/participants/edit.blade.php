@@ -1,6 +1,6 @@
 @extends('medixa.layouts.app')
 
-@section('title', 'Edit details')
+@section('title', $canManage ? 'Edit details' : 'Photo')
 @section('subheading', $participant->full_name)
 
 @section('header_actions')
@@ -31,6 +31,7 @@
     </div>
 </div>
 
+@if ($canManage)
 <form method="post" action="{{ route('medixa.participants.update', $participant) }}" class="mx-card">
     @csrf
     @method('PUT')
@@ -48,4 +49,5 @@
         <button type="submit" class="mx-btn mx-btn-danger">Archive participant</button>
     </form>
 </div>
+@endif
 @endsection

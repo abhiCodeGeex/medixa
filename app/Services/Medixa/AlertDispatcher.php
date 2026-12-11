@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\Route;
  * Sends participant alerts (scan, emergency view, "alert carers", incident note) to the users with
  * access who want them: database notification always, email if via_email, Web Push if via_push.
  *
- * Without a subscription row a user gets defaults(): managers (level 4) and family (level 1)
- * get emergency + incident alerts by email and push; nobody gets scan alerts by default.
+ * Without a subscription row a user gets defaults(): Managers and Family get emergency +
+ * incident alerts by email and push; nobody gets scan alerts by default.
  * The user who caused the event is never alerted about their own action.
  */
 class AlertDispatcher
@@ -44,9 +44,9 @@ class AlertDispatcher
     ) {}
 
     /** Settings a user gets on a participant when they have no subscription row. */
-    public static function defaults(?int $level): array
+    public static function defaults(?string $role): array
     {
-        $wants = in_array($level, [1, (int) config('medixa.manage_level', 4)], true);
+        $wants = in_array($role, [Roles::FAMILY, Roles::MANAGER], true);
 
         return [
             'on_scan' => false,
@@ -67,7 +67,7 @@ class AlertDispatcher
             return array_map('boolval', $subscription->only(self::SETTINGS));
         }
 
-        return self::defaults($this->perms->levelFor($user, $participant));
+        return self::defaults($this->perms->roleFor($user, $participant));
     }
 
     // ------------------------------------------------------------------ events

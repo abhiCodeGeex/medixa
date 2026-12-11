@@ -44,9 +44,9 @@ trait ListsPendingInvitations
             ->emptyStateDescription('Invitations sent with "Invite by email" show here until they are accepted.')
             ->columns([
                 TextColumn::make('email')->searchable(),
-                TextColumn::make('level')
+                TextColumn::make('role')
                     ->badge()
-                    ->formatStateUsing(fn (int $state): string => config('medixa.levels.'.$state, 'Level '.$state)),
+                    ->formatStateUsing(fn (?string $state, Invitation $record): string => $record->describe()),
                 TextColumn::make('inviter.name')->label('Invited by')->placeholder('-'),
                 TextColumn::make('created_at')->label('Sent')->dateTime('d/m/Y'),
                 TextColumn::make('expires_at')
@@ -68,7 +68,7 @@ trait ListsPendingInvitations
                     ->action(function (Invitation $record): void {
                         $record->delete();
                         app(AccessLogger::class)->log($record->participant_id ? $record->participant : null, 'invite_cancelled', null, 'admin',
-                            $record->email.' (level '.$record->level.') cancelled by admin');
+                            $record->email.' ('.$record->describe().') cancelled by admin');
                         Notification::make()->title('Invitation to '.$record->email.' cancelled.')->success()->send();
                     }),
             ]);

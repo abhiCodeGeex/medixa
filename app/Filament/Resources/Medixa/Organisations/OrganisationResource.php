@@ -27,7 +27,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
-/** Provider accounts: name, ABN, owner and members (level applies to every participant of the organisation). */
+/** Provider accounts: name, ABN, owner and members (role applies to every participant of the organisation). */
 class OrganisationResource extends Resource
 {
     use AuthorizesMedixaAdmin;
@@ -66,7 +66,7 @@ class OrganisationResource extends Resource
                     ->searchable(['name', 'email'])
                     ->preload()
                     ->required()
-                    ->helperText('The owner is always kept as a level '.config('medixa.manage_level', 4).' member.'),
+                    ->helperText('The owner is always kept as a Manager member.'),
                 TextInput::make('abn')->label('ABN')->maxLength(20),
                 TextInput::make('phone')->tel()->maxLength(40),
             ]),

@@ -29,7 +29,7 @@
 @forelse ($participants as $participant)
     @php
         $badge = ['active' => 'mx-badge-ok', 'needs_attention' => 'mx-badge-warn'][$participant->status] ?? 'mx-badge-muted';
-        $level = $levels[$participant->id] ?? null;
+        $access = $roles[$participant->id] ?? null;
     @endphp
     <div class="mx-row">
         <div class="mx-prow-left">
@@ -44,8 +44,8 @@
         </div>
         </div>
         <div class="mx-prow-right">
-            @if ($level)
-                <span class="mx-muted" style="font-size:13px;">Your level: {{ config('medixa.levels.'.$level, 'Level '.$level) }}</span>
+            @if ($access)
+                <span class="mx-muted" style="font-size:13px;">Your role: {{ \App\Services\Medixa\Roles::describe($access['role'], $access['can_edit']) }}</span>
             @endif
             <a href="{{ route('medixa.participants.show', $participant) }}" class="mx-btn mx-btn-soft mx-btn-sm">View profile</a>
         </div>

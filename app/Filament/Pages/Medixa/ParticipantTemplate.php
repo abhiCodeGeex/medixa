@@ -2,13 +2,14 @@
 
 namespace App\Filament\Pages\Medixa;
 
+use App\Http\Controllers\Medixa\SectionSettingsController;
 use App\Models\Medixa\TemplateSection;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -24,8 +25,9 @@ use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 /**
- * Template-wide section settings (medixa_template_sections): on/off, order and the default
- * permission matrix every participant starts from. Managers can still override per participant.
+ * Template-wide section settings (medixa_template_sections): order, and the default ticks every
+ * participant starts from - Show, Public, Family, Carer, Doctor. Managers can still change the
+ * ticks per participant. Care notes have no ticks (every authorised user), only a position.
  */
 class ParticipantTemplate extends Page
 {
@@ -58,45 +60,21 @@ class ParticipantTemplate extends Page
         $this->form->fill(['sections' => $this->currentState()]);
     }
 
-    /** @return array<string, array{is_enabled: bool, sort: int, permissions: array<int, list<string>>}> */
+    /** @return array<string, array{sort: int, visibility?: array<string, bool>}> */
     protected function currentState(): array
     {
         SectionPermissions::flushTemplateCache();
         $rows = SectionPermissions::templateRows();
         $state = [];
 
-        foreach (SectionPermissions::allSectionKeys() as $position => $key) {
-            $state[$key] = [
-                'is_enabled' => $rows[$key]->is_enabled ?? true,
-                'sort' => $rows[$key]->sort ?? $position + 1,
-                'permissions' => $this->matrixState(SectionPermissions::defaultsFor($key)),
-            ];
+        foreach (SectionPermissions::sectionKeys() as $position => $key) {
+            $state[$key] = ['sort' => ($rows[$key]->sort ?? 0) ?: $position + 1];
+            if (! SectionPermissions::isRecords($key)) {
+                $state[$key]['visibility'] = SectionPermissions::defaultsFor($key);
+            }
         }
 
         return $state;
-    }
-
-    /** Form state keys are strings ("1".."4") so Livewire keeps them stable. */
-    protected function matrixState(array $matrix): array
-    {
-        $out = [];
-        foreach ($matrix as $level => $actions) {
-            $out[(string) $level] = array_values($actions);
-        }
-
-        return $out;
-    }
-
-    /** Matrix from config only (section default, else global default), normalised. @return array<int, list<string>> */
-    protected static function configDefaults(string $key): array
-    {
-        $defaults = config('medixa.sections.'.$key.'.default_permissions') ?? config('medixa.default_permissions', []);
-        $out = [];
-        foreach (array_keys((array) config('medixa.levels', [])) as $level) {
-            $out[(int) $level] = SectionPermissions::normalise($defaults[$level] ?? []);
-        }
-
-        return $out;
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -106,49 +84,53 @@ class ParticipantTemplate extends Page
 
     public function form(Schema $schema): Schema
     {
-        $actionOptions = collect(config('medixa.actions', SectionPermissions::ACTIONS))
-            ->mapWithKeys(fn (string $action): array => [$action => ucfirst($action)])
-            ->all();
-
         $sections = [];
-        foreach (SectionPermissions::allSectionKeys() as $key) {
-            $levels = [];
-            foreach ((array) config('medixa.levels', []) as $level => $label) {
-                $levels[] = CheckboxList::make("sections.{$key}.permissions.{$level}")
-                    ->label($label)
-                    ->options($actionOptions)
-                    ->columns(2)
-                    ->bulkToggleable(false);
+        foreach (SectionPermissions::sectionKeys() as $key) {
+            $records = SectionPermissions::isRecords($key);
+
+            $ticks = [];
+            if (! $records) {
+                $ticks[] = Toggle::make("sections.{$key}.visibility.show")
+                    ->label('Show')
+                    ->helperText('Off = hidden from everyone except Managers.');
+                foreach (SectionSettingsController::audienceLabels() as $tick => $label) {
+                    $ticks[] = Checkbox::make("sections.{$key}.visibility.{$tick}")
+                        ->label($label);
+                }
             }
 
-            $sections[] = Section::make((string) config('medixa.sections.'.$key.'.label', $key))
-                ->description(config('medixa.sections.'.$key.'.emergency') ? 'Shown on the public emergency view' : null)
+            $section = Section::make((string) config('medixa.sections.'.$key.'.label', $key))
+                ->description($records
+                    ? 'Every authorised user (Family, Carer, Doctor, Manager) reads and adds to this section.'
+                    : 'Public = on the scan page for anyone. Family / Carer / Doctor = people with that role. Managers see every section.')
                 ->key('section-'.$key)
                 ->collapsible()
-                ->headerActions([
-                    Action::make('reset_'.$key)
-                        ->label('Reset to defaults')
-                        ->icon(Heroicon::OutlinedArrowPath)
-                        ->color('gray')
-                        ->requiresConfirmation()
-                        ->modalDescription('The template permissions for this section go back to the built-in defaults.')
-                        ->action(fn () => $this->resetSection($key)),
-                ])
                 ->schema([
-                    Grid::make(['default' => 1, 'sm' => 2])->schema([
-                        Toggle::make("sections.{$key}.is_enabled")
-                            ->label('Section enabled')
-                            ->helperText('Off = the section is removed for every participant.'),
+                    Grid::make(['default' => 2, 'sm' => 3, 'xl' => 6])->schema([
+                        ...$ticks,
                         TextInput::make("sections.{$key}.sort")
                             ->label('Sort order')
-                            ->helperText('Position of this section on the profile: 1 shows first, then 2, 3 and so on.')
+                            ->helperText('1 shows first, then 2, 3 and so on.')
                             ->integer()
                             ->minValue(1)
                             ->maxValue(9999)
                             ->required(),
                     ]),
-                    Grid::make(['default' => 1, 'sm' => 2, 'xl' => 4])->schema($levels),
                 ]);
+
+            if (! $records) {
+                $section->headerActions([
+                    Action::make('reset_'.$key)
+                        ->label('Reset to defaults')
+                        ->icon(Heroicon::OutlinedArrowPath)
+                        ->color('gray')
+                        ->requiresConfirmation()
+                        ->modalDescription('The template ticks for this section go back to the built-in defaults.')
+                        ->action(fn () => $this->resetSection($key)),
+                ]);
+            }
+
+            $sections[] = $section;
         }
 
         return $schema->components($sections);
@@ -157,7 +139,7 @@ class ParticipantTemplate extends Page
     public function content(Schema $schema): Schema
     {
         return $schema->components([
-            Text::make('These are the defaults for every participant. Managers can still override per participant. Turning a section off removes it everywhere.'),
+            Text::make('These are the defaults for every participant. Managers can still change the ticks per participant.'),
             Form::make([EmbeddedSchema::make('form')])
                 ->id('form')
                 ->livewireSubmitHandler('save')
@@ -174,23 +156,22 @@ class ParticipantTemplate extends Page
         $state = (array) ($this->form->getState()['sections'] ?? []);
         $changed = [];
 
-        foreach (SectionPermissions::allSectionKeys() as $key) {
+        foreach (SectionPermissions::sectionKeys() as $key) {
             $input = (array) ($state[$key] ?? []);
-            $matrix = [];
-            foreach (array_keys((array) config('medixa.levels', [])) as $level) {
-                $matrix[(int) $level] = SectionPermissions::normalise($input['permissions'][$level] ?? $input['permissions'][(string) $level] ?? []);
-            }
 
             $row = TemplateSection::query()->firstOrNew(['section_key' => $key]);
-            $row->is_enabled = (bool) ($input['is_enabled'] ?? true);
-            $row->sort = (int) ($input['sort'] ?? 0) ?: null;
-            // Same as the config defaults = store nothing, so later config changes still apply.
-            $row->permissions = $matrix === static::configDefaults($key) ? null : $matrix;
+            $row->sort = max(0, (int) ($input['sort'] ?? 0));
+
+            if (! SectionPermissions::isRecords($key)) {
+                $ticks = SectionPermissions::normalise((array) ($input['visibility'] ?? []), array_fill_keys(SectionPermissions::VISIBILITY, false));
+                // Same as the config defaults = store nothing, so later config changes still apply.
+                $row->visibility = $ticks === SectionPermissions::configDefaults($key) ? null : $ticks;
+            }
 
             if (! $row->exists || $row->isDirty()) {
                 $row->updated_by = auth()->id();
                 $row->save();
-                $changed[] = $key.($row->is_enabled ? '' : ' (off)');
+                $changed[] = $key;
             }
         }
 
@@ -205,19 +186,19 @@ class ParticipantTemplate extends Page
 
     public function resetSection(string $key): void
     {
-        if (! array_key_exists($key, (array) config('medixa.sections', []))) {
+        if (! SectionPermissions::exists($key) || SectionPermissions::isRecords($key)) {
             return;
         }
 
         $row = TemplateSection::query()->where('section_key', $key)->first();
-        if ($row && $row->permissions !== null) {
-            $row->forceFill(['permissions' => null, 'updated_by' => auth()->id()])->save();
-            app(AccessLogger::class)->log(null, 'template_changed', $key, 'admin', 'Permissions reset to defaults: '.$key);
+        if ($row && $row->visibility !== null) {
+            $row->forceFill(['visibility' => null, 'updated_by' => auth()->id()])->save();
+            app(AccessLogger::class)->log(null, 'template_changed', $key, 'admin', 'Ticks reset to defaults: '.$key);
         }
 
         SectionPermissions::flushTemplateCache();
-        $this->data['sections'][$key]['permissions'] = $this->matrixState(SectionPermissions::defaultsFor($key));
+        $this->data['sections'][$key]['visibility'] = SectionPermissions::defaultsFor($key);
 
-        Notification::make()->title('Permissions reset to defaults')->success()->send();
+        Notification::make()->title('Ticks reset to defaults')->success()->send();
     }
 }

@@ -5,7 +5,7 @@
     {{ $participant->date_of_birth ? 'DOB '.$participant->date_of_birth->format('j M Y') : 'DOB not set' }}
     • {{ config('medixa.statuses.'.$participant->status, $participant->status) }}
     • {{ config('medixa.id_types.'.$participant->id_type, $participant->id_type) }}
-    • Your level: {{ $levelLabel }}
+    • Your role: {{ $roleLabel }}
 @endsection
 
 @section('header_actions')
@@ -23,8 +23,12 @@
     .mx-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
     .mx-sec-head h2 { margin: 0; }
     .mx-sec-actions { display: flex; gap: 8px; align-items: center; }
-    .mx-sec-perms { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #EEF3FB; color: var(--mx-muted); font-size: 12px; font-weight: 500; vertical-align: middle; }
+    .mx-sec-count { color: var(--mx-muted); font-weight: 500; }
     .mx-sec-hidden { opacity: .6; background: #F7F9FB; }
+    .mx-sec-red { border-left: 4px solid #b42318; }
+    .mx-sec-red h2 { color: #b42318; }
+    .mx-sec-orange { border-left: 4px solid #c2620a; }
+    .mx-sec-orange h2 { color: #b45309; }
     .mx-dl { display: grid; grid-template-columns: minmax(140px, 240px) 1fr; gap: 0 24px; margin: 0; }
     .mx-dl dt, .mx-dl dd { padding: 10px 0; border-bottom: 1px solid #EEF3F7; }
     .mx-dl dt:nth-last-of-type(1), .mx-dl dd:last-of-type { border-bottom: 0; }
@@ -33,6 +37,11 @@
     /* pre-line only on the value itself, so Blade's indentation does not push it down a line */
     .mx-dl .mx-val { white-space: pre-line; }
     .mx-files { margin: 0; padding-left: 18px; }
+    .mx-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .mx-item { border: 1px solid #E3EBF2; border-radius: 10px; padding: 10px 14px; }
+    .mx-item-title { font-weight: 700; margin-bottom: 4px; }
+    .mx-item-row { font-size: 14px; white-space: pre-line; }
+    .mx-item-row span { color: var(--mx-muted); }
     @media (max-width: 600px) { .mx-dl { grid-template-columns: 1fr; } .mx-dl dd { margin-bottom: 8px; } }
 </style>
 @endpush
@@ -42,36 +51,34 @@
     @include('medixa.participants._avatar', ['participant' => $participant, 'size' => 72])
     <div>
         <div style="font-weight:700;font-size:20px;">{{ $participant->full_name }}</div>
-        @if ($canManage)
+        @if ($canEditProfile)
             <a href="{{ route('medixa.participants.edit', $participant) }}#photo" class="mx-muted" style="font-size:14px;">{{ $participant->photo_path ? 'Change photo' : 'Add photo' }}</a>
         @endif
     </div>
 </div>
 
 @forelse ($sections as $key => $s)
-    <section @class(['mx-card', 'mx-sec-hidden' => ! $s['visible']]) id="section-{{ $key }}">
+    @php
+        $tone = \App\Services\Medixa\SectionPresenter::ALERT_SECTIONS[$key] ?? null;
+        $itemFields = $s['def']['items']['fields'] ?? [];
+    @endphp
+    <section @class(['mx-card', 'mx-sec-hidden' => ! $s['visible'], 'mx-sec-'.$tone => $tone && $s['items'] !== []]) id="section-{{ $key }}">
         <div class="mx-sec-head">
             <h2>
-                {{ $s['def']['label'] ?? $key }}
-                @if (! empty($s['def']['emergency']))<span class="mx-badge mx-badge-warn">Emergency</span>@endif
-                @if (! $s['visible'])<span class="mx-badge mx-badge-muted">Hidden</span>@endif
-                <span class="mx-sec-perms" title="What you can do in this section">{{ collect($s['actions'])->map(fn ($a) => ucfirst($a))->implode(' · ') }}</span>
+                {{ $s['def']['label'] ?? $key }}@if ($s['is_list'])<span class="mx-sec-count"> ({{ count($s['items']) }})</span>@endif
+                @if ($s['public'])<span class="mx-badge mx-badge-warn" title="Shown on the scan page to anyone">Public</span>@endif
+                @if (! $s['visible'])<span class="mx-badge mx-badge-muted" title="Only managers see this section">Hidden</span>@endif
             </h2>
             <div class="mx-sec-actions">
-                @if ($canManage)
+                @if ($canManage && empty($s['def']['records']))
                     <form method="post" action="{{ route('medixa.participants.sections.toggle', [$participant, $key]) }}">
                         @csrf
                         <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">{{ $s['visible'] ? 'Hide' : 'Show' }}</button>
                     </form>
                 @endif
-                @if (empty($s['def']['records']))
-                    {{-- One button: Edit when they may change it, otherwise Add (both open the same form). --}}
-                    @if ($s['can_edit'])
-                        <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">Edit</a>
-                    @elseif ($s['can_add'])
-                        <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">Add</a>
-                    @endif
-                    @if ($s['can_clear'])
+                @if (empty($s['def']['records']) && $s['can_edit'])
+                    <a href="{{ route('medixa.participants.sections.edit', [$participant, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">{{ $s['has_data'] ? 'Edit' : 'Add' }}</a>
+                    @if ($s['has_data'])
                         <form method="post" action="{{ route('medixa.participants.sections.destroy', [$participant, $key]) }}"
                               onsubmit="return confirm('Clear all {{ e(strtolower($s['def']['label'] ?? 'section')) }} data? Stored files are deleted too. This cannot be undone.');">
                             @csrf
@@ -90,8 +97,32 @@
                 <p class="mx-muted">Coming soon.</p>
             @endif
         @else
-            <dl class="mx-dl">
-                @foreach ($s['def']['fields'] ?? [] as $field)
+            @if ($s['is_list'])
+                @if ($s['items'] === [])
+                    <p class="mx-muted" style="margin:0 0 8px;">None recorded.</p>
+                @else
+                    <ul class="mx-items">
+                        @foreach ($s['items'] as $item)
+                            <li class="mx-item">
+                                @foreach ($itemFields as $i => $field)
+                                    @php $display = \App\Services\Medixa\SectionPresenter::display($field['type'] ?? 'text', $item[$field['name']] ?? null); @endphp
+                                    @if ($display !== null)
+                                        @if ($i === 0)
+                                            <div class="mx-item-title">{{ $display }}</div>
+                                        @else
+                                            <div class="mx-item-row"><span>{{ $field['label'] }}:</span> {{ $display }}</div>
+                                        @endif
+                                    @endif
+                                @endforeach
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            @endif
+
+            @if (! empty($s['def']['fields']))
+            <dl class="mx-dl" @if ($s['is_list']) style="margin-top:12px;" @endif>
+                @foreach ($s['def']['fields'] as $field)
                     @php $value = $s['data'][$field['name']] ?? null; $type = $field['type'] ?? 'text'; @endphp
                     <dt>{{ $field['label'] }}</dt>
                     <dd>
@@ -116,12 +147,13 @@
                     </dd>
                 @endforeach
             </dl>
+            @endif
             @if ($s['updated_at'])
                 <p class="mx-muted" style="font-size:12px; margin:12px 0 0;">Updated {{ $s['updated_at']->diffForHumans() }}</p>
             @endif
         @endif
     </section>
 @empty
-    <div class="mx-card"><p>Your access level does not include any sections of this profile.</p></div>
+    <div class="mx-card"><p>Your role does not include any sections of this profile.</p></div>
 @endforelse
 @endsection

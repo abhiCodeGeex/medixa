@@ -18,7 +18,7 @@
         <div class="mx-grid-3">
             <div class="mx-step"><div class="mx-num">01 SCAN</div><h3>Scan the QR code</h3><p>Any phone camera can scan the QR code on the participant's ID card or wristband. No app to install.</p></div>
             <div class="mx-step"><div class="mx-num">02 TAP</div><h3>Tap the wristband</h3><p>NFC-enabled wristbands open the same profile with a tap on a compatible phone.</p></div>
-            <div class="mx-step"><div class="mx-num">03 SUPPORT</div><h3>See what you need</h3><p>Logged-in, authorised people see the sections their access level allows. Every access is logged.</p></div>
+            <div class="mx-step"><div class="mx-num">03 SUPPORT</div><h3>See what you need</h3><p>Logged-in, authorised people see the sections ticked for their role. Every access is logged.</p></div>
         </div>
     </div>
 </section>
@@ -30,7 +30,7 @@
             <ol class="mx-list">
                 <li><strong>Create an account</strong> as a provider, coordinator or family member.</li>
                 <li><strong>Add the participant</strong> and fill in emergency information first: allergies, medications and an emergency contact.</li>
-                <li><strong>Invite the care team</strong> and give each person an access level.</li>
+                <li><strong>Invite the care team</strong> and give each person a role: Family, Carer, Doctor or Manager.</li>
                 <li><strong>Link an ID</strong>: print a QR ID card or attach an NFC wristband.</li>
             </ol>
         </div>
