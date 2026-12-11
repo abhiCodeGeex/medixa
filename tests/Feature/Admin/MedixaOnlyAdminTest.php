@@ -3,15 +3,19 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\AdminRole;
+use App\Filament\Pages\Medixa\MedixaHome;
 use App\Filament\Resources\Medixa\Owners\Pages\CreateOwner;
 use App\Filament\Resources\Medixa\Owners\Pages\EditOwner;
 use App\Filament\Resources\Medixa\Owners\Pages\ListOwners;
 use App\Filament\Resources\Medixa\Owners\Pages\ViewOwner;
 use App\Filament\Resources\Medixa\Owners\RelationManagers\PatientsRelationManager;
 use App\Filament\Resources\Medixa\Owners\RelationManagers\UsersRelationManager;
+use App\Filament\Resources\Medixa\Participants\Pages\ListParticipants;
+use App\Filament\Widgets\Medixa\MedixaStatsOverview;
 use App\Mail\Medixa\InvitationMail;
 use App\Models\Medixa\Invitation;
 use App\Models\Medixa\Participant;
+use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,7 +44,10 @@ class MedixaOnlyAdminTest extends TestCase
 
         $this->get('/admin/dashboard')->assertSuccessful()
             ->assertSee('Medixa admin')
-            ->assertSeeInOrder(['Owners', 'Patients', 'Template settings', 'Access log', 'Orders'])
+            ->assertSeeInOrder(['Owners', 'Patients', 'Template settings', 'Access log'])
+            // Orders are hidden while the feature is off.
+            ->assertDontSee('Card &amp; wristband orders', false)
+            ->assertDontSee('/admin/medixa/orders', false)
             ->assertDontSee('Organisations')
             ->assertDontSee('Care users')
             ->assertDontSee('Participant')
@@ -55,6 +62,27 @@ class MedixaOnlyAdminTest extends TestCase
         $this->get('/admin/medixa/owners')->assertSuccessful();
         $this->get('/admin/medixa/participants')->assertSuccessful();
         $this->get('/admin/medixa/template')->assertSuccessful();
+        $this->get('/admin/medixa/orders')->assertForbidden();
+
+        // The stats tiles are on the home page only, without the orders tile while orders are off.
+        $this->assertSame([MedixaStatsOverview::class], Livewire::test(MedixaHome::class)->instance()->getVisibleHeaderWidgets());
+        $this->assertSame([], Livewire::test(ListOwners::class)->instance()->getVisibleHeaderWidgets());
+        $this->assertSame([], Livewire::test(ListParticipants::class)->instance()->getVisibleHeaderWidgets());
+        Livewire::test(MedixaStatsOverview::class)
+            ->assertSee(['Owners', 'Users', 'Patients', 'Active IDs', 'Scans (7 days)'])
+            ->assertDontSee('Open orders');
+    }
+
+    public function test_orders_come_back_in_the_menu_and_home_when_switched_on(): void
+    {
+        config(['medixa.features.orders' => true]);
+        $this->actingAs($this->admin());
+
+        $this->get('/admin/dashboard')->assertSuccessful()
+            ->assertSeeInOrder(['Owners', 'Patients', 'Template settings', 'Access log', 'Orders'])
+            ->assertSee('/admin/medixa/orders', false);
+        Livewire::test(MedixaStatsOverview::class)->assertSee('Open orders');
+        $this->get('/admin/medixa/orders')->assertSuccessful();
     }
 
     public function test_admin_creates_an_owner_who_gets_an_email_to_set_the_password(): void
@@ -177,7 +205,7 @@ class MedixaOnlyAdminTest extends TestCase
 
         $manager()->callAction(TestAction::make('removeUser')->table($tom));
         $this->assertNull(User::query()->whereKey($tom->id)->where('care_account', User::CARE_USER)->first());
-        $this->assertSame(0, \App\Models\Medixa\ParticipantAccess::query()->where('user_id', $tom->id)->count());
+        $this->assertSame(0, ParticipantAccess::query()->where('user_id', $tom->id)->count());
     }
 
     public function test_admin_disables_and_enables_an_owner(): void

@@ -53,6 +53,8 @@ class ParticipantAlert extends Notification
             $mail->action('Open patient', $this->url);
         }
 
-        return $mail->line('You can change which alerts you get under Alerts in Medixa.');
+        return config('medixa.features.alerts_page', false)
+            ? $mail->line('You can change which alerts you get under Alerts in Medixa.')
+            : $mail;
     }
 }

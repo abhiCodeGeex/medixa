@@ -39,6 +39,7 @@ class ManagerPagesTest extends TestCase
         $this->actingAs($owner);
         $this->get(route('medixa.devices.index'))->assertOk()->assertSee('Zara')->assertDontSee('Xavier');
         $this->get(route('medixa.reports.index'))->assertOk()->assertDontSee("You don't have any patients yet");
+        config(['medixa.features.orders' => true]); // Orders is hidden while the flag is off
         $this->get(route('medixa.orders.create'))->assertOk()->assertSee('Zara')->assertDontSee('Xavier');
 
         // A user with Edit Profile still manages nothing.

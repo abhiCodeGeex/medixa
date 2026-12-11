@@ -23,6 +23,7 @@ class PublicAlertAndInboxTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['medixa.features.alerts_page' => true]); // the Alerts page 404s while the flag is off
         PushSender::$sent = [];
         $this->manager = $this->careUser();
         $this->participant = $this->participantFor($this->manager, ['first_name' => 'Jamie', 'last_name' => 'Nguyen']);

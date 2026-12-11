@@ -7,6 +7,7 @@ use App\Models\Medixa\Participant;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
+use App\Services\Medixa\SectionPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -27,6 +28,7 @@ class ParticipantController extends Controller
 
         $participants = Participant::query()
             ->accessibleBy($user)
+            ->with('sections')
             ->when($user->isCareOwner(), fn ($query) => $query->withCount('users'))
             ->when($q !== '', function ($query) use ($q): void {
                 // Every word must match the first or last name ("Jane Sm" finds Jane Smith).
@@ -38,11 +40,26 @@ class ParticipantController extends Controller
             ->orderBy('first_name')->orderBy('last_name')
             ->paginate(25)->withQueryString();
 
+        // Alert chips per patient: Red Alerts (red) and High Risk Health Conditions (orange), only
+        // when this account may see the section. Sections are eager-loaded; the list holds only
+        // patients the user can open (own or assigned), so the role check needs no extra query.
+        $perms = app(SectionPermissions::class);
+        $alerts = [];
+        foreach ($participants as $participant) {
+            $alerts[$participant->id] = [];
+            foreach (SectionPresenter::ALERT_SECTIONS as $key => $tone) {
+                if (! $this->listCanView($user, $participant, $key, $perms)) {
+                    continue;
+                }
+                $alerts[$participant->id][$tone] = self::alertItems($participant, $key);
+            }
+        }
+
         return view('medixa.participants.index', [
             'participants' => $participants,
             'q' => $q,
             'isOwner' => $user->isCareOwner(),
-            'roleLabel' => $user->isCareUser() ? $user->careRoleLabel().($user->can_edit ? ' · Edit Profile' : '') : null,
+            'alerts' => $alerts,
         ]);
     }
 
@@ -85,6 +102,33 @@ class ParticipantController extends Controller
 
         $participant->load('sections');
         $isOwner = $perms->isOwner($user, $participant);
+        $sections = self::sectionsFor($user, $participant);
+
+        $via = in_array($request->query('via'), ['qr', 'nfc'], true) ? $request->query('via') : 'portal';
+        $logger->log($participant, 'view', null, $via);
+
+        return view('medixa.participants.show', [
+            'participant' => $participant,
+            'canManage' => $isOwner,
+            'canEditProfile' => $perms->canEditProfile($user, $participant),
+            'sections' => $sections,
+            'users' => $participant->users()->orderBy('name')->get(),
+            'available' => $isOwner
+                ? $user->careUsers()->whereNotIn('id', $participant->accessGrants()->select('user_id'))->orderBy('name')->get()
+                : collect(),
+            'roles' => (array) config('medixa.roles'),
+        ]);
+    }
+
+    /**
+     * The sections $user may view, with their data and ticks, in template order.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function sectionsFor(User $user, Participant $participant): array
+    {
+        $perms = app(SectionPermissions::class);
+        $participant->loadMissing('sections');
 
         $sections = [];
         foreach ($perms->viewableSections($user, $participant) as $key) {
@@ -96,6 +140,7 @@ class ParticipantController extends Controller
                 'data' => $data,
                 'items' => array_values(array_filter((array) ($data['items'] ?? []), 'is_array')),
                 'is_list' => SectionPermissions::isList($key),
+                'ticks' => $ticks,
                 'visible' => $ticks[SectionPermissions::SHOW],
                 'public' => $ticks[SectionPermissions::SHOW] && $ticks[SectionPermissions::PUBLIC],
                 'has_data' => SectionController::hasData($data),
@@ -104,21 +149,37 @@ class ParticipantController extends Controller
             ];
         }
 
-        $via = in_array($request->query('via'), ['qr', 'nfc'], true) ? $request->query('via') : 'portal';
-        $logger->log($participant, 'view', null, $via);
+        return $sections;
+    }
 
-        return view('medixa.participants.show', [
-            'participant' => $participant,
-            'roleLabel' => SectionPermissions::roleLabel($perms->roleFor($user, $participant)),
-            'canManage' => $isOwner,
-            'canEditProfile' => $perms->canEditProfile($user, $participant),
-            'sections' => $sections,
-            'users' => $isOwner ? $participant->users()->orderBy('name')->get() : collect(),
-            'available' => $isOwner
-                ? $user->careUsers()->whereNotIn('id', $participant->accessGrants()->select('user_id'))->orderBy('name')->get()
-                : collect(),
-            'roles' => (array) config('medixa.roles'),
-        ]);
+    /**
+     * Short text of each item of a list section (its first filled-in field), e.g. the alert or
+     * condition name. Sections must be loaded.
+     *
+     * @return list<string>
+     */
+    public static function alertItems(Participant $participant, string $key): array
+    {
+        $card = SectionPresenter::card($key, (array) ($participant->sections->firstWhere('section_key', $key)?->data ?? []));
+
+        return array_values(array_filter(array_map(
+            fn (array $item): string => (string) ($item[0]['value'] ?? ''),
+            $card['items'],
+        ), fn (string $line): bool => $line !== ''));
+    }
+
+    /** canView for the list page without a per-row assignment query (every listed patient is accessible). */
+    private function listCanView(User $user, Participant $participant, string $key, SectionPermissions $perms): bool
+    {
+        if ($perms->isOwner($user, $participant)) {
+            return true;
+        }
+        if (! $user->isCareUser()) {
+            return $perms->canView($user, $participant, $key);
+        }
+        $ticks = $perms->visibilityFor($participant, $key, $participant->sections->firstWhere('section_key', $key));
+
+        return $ticks[SectionPermissions::SHOW] && ($ticks[(string) ($user->care_role ?: 'family')] ?? false);
     }
 
     public function edit(Request $request, Participant $participant): View

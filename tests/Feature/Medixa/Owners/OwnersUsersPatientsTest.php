@@ -34,6 +34,7 @@ class OwnersUsersPatientsTest extends TestCase
 
     public function test_owner_menu_and_user_menu(): void
     {
+        config(['medixa.features.orders' => true]); // Orders is hidden while the flag is off
         $owner = $this->owner();
         $patient = $this->participantFor($owner);
         $user = $this->userOf($owner, 'family', false, [$patient]);
@@ -362,6 +363,6 @@ class OwnersUsersPatientsTest extends TestCase
         $this->actingAs($owner)->get("/care/patients/{$patient->id}")->assertOk()
             ->assertSee('Casey Carer')->assertSee('Core patient information')->assertSee('Hidden');
         $this->actingAs($user)->get("/care/patients/{$patient->id}")->assertOk()
-            ->assertDontSee('Core patient information')->assertSee('Your role: Carer');
+            ->assertDontSee('Core patient information')->assertDontSee('Your role')->assertSee('Casey Carer');
     }
 }

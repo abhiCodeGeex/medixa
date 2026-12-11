@@ -24,6 +24,7 @@ class OrdersTest extends TestCase
 
         Mail::fake();
         config([
+            'medixa.features.orders' => true, // Orders is hidden in the care app while the flag is off
             'medixa.stripe.secret' => null,
             'medixa.stripe.webhook_secret' => self::WEBHOOK_SECRET,
             'medixa.shipping_cents' => 995,

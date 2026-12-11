@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Medixa\ParticipantController;
 use App\Http\Controllers\Medixa\ParticipantPhotoController;
+use App\Http\Controllers\Medixa\ParticipantProfileController;
 use App\Http\Controllers\Medixa\PatientAccessController;
 use App\Http\Controllers\Medixa\SectionController;
 use App\Http\Controllers\Medixa\SectionSettingsController;
@@ -14,6 +15,8 @@ Route::middleware('auth')->prefix('/care/patients')->name('medixa.participants.'
     Route::get('/create', [ParticipantController::class, 'create'])->name('create');
     Route::post('/', [ParticipantController::class, 'store'])->name('store');
     Route::get('/{participant}', [ParticipantController::class, 'show'])->name('show');
+    // Full profile view (owner only): everything about the patient and every action on one page.
+    Route::get('/{participant}/full', [ParticipantProfileController::class, 'show'])->name('full');
     Route::get('/{participant}/edit', [ParticipantController::class, 'edit'])->name('edit');
     Route::put('/{participant}', [ParticipantController::class, 'update'])->name('update');
     Route::delete('/{participant}', [ParticipantController::class, 'destroy'])->name('destroy');

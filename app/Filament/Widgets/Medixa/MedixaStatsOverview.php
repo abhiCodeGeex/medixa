@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets\Medixa;
 
+use App\Filament\Resources\Medixa\Orders\OrderResource;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\Order;
 use App\Models\Medixa\Participant;
@@ -9,10 +10,10 @@ use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
-/** Medixa counts, shown above the admin Patients list. */
+/** Medixa counts, shown on the Medixa admin home only. */
 class MedixaStatsOverview extends StatsOverviewWidget
 {
-    // Not discovered: shown on the Patients list and on the Medixa admin home (MedixaHome).
+    // Not discovered: shown only on the Medixa admin home (MedixaHome).
     protected static bool $isDiscovered = false;
 
     protected ?string $pollingInterval = null;
@@ -26,7 +27,7 @@ class MedixaStatsOverview extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        return [
+        $stats = [
             Stat::make('Owners', number_format(User::query()->where('care_account', User::CARE_OWNER)->count())),
             Stat::make('Users', number_format(User::query()->where('care_account', User::CARE_USER)->count())),
             Stat::make('Patients', number_format(Participant::query()->count())),
@@ -35,8 +36,14 @@ class MedixaStatsOverview extends StatsOverviewWidget
                 ->where('action', 'scan')
                 ->where('created_at', '>=', now()->subDays(7))
                 ->count())),
-            Stat::make('Open orders', number_format(Order::query()->whereIn('status', ['pending_payment', 'awaiting_invoice', 'paid', 'in_production'])->count()))
-                ->description(number_format(Order::query()->count()).' in total'),
         ];
+
+        // Orders are hidden until switched on (config medixa.features.orders).
+        if (OrderResource::ordersEnabled()) {
+            $stats[] = Stat::make('Open orders', number_format(Order::query()->whereIn('status', ['pending_payment', 'awaiting_invoice', 'paid', 'in_production'])->count()))
+                ->description(number_format(Order::query()->count()).' in total');
+        }
+
+        return $stats;
     }
 }

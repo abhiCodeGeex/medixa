@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Medixa\Participants\Pages;
 
 use App\Filament\Resources\Medixa\Participants\ParticipantResource;
-use App\Filament\Widgets\Medixa\MedixaStatsOverview;
 use Filament\Resources\Pages\ListRecords;
 
 class ListParticipants extends ListRecords
@@ -13,12 +12,5 @@ class ListParticipants extends ListRecords
     protected function getHeaderActions(): array
     {
         return [];
-    }
-
-    protected function getHeaderWidgets(): array
-    {
-        return [
-            MedixaStatsOverview::class,
-        ];
     }
 }

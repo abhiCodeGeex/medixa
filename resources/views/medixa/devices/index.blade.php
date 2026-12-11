@@ -52,7 +52,7 @@
                     <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.devices.qr', ['participant' => $p, 'download' => 1]) }}">Download QR</a>
                     <button type="button" class="mx-btn mx-btn-soft mx-btn-sm" data-nfc-supported hidden
                             data-nfc-write="{{ $p->nfcLink() }}" data-nfc-name="{{ $p->full_name }}">Write to NFC tag</button>
-                    @if (Route::has('medixa.orders.create'))
+                    @if (Route::has('medixa.orders.create') && config('medixa.features.orders', false))
                         <a class="mx-btn mx-btn-primary mx-btn-sm" href="{{ route('medixa.orders.create', ['participant' => $p->id]) }}">Order card / wristband</a>
                     @endif
                 </div>
@@ -110,7 +110,7 @@
         <p class="mx-muted">Write the patient's scan URL followed by <code>?t=nfc</code> to an NTAG213/215 tag (URL record) with any NFC writer app. Taps are then logged as NFC.</p>
         <p class="mx-muted" style="font-size:14px">Tip: open this page in Chrome on an Android phone (over HTTPS) to write tags straight from the browser.</p>
     </div>
-    @if (Route::has('medixa.orders.create'))
+    @if (Route::has('medixa.orders.create') && config('medixa.features.orders', false))
         <p style="margin-bottom:0"><a href="{{ route('medixa.orders.create') }}">Order printed ID cards or NFC wristbands</a></p>
     @endif
 </div>

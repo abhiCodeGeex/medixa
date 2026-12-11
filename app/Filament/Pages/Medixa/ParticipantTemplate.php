@@ -9,7 +9,6 @@ use App\Services\Medixa\SectionPermissions;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -25,8 +24,8 @@ use UnitEnum;
 
 /**
  * Template settings (medixa_template_sections): the default ticks every patient starts from -
- * Show, Public, Family, Carer, Doctor - and the order of the sections. Owners can still change
- * the ticks per patient.
+ * Show, Public, Family, Carer, Doctor. Kept simple on purpose: no ordering and no reset here; saving
+ * leaves the stored sort order alone. Owners can still change the ticks per patient.
  */
 class ParticipantTemplate extends Page
 {
@@ -62,16 +61,14 @@ class ParticipantTemplate extends Page
         $this->form->fill(['sections' => $this->currentState()]);
     }
 
-    /** @return array<string, array{sort: int, visibility: array<string, bool>}> */
+    /** @return array<string, array{visibility: array<string, bool>}> */
     protected function currentState(): array
     {
         SectionPermissions::flushTemplateCache();
-        $rows = SectionPermissions::templateRows();
         $state = [];
 
-        foreach (SectionPermissions::sectionKeys() as $position => $key) {
+        foreach (SectionPermissions::sectionKeys() as $key) {
             $state[$key] = [
-                'sort' => ($rows[$key]->sort ?? 0) ?: $position + 1,
                 'visibility' => SectionPermissions::defaultsFor($key),
             ];
         }
@@ -101,26 +98,8 @@ class ParticipantTemplate extends Page
                 ->description((string) config('medixa.sections.'.$key.'.description', ''))
                 ->key('section-'.$key)
                 ->collapsible()
-                ->headerActions([
-                    Action::make('reset_'.$key)
-                        ->label('Reset to defaults')
-                        ->icon(Heroicon::OutlinedArrowPath)
-                        ->color('gray')
-                        ->requiresConfirmation()
-                        ->modalDescription('The template ticks for this section go back to the built-in defaults.')
-                        ->action(fn () => $this->resetSection($key)),
-                ])
                 ->schema([
-                    Grid::make(['default' => 2, 'sm' => 3, 'xl' => 6])->schema([
-                        ...$ticks,
-                        TextInput::make("sections.{$key}.sort")
-                            ->label('Sort order')
-                            ->helperText('1 shows first, then 2, 3 and so on.')
-                            ->integer()
-                            ->minValue(1)
-                            ->maxValue(9999)
-                            ->required(),
-                    ]),
+                    Grid::make(['default' => 2, 'sm' => 3, 'xl' => 5])->schema($ticks),
                 ]);
         }
 
@@ -147,18 +126,14 @@ class ParticipantTemplate extends Page
         $state = (array) ($this->form->getState()['sections'] ?? []);
         $changed = [];
 
-        // Sort order becomes 1..N: by the number entered, ties keep the current order.
-        $keys = SectionPermissions::sectionKeys();
-        $position = array_flip($keys);
-        usort($keys, fn (string $a, string $b): int => [(int) ($state[$a]['sort'] ?? 0) ?: PHP_INT_MAX, $position[$a]]
-            <=> [(int) ($state[$b]['sort'] ?? 0) ?: PHP_INT_MAX, $position[$b]]);
-        $sorts = array_flip($keys);
-
-        foreach ($keys as $key) {
+        // Only the ticks are saved; the stored sort order is left untouched.
+        foreach (SectionPermissions::sectionKeys() as $position => $key) {
             $input = (array) ($state[$key] ?? []);
 
             $row = TemplateSection::query()->firstOrNew(['section_key' => $key]);
-            $row->sort = $sorts[$key] + 1;
+            if (! $row->exists) {
+                $row->sort = $position + 1; // a new row keeps the order the sections already show in
+            }
 
             $ticks = SectionPermissions::normalise((array) ($input['visibility'] ?? []), array_fill_keys(SectionPermissions::VISIBILITY, false));
             // Same as the config defaults = store nothing, so later config changes still apply.
@@ -178,23 +153,5 @@ class ParticipantTemplate extends Page
         $this->form->fill(['sections' => $this->currentState()]);
 
         Notification::make()->title('Template saved')->success()->send();
-    }
-
-    public function resetSection(string $key): void
-    {
-        if (! SectionPermissions::exists($key)) {
-            return;
-        }
-
-        $row = TemplateSection::query()->where('section_key', $key)->first();
-        if ($row && $row->visibility !== null) {
-            $row->forceFill(['visibility' => null, 'updated_by' => auth()->id()])->save();
-            app(AccessLogger::class)->log(null, 'template_changed', $key, 'admin', 'Ticks reset to defaults: '.$key);
-        }
-
-        SectionPermissions::flushTemplateCache();
-        $this->data['sections'][$key]['visibility'] = SectionPermissions::defaultsFor($key);
-
-        Notification::make()->title('Ticks reset to defaults')->success()->send();
     }
 }

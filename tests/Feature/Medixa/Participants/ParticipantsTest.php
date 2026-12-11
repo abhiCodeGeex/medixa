@@ -55,7 +55,7 @@ class ParticipantsTest extends TestCase
             ->assertSee('Never')->assertSee('View profile')->assertSee('Add patient');
 
         $this->actingAs($carer)->get(route('medixa.participants.index'))->assertOk()
-            ->assertSee('Bob Jones')->assertDontSee('Alice Smith')->assertSee('Your role: Carer')->assertDontSee('Add patient');
+            ->assertSee('Bob Jones')->assertDontSee('Alice Smith')->assertDontSee('Your role')->assertDontSee('Add patient');
 
         $this->actingAs($owner)->get(route('medixa.participants.index', ['q' => 'ali smi']))->assertOk()
             ->assertSee('Alice Smith')->assertDontSee('Bob Jones');

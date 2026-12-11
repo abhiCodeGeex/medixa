@@ -19,7 +19,8 @@
 <body class="mx-body">
 @php
     // Owners: their patients, users, devices, orders and reports. Users (Family / Carer / Doctor):
-    // the patients assigned to them, care notes, alerts and their own settings.
+    // the patients assigned to them, care notes and their own settings. Orders and the Alerts page
+    // only show while switched on (config medixa.features.*); notifications are under the bell.
     $isOwner = auth()->check() && auth()->user()->isCareOwner();
     $nav = $isOwner ? [
         ['Dashboard', 'medixa.dashboard'],
@@ -38,8 +39,16 @@
         ['Alerts', 'medixa.alerts.index'],
         ['Settings', 'medixa.settings'],
     ];
-    $hidden = [];
+    $hidden = array_merge(
+        config('medixa.features.alerts_page', false) ? [] : ['medixa.alerts.index'],
+        config('medixa.features.orders', false) ? [] : ['medixa.orders.index'],
+    );
     $nav = array_values(array_filter($nav, fn (array $item): bool => ! in_array($item[1], $hidden, true)));
+
+    // The bell: unread count + latest notifications of the signed-in account.
+    $bellOn = auth()->check() && Route::has('medixa.notifications.index');
+    $bellUnread = $bellOn ? \App\Http\Controllers\Medixa\NotificationController::unreadCount(auth()->user()) : 0;
+    $bellItems = $bellOn ? \App\Http\Controllers\Medixa\NotificationController::latest(auth()->user()) : collect();
 @endphp
 <input type="checkbox" id="mx-nav-toggle" class="mx-nav-toggle" aria-hidden="true">
 <aside class="mx-sidebar">
@@ -78,7 +87,12 @@
 <label for="mx-nav-toggle" class="mx-nav-scrim" aria-hidden="true"></label>
 
 <main class="mx-main">
-    <label for="mx-nav-toggle" class="mx-burger" aria-label="Menu">☰</label>
+    <div class="mx-topbar">
+        <label for="mx-nav-toggle" class="mx-burger" aria-label="Menu">☰</label>
+        @if ($bellOn)
+            @include('medixa.layouts.partials.bell', ['unread' => $bellUnread, 'items' => $bellItems])
+        @endif
+    </div>
     <div class="mx-page-head">
         <div>
             <h1>@yield('heading', View::getSection('title', 'Dashboard'))</h1>

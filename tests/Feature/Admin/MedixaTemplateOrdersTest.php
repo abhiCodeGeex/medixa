@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\AdminRole;
 use App\Filament\Pages\Medixa\ParticipantTemplate;
+use App\Filament\Resources\Medixa\Orders\OrderResource;
 use App\Filament\Resources\Medixa\Orders\Pages\ListOrders;
 use App\Filament\Resources\Medixa\Orders\Pages\ViewOrder;
 use App\Models\Medixa\AccessLog;
@@ -13,7 +14,6 @@ use App\Models\Medixa\Participant;
 use App\Models\Medixa\TemplateSection;
 use App\Models\User;
 use App\Services\Medixa\SectionPermissions;
-use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -25,6 +25,12 @@ class MedixaTemplateOrdersTest extends TestCase
     private function admin(): User
     {
         return User::factory()->create(['admin_role' => AdminRole::Admin]);
+    }
+
+    /** Orders are hidden by default (medixa.features.orders); the order tests switch them on. */
+    private function enableOrders(): void
+    {
+        config(['medixa.features.orders' => true]);
     }
 
     private function order(array $attributes = []): Order
@@ -53,7 +59,7 @@ class MedixaTemplateOrdersTest extends TestCase
         return $order;
     }
 
-    public function test_admin_can_open_and_save_template_ticks_and_order(): void
+    public function test_admin_can_open_and_save_template_ticks_without_touching_the_order(): void
     {
         $this->actingAs($this->admin());
 
@@ -63,18 +69,27 @@ class MedixaTemplateOrdersTest extends TestCase
             ->assertSee('Owners see every section')
             ->assertSee('Allergies')
             ->assertSee('Known allergies and reactions')
-            ->assertSeeInOrder(['Show', 'Public', 'Family', 'Carer', 'Doctor']);
+            ->assertSeeInOrder(['Show', 'Public', 'Family', 'Carer', 'Doctor'])
+            // Kept simple: no sort order field and no reset action.
+            ->assertDontSee('Sort order')
+            ->assertDontSee('Reset to defaults');
+
+        // A custom order set elsewhere must survive a save.
+        TemplateSection::query()->updateOrCreate(['section_key' => 'high_risk'], ['sort' => 1]);
+        TemplateSection::query()->updateOrCreate(['section_key' => 'details'], ['sort' => 2]);
+        SectionPermissions::flushTemplateCache();
+        $orderBefore = SectionPermissions::sectionKeys();
+        $sortsBefore = TemplateSection::query()->pluck('sort', 'section_key')->all();
+        $this->assertSame('high_risk', $orderBefore[0]);
 
         Livewire::test(ParticipantTemplate::class)
             ->assertSet('data.sections.allergies.visibility.show', true)
             ->assertSet('data.sections.allergies.visibility.public', false)
             ->assertSet('data.sections.allergies.visibility.doctor', true)
-            ->assertSet('data.sections.details.sort', 1)
+            ->assertNotSet('data.sections.details.sort', 1)
             ->set('data.sections.allergies.visibility.public', true)
             ->set('data.sections.diagnosis.visibility.family', false)
             ->set('data.sections.red_alerts.visibility.show', false)
-            ->set('data.sections.high_risk.sort', 1)
-            ->set('data.sections.details.sort', 2)
             ->call('save')
             ->assertHasNoErrors();
 
@@ -83,7 +98,10 @@ class MedixaTemplateOrdersTest extends TestCase
         $this->assertFalse(SectionPermissions::defaultsFor('diagnosis')['family']);
         $this->assertTrue(SectionPermissions::defaultsFor('diagnosis')['carer']);
         $this->assertFalse(SectionPermissions::defaultsFor('red_alerts')['show']);
-        $this->assertSame('high_risk', SectionPermissions::sectionKeys()[0]);
+        $this->assertSame($orderBefore, SectionPermissions::sectionKeys());
+        foreach ($sortsBefore as $key => $sort) {
+            $this->assertSame($sort, TemplateSection::query()->where('section_key', $key)->value('sort'), "sort of {$key} changed");
+        }
 
         $row = TemplateSection::query()->where('section_key', 'allergies')->firstOrFail();
         $this->assertTrue($row->visibility['public']);
@@ -96,12 +114,7 @@ class MedixaTemplateOrdersTest extends TestCase
         $patient = Participant::factory()->create();
         $this->assertTrue(app(SectionPermissions::class)->visibilityFor($patient, 'allergies')['public']);
 
-        // Reset to defaults clears the stored ticks.
-        Livewire::test(ParticipantTemplate::class)
-            ->callAction(TestAction::make('reset_allergies')->schemaComponent('section-allergies'))
-            ->assertSet('data.sections.allergies.visibility.public', false);
-        $this->assertNull($row->fresh()->visibility);
-        $this->assertFalse(SectionPermissions::defaultsFor('allergies')['public']);
+        $this->assertFalse(method_exists(ParticipantTemplate::class, 'resetSection'));
     }
 
     public function test_support_and_portal_users_cannot_open_template_or_orders(): void
@@ -113,8 +126,24 @@ class MedixaTemplateOrdersTest extends TestCase
         }
     }
 
+    public function test_orders_are_hidden_while_the_feature_is_off(): void
+    {
+        config(['medixa.features.orders' => false]);
+        $order = $this->order();
+        $this->actingAs($this->admin());
+
+        $this->get('/admin/medixa/orders')->assertForbidden();
+        $this->get('/admin/medixa/orders/'.$order->id)->assertForbidden();
+        $this->assertFalse(OrderResource::shouldRegisterNavigation());
+
+        $this->enableOrders();
+        $this->assertTrue(OrderResource::shouldRegisterNavigation());
+        $this->get('/admin/medixa/orders')->assertSuccessful();
+    }
+
     public function test_admin_lists_orders_with_patients(): void
     {
+        $this->enableOrders();
         $order = $this->order();
         $order->user->forceFill(['business_name' => 'Sunrise Care'])->save();
 
@@ -133,6 +162,7 @@ class MedixaTemplateOrdersTest extends TestCase
 
     public function test_order_actions_change_status_and_log(): void
     {
+        $this->enableOrders();
         $order = $this->order();
 
         $this->actingAs($this->admin());

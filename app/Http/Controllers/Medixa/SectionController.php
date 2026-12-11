@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Medixa;
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\Participant;
 use App\Services\Medixa\AccessLogger;
+use App\Services\Medixa\SectionChangeNotifier;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * The owner may edit every section; a user needs "Edit Profile" and must be able to see the
  * section (SectionPermissions::canEdit). Editing includes adding, changing and removing.
+ * Changes to Red Alerts / High Risk Health Conditions are sent to the patient's other accounts
+ * (SectionChangeNotifier: email + bell).
  */
 class SectionController extends Controller
 {
@@ -44,7 +47,7 @@ class SectionController extends Controller
         ]);
     }
 
-    public function update(Request $request, Participant $participant, string $section, AccessLogger $logger): RedirectResponse
+    public function update(Request $request, Participant $participant, string $section, AccessLogger $logger, SectionChangeNotifier $notifier): RedirectResponse
     {
         $def = $this->definition($section);
         $this->authorizeEdit($request, $participant, $section);
@@ -83,13 +86,14 @@ class SectionController extends Controller
 
         $row->update(['data' => $data, 'updated_by' => $request->user()->id]);
         $logger->log($participant, 'edit_section', $section, 'portal', self::hasData($old) ? null : 'Created');
+        $notifier->sectionSaved($participant, $section, $request->user(), $old, $data);
 
         return redirect()->route('medixa.participants.show', $participant)
             ->with('status', ($def['label'] ?? $section).' saved.');
     }
 
     /** Clear the section: wipe its data and delete its stored files. */
-    public function destroy(Request $request, Participant $participant, string $section, AccessLogger $logger): RedirectResponse
+    public function destroy(Request $request, Participant $participant, string $section, AccessLogger $logger, SectionChangeNotifier $notifier): RedirectResponse
     {
         $def = $this->definition($section);
         $this->authorizeEdit($request, $participant, $section);
@@ -109,6 +113,7 @@ class SectionController extends Controller
 
         $row->update(['data' => null, 'updated_by' => $request->user()->id]);
         $logger->log($participant, 'edit_section', $section, 'portal', 'Cleared');
+        $notifier->sectionSaved($participant, $section, $request->user(), $old, null);
 
         return redirect()->route('medixa.participants.show', $participant)
             ->with('status', ($def['label'] ?? $section).' cleared.');

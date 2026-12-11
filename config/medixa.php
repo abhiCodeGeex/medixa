@@ -25,6 +25,15 @@ return [
         'navy' => '#183E55',
     ],
 
+    // Care-app features switched off for now (code kept). Off = hidden from menus and the pages 404.
+    //   orders      = ID card / wristband orders (/care/orders), also read by the admin panel.
+    //   alerts_page = the Alerts page (/care/alerts: inbox, push on this device, alert preferences).
+    //                 Scan / emergency alerts are still sent; they show under the bell (/care/notifications).
+    'features' => [
+        'orders' => (bool) env('MEDIXA_FEATURE_ORDERS', false),
+        'alerts_page' => (bool) env('MEDIXA_FEATURE_ALERTS_PAGE', false),
+    ],
+
     // Home page at "/": 'medixa' (holding page + login) or 'scanlink' (the inherited site).
     'home_page' => env('MEDIXA_HOME_PAGE', 'medixa'),
 

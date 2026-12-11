@@ -45,6 +45,32 @@ class OrderResource extends Resource
 
     public const PAYMENT_METHODS = ['stripe' => 'Card (Stripe)', 'invoice' => 'Invoice'];
 
+    /** Orders are hidden until the client turns them on (config medixa.features.orders). */
+    public static function ordersEnabled(): bool
+    {
+        return (bool) config('medixa.features.orders', false);
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return static::ordersEnabled() && parent::shouldRegisterNavigation();
+    }
+
+    public static function canAccess(): bool
+    {
+        return static::ordersEnabled() && parent::canAccess();
+    }
+
+    public static function canViewAny(): bool
+    {
+        return static::ordersEnabled() && static::medixaAdmin();
+    }
+
+    public static function canView($record): bool
+    {
+        return static::ordersEnabled() && static::medixaAdmin();
+    }
+
     public static function canEdit($record): bool
     {
         return false;

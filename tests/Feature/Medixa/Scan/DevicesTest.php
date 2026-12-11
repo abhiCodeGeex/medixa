@@ -100,6 +100,7 @@ class DevicesTest extends TestCase
 
     public function test_devices_page_has_nfc_write_button_and_order_link(): void
     {
+        config(['medixa.features.orders' => true]); // the order link only shows while Orders is on
         $participant = $this->participantFor(null, ['first_name' => 'Nfcwriter']);
 
         $this->actingAs($participant->owner)->get('/care/devices')->assertOk()
@@ -115,6 +116,7 @@ class DevicesTest extends TestCase
 
     public function test_id_card_has_nfc_write_button_and_order_link(): void
     {
+        config(['medixa.features.orders' => true]); // the order link only shows while Orders is on
         $participant = $this->participantFor();
 
         $this->actingAs($participant->owner)->get('/care/patients/'.$participant->id.'/id-card')->assertOk()

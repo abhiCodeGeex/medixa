@@ -28,7 +28,7 @@ class PageSmokeTest extends TestCase
         return [
             '/care', '/care/patients', '/care/patients/create', '/care/care-notes', '/care/alerts',
             '/care/users', '/care/users/create', '/care/devices', '/care/orders', '/care/orders/new', '/care/reports',
-            '/care/settings', '/care/settings/two-factor',
+            '/care/settings', '/care/settings/two-factor', '/care/notifications',
             "/care/patients/{$p->id}", "/care/patients/{$p->id}/notes", "/care/patients/{$p->id}/edit",
             "/care/patients/{$p->id}/settings", "/care/patients/{$p->id}/id-card",
             "/care/patients/{$p->id}/sections/details", "/care/patients/{$p->id}/sections/medications",
@@ -38,6 +38,8 @@ class PageSmokeTest extends TestCase
 
     public function test_every_care_page_works_for_every_account(): void
     {
+        // Alerts page and Orders are switched off for now; smoke-test them too.
+        config(['medixa.features.alerts_page' => true, 'medixa.features.orders' => true]);
         $this->seed(MedixaDemoSeeder::class);
         $alex = Participant::query()->where('first_name', 'Alex')->firstOrFail();
 

@@ -32,12 +32,18 @@ class MedixaHome extends AdminHome
 
     public function getDashboardTiles(): array
     {
-        return [
+        $tiles = [
             ['label' => 'Owners', 'url' => OwnerResource::getUrl('index'), 'icon' => 'heroicon-o-building-office-2'],
             ['label' => 'Patients', 'url' => ParticipantResource::getUrl('index'), 'icon' => 'heroicon-o-identification'],
             ['label' => 'Template settings', 'url' => ParticipantTemplate::getUrl(), 'icon' => 'heroicon-o-rectangle-stack'],
             ['label' => 'Access log', 'url' => AccessLogResource::getUrl('index'), 'icon' => 'heroicon-o-clipboard-document-list'],
-            ['label' => 'Card & wristband orders', 'url' => OrderResource::getUrl('index'), 'icon' => 'heroicon-o-shopping-bag'],
         ];
+
+        // Orders are hidden until switched on (config medixa.features.orders).
+        if (OrderResource::ordersEnabled()) {
+            $tiles[] = ['label' => 'Card & wristband orders', 'url' => OrderResource::getUrl('index'), 'icon' => 'heroicon-o-shopping-bag'];
+        }
+
+        return $tiles;
     }
 }

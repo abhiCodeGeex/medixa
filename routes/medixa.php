@@ -57,7 +57,8 @@ Route::middleware(EnsureCareAccountReady::class)->group(function (): void {
     require __DIR__.'/medixa/participants.php';  // /care/patients: patients, sections, section ticks
     require __DIR__.'/medixa/access.php';        // owner / user invitations (set a password)
     require __DIR__.'/medixa/users.php';         // an owner's users (role, Edit Profile, patients)
-    require __DIR__.'/medixa/alerts.php';        // alerts inbox + alert preferences
-    require __DIR__.'/medixa/orders.php';        // ID card / wristband orders (Stripe or invoice)
+    require __DIR__.'/medixa/notifications.php'; // the bell + /care/notifications
+    require __DIR__.'/medixa/alerts.php';        // alerts inbox + alert preferences (config medixa.features.alerts_page)
+    require __DIR__.'/medixa/orders.php';        // ID card / wristband orders (config medixa.features.orders)
     require __DIR__.'/medixa/app.php';           // installable mobile web app (PWA) + push subscriptions
 });
