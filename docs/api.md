@@ -47,6 +47,7 @@ curl -X POST https://medixa.example/api/v1/auth/token \
 | Status | Body | When |
 | --- | --- | --- |
 | 401 | `{"message":"Unauthenticated."}` | no / revoked token |
+| 403 | `{"error":"account_disabled","message":...}` | the owner (or the user's owner) was disabled by the admin |
 | 403 | `{"error":"email_unverified","message":...}` | email not confirmed |
 | 403 | `{"error":"two_factor_setup_required","message":...}` | 2FA required for the account (owner / Edit Profile) but off |
 | 403 | `{"error":"no_access","message":...}` or `{"message":...}` | no access to the patient / section |
@@ -132,30 +133,32 @@ their role. Logs a `view` with method `app` in the access log. `403` without acc
        {"name": "documents", "label": "Documents", "type": "files", "display": "1 file",
         "value": [{"name": "care-plan.pdf", "download_url": "https://medixa.example/care/patients/12/sections/details/files/documents/0"}]}
      ],
-     "items": [], "count": 0},
+     "items": [], "count": null},
     {"key": "allergies", "label": "Allergies", "description": "Known allergies and reactions",
      "list": true, "can_edit": false,
      "fields": [
        {"name": "adrenaline_autoinjector", "label": "Carries adrenaline auto-injector", "type": "boolean", "value": true, "display": "Yes"}
      ],
      "items": [
-       {"allergen": {"name": "allergen", "label": "Allergen", "type": "text", "value": "Peanuts", "display": "Peanuts"},
-        "reaction": {"name": "reaction", "label": "Reaction", "type": "textarea", "value": "Swelling", "display": "Swelling"},
-        "severity": {"name": "severity", "label": "Severity", "type": "select", "value": "Anaphylaxis", "display": "Anaphylaxis"}}
+       [{"name": "allergen", "label": "Allergen", "type": "text", "value": "Peanuts", "display": "Peanuts"},
+        {"name": "reaction", "label": "Reaction", "type": "textarea", "value": "Swelling", "display": "Swelling"},
+        {"name": "severity", "label": "Severity", "type": "select", "value": "Anaphylaxis", "display": "Anaphylaxis"}]
      ],
      "count": 1}
   ]
 }}
 ```
 - `list: true` sections (Medications, Emergency Contacts, Allergies, Red Alerts, High Risk Health
-  Conditions) have repeatable rows in `items`; each item maps field name to
-  `{name, label, type, value, display}`. `count` = number of items. A list section can also have
+  Conditions) have repeatable rows in `items`; each item is a list of
+  `{name, label, type, value, display}` in field order. `count` = number of items (`null` for
+  sections that are not lists). A list section can also have
   plain `fields` (Allergies: auto-injector; High Risk: blood type, advance care directive).
 - `red_alerts` / `high_risk`: one ready-to-show line per item of those sections, for the red and
   orange header boxes. Empty arrays when the account cannot see the section or it has no items.
 - `can_edit` (per section): the owner, or a user with Edit Profile on a section their role can
   see. The API only reads sections; editing is on the website (`web_url`).
-- `is_owner`: the account is the patient's owner.
+- `is_owner`: the account is the patient's owner. `hidden: true` appears only for the owner, on
+  sections with Show off (users never receive them).
 - Field `type`: text, textarea, date, select, boolean, phone, email, files. Empty values are
   `null`. `display` is a ready-to-show string.
 - File `download_url` is the website download route (session login); native apps should open it
