@@ -36,7 +36,7 @@ class AdminPanelProvider extends PanelProvider
 
     /**
      * With the ScanLink site switched off (Medixa's default) the admin panel holds only Medixa:
-     * its resources, the participant template, a Medixa home and the admin's profile. ScanLink's
+     * its resources, the patient template, a Medixa home and the admin's profile. ScanLink's
      * clients, resellers, code/label orders, pricing and email log are not registered at all, so
      * their URLs 404. With MEDIXA_SCANLINK_SITE=true the full ScanLink admin comes back.
      */

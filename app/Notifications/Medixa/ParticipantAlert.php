@@ -5,7 +5,7 @@ namespace App\Notifications\Medixa;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** A Medixa participant alert: always in the in-app inbox (database), by email when wanted. */
+/** A Medixa patient alert: always in the in-app inbox (database), by email when wanted. */
 class ParticipantAlert extends Notification
 {
     public function __construct(
@@ -50,7 +50,7 @@ class ParticipantAlert extends Notification
         }
 
         if ($this->url) {
-            $mail->action('Open participant', $this->url);
+            $mail->action('Open patient', $this->url);
         }
 
         return $mail->line('You can change which alerts you get under Alerts in Medixa.');

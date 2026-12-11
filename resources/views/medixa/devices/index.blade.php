@@ -1,7 +1,7 @@
 @extends('medixa.layouts.app')
 
 @section('title', 'Devices')
-@section('subheading', 'QR ID cards and NFC wristbands for the participants you manage.')
+@section('subheading', 'QR ID cards and NFC wristbands for your patients.')
 
 @push('styles')
 <style>
@@ -25,7 +25,7 @@
 @section('content')
 @if ($participants->isEmpty())
     <div class="mx-card">
-        <p class="mx-muted" style="margin:0">You don't manage any participants yet. Devices appear here for participants where you hold level {{ config('medixa.manage_level', 4) }}.</p>
+        <p class="mx-muted" style="margin:0">You don't have any patients yet. Devices appear here for the patients you own.</p>
     </div>
 @else
     @foreach ($participants as $p)
@@ -102,12 +102,12 @@
 <div class="mx-card" style="margin-top:16px">
     <h2 style="margin-top:0;font-size:18px">NFC wristbands</h2>
     <div data-nfc-supported hidden>
-        <p>This browser can write NFC tags. Press <strong>Write to NFC tag</strong> next to a participant, then hold an NTAG213/215 tag against the back of your phone. Taps are then logged as NFC.</p>
+        <p>This browser can write NFC tags. Press <strong>Write to NFC tag</strong> next to a patient, then hold an NTAG213/215 tag against the back of your phone. Taps are then logged as NFC.</p>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mx-nfc-lock"> Lock tag (permanent) - the tag can never be rewritten, even after "Replace ID"</label>
         <div id="mx-nfc-status" class="mx-card" role="status" aria-live="polite" hidden style="margin-top:12px;border-left:4px solid #0B52CC"></div>
     </div>
     <div data-nfc-unsupported>
-        <p class="mx-muted">Write the participant's scan URL followed by <code>?t=nfc</code> to an NTAG213/215 tag (URL record) with any NFC writer app. Taps are then logged as NFC.</p>
+        <p class="mx-muted">Write the patient's scan URL followed by <code>?t=nfc</code> to an NTAG213/215 tag (URL record) with any NFC writer app. Taps are then logged as NFC.</p>
         <p class="mx-muted" style="font-size:14px">Tip: open this page in Chrome on an Android phone (over HTTPS) to write tags straight from the browser.</p>
     </div>
     @if (Route::has('medixa.orders.create'))

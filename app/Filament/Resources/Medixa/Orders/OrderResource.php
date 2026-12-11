@@ -39,7 +39,7 @@ class OrderResource extends Resource
 
     protected static ?string $modelLabel = 'order';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $recordTitleAttribute = 'reference';
 
@@ -77,7 +77,7 @@ class OrderResource extends Resource
                 TextEntry::make('payment_method')->label('Payment')
                     ->formatStateUsing(fn (?string $state): string => static::PAYMENT_METHODS[$state] ?? (string) $state),
                 TextEntry::make('user.name')->label('Customer')->helperText(fn (Order $record): ?string => $record->user?->email),
-                TextEntry::make('organisation.name')->label('Organisation')->placeholder('-'),
+                TextEntry::make('user.business_name')->label('Business')->placeholder('-'),
                 TextEntry::make('created_at')->label('Placed')->dateTime('d/m/Y H:i'),
                 TextEntry::make('subtotal_cents')->label('Subtotal')->formatStateUsing(fn ($state): string => Order::money((int) $state)),
                 TextEntry::make('shipping_cents')->label('Shipping')->formatStateUsing(fn ($state): string => Order::money((int) $state)),
@@ -92,7 +92,7 @@ class OrderResource extends Resource
                     ->hiddenLabel()
                     ->table([
                         RepeatableEntry\TableColumn::make('Product'),
-                        RepeatableEntry\TableColumn::make('Participant'),
+                        RepeatableEntry\TableColumn::make('Patient'),
                         RepeatableEntry\TableColumn::make('Qty'),
                         RepeatableEntry\TableColumn::make('Unit'),
                         RepeatableEntry\TableColumn::make('Line'),
@@ -122,7 +122,7 @@ class OrderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['user', 'organisation']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['user']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('reference')->searchable()->copyable(),
@@ -130,7 +130,7 @@ class OrderResource extends Resource
                     ->label('Customer')
                     ->description(fn (Order $record): ?string => $record->user?->email)
                     ->searchable(['name', 'email']),
-                TextColumn::make('organisation.name')->label('Organisation')->placeholder('-'),
+                TextColumn::make('user.business_name')->label('Business')->placeholder('-'),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (?string $state): string => Order::STATUSES[$state] ?? (string) $state)
                     ->color(fn (?string $state): string => static::statusColor($state)),

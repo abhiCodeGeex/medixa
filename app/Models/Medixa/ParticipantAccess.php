@@ -6,17 +6,15 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A user's level (1-4) on one participant. */
+/**
+ * A patient assigned to one of its owner's users (medixa_participant_user). The role and "Edit
+ * Profile" are on the user (same for all their patients); the former `level` column is unused.
+ */
 class ParticipantAccess extends Model
 {
     protected $table = 'medixa_participant_user';
 
-    protected $fillable = ['participant_id', 'user_id', 'level', 'granted_by'];
-
-    protected function casts(): array
-    {
-        return ['level' => 'integer'];
-    }
+    protected $fillable = ['participant_id', 'user_id', 'granted_by'];
 
     public function participant(): BelongsTo
     {
@@ -31,10 +29,5 @@ class ParticipantAccess extends Model
     public function grantedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'granted_by');
-    }
-
-    public function levelLabel(): string
-    {
-        return (string) config('medixa.levels.'.$this->level, 'Level '.$this->level);
     }
 }

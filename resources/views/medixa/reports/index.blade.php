@@ -1,7 +1,7 @@
 @extends('medixa.layouts.app')
 
 @section('title', 'Reports')
-@section('subheading', 'Audit log for the participants you manage.')
+@section('subheading', 'Audit log for your patients.')
 
 @section('header_actions')
     @if ($hasManaged)
@@ -19,7 +19,7 @@
 
 @section('content')
     @if (! $hasManaged)
-        <div class="mx-card"><p class="mx-muted">Reports are available for participants you manage (level {{ config('medixa.manage_level', 4) }}). You don't manage any participants yet.</p></div>
+        <div class="mx-card"><p class="mx-muted">Reports are available for your own patients. You don't have any patients yet.</p></div>
     @else
         <div class="mx-grid-3 mx-report-stats">
             <div class="mx-stat"><strong>{{ $summary['scans'] }}</strong><span>Scans (last 7 days)</span></div>
@@ -29,7 +29,7 @@
 
         <form method="get" action="{{ route('medixa.reports.index') }}" class="mx-card mx-filter">
             <div class="mx-field">
-                <label for="participant">Participant</label>
+                <label for="participant">Patient</label>
                 <select id="participant" name="participant">
                     <option value="">All</option>
                     @foreach ($participants as $p)
@@ -61,7 +61,7 @@
         <div class="mx-card">
             <table class="mx-table">
                 <thead>
-                    <tr><th>Time</th><th>Participant</th><th>User</th><th>Action</th><th>Method</th><th>Section</th><th>IP</th></tr>
+                    <tr><th>Time</th><th>Patient</th><th>User</th><th>Action</th><th>Method</th><th>Section</th><th>IP</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($logs as $log)

@@ -1,6 +1,6 @@
 @extends('medixa.layouts.public')
 
-@section('title', 'Participant ID')
+@section('title', 'Patient ID')
 
 @include('medixa.scan.partials.head')
 
@@ -17,7 +17,7 @@
             @endif
             <div>
                 <h1>{{ $participant->first_name }} {{ mb_strtoupper(mb_substr((string) $participant->last_name, 0, 1)) }}.</h1>
-                <div class="mx-muted">Medixa participant ID</div>
+                <div class="mx-muted">Medixa patient ID</div>
             </div>
         </div>
 
@@ -28,8 +28,8 @@
         <p class="mx-muted">In an emergency call 000. Authorised carers and professionals can log in to see the full profile.</p>
     @else
         <div class="mx-card">
-            <h1 style="margin-top:0">Medixa participant ID</h1>
-            <p>This ID belongs to a Medixa participant. Log in to see their information.</p>
+            <h1 style="margin-top:0">Medixa patient ID</h1>
+            <p>This ID belongs to a Medixa patient. Log in to see their information.</p>
         </div>
     @endif
 

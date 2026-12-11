@@ -4,9 +4,7 @@ namespace App\Services\Medixa;
 
 use App\Models\Medixa\AlertSubscription;
 use App\Models\Medixa\CareNote;
-use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
 use App\Notifications\Medixa\ParticipantAlert;
 use Illuminate\Support\Facades\Cache;
@@ -14,11 +12,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 /**
- * Sends participant alerts (scan, emergency view, "alert carers", incident note) to the users with
+ * Sends patient alerts (scan, emergency view, "alert carers", incident note) to the people with
  * access who want them: database notification always, email if via_email, Web Push if via_push.
  *
- * Without a subscription row a user gets defaults(): managers (level 4) and family (level 1)
- * get emergency + incident alerts by email and push; nobody gets scan alerts by default.
+ * Without a subscription row a person gets defaults(): the owner and Family users get emergency +
+ * incident alerts by email and push; nobody gets scan alerts by default.
  * The user who caused the event is never alerted about their own action.
  */
 class AlertDispatcher
@@ -35,7 +33,7 @@ class AlertDispatcher
 
     public const SETTINGS = ['on_scan', 'on_emergency', 'on_incident_note', 'via_email', 'via_push'];
 
-    /** Emergency-view alerts are sent at most once per participant per this many minutes. */
+    /** Emergency-view alerts are sent at most once per patient per this many minutes. */
     public const EMERGENCY_VIEW_THROTTLE_MINUTES = 10;
 
     public function __construct(
@@ -43,10 +41,10 @@ class AlertDispatcher
         private readonly PushSender $push,
     ) {}
 
-    /** Settings a user gets on a participant when they have no subscription row. */
-    public static function defaults(?int $level): array
+    /** Settings a person gets on a patient when they have no subscription row. $role: owner | family | carer | doctor. */
+    public static function defaults(?string $role): array
     {
-        $wants = in_array($level, [1, (int) config('medixa.manage_level', 4)], true);
+        $wants = in_array($role, [SectionPermissions::OWNER, 'family'], true);
 
         return [
             'on_scan' => false,
@@ -57,7 +55,7 @@ class AlertDispatcher
         ];
     }
 
-    /** Effective settings of a user on a participant (subscription row, else defaults). */
+    /** Effective settings of a person on a patient (subscription row, else defaults). */
     public function settingsFor(User $user, Participant $participant, ?AlertSubscription $subscription = null): array
     {
         $subscription ??= AlertSubscription::query()
@@ -67,7 +65,7 @@ class AlertDispatcher
             return array_map('boolval', $subscription->only(self::SETTINGS));
         }
 
-        return self::defaults($this->perms->levelFor($user, $participant));
+        return self::defaults($this->perms->roleFor($user, $participant));
     }
 
     // ------------------------------------------------------------------ events
@@ -91,7 +89,7 @@ class AlertDispatcher
 
     public function emergencyViewed(Participant $participant, string $method = 'qr'): int
     {
-        // One alert per participant per 10 minutes, however often the page is opened.
+        // One alert per patient per 10 minutes, however often the page is opened.
         $key = 'medixa:alerts:emergency_view:'.$participant->id;
         if (! Cache::add($key, 1, now()->addMinutes(self::EMERGENCY_VIEW_THROTTLE_MINUTES))) {
             return 0;
@@ -150,19 +148,21 @@ class AlertDispatcher
     // ------------------------------------------------------------------ sending
 
     /**
-     * Users with access to the participant (direct grant or organisation membership).
+     * People with access to the patient: the owner and the owner's users assigned to it.
      *
      * @return array<int, User> keyed by user id
      */
     public function usersWithAccess(Participant $participant): array
     {
-        $ids = ParticipantAccess::query()->where('participant_id', $participant->id)->pluck('user_id');
-
-        if ($participant->organisation_id) {
-            $ids = $ids->merge(OrganisationMember::query()->where('organisation_id', $participant->organisation_id)->pluck('user_id'));
-        }
-
-        return User::query()->whereIn('id', $ids->unique()->all())->get()->keyBy('id')->all();
+        return User::query()
+            ->whereNull('care_disabled_at')
+            ->where(fn ($q) => $q->where('id', $participant->owner_user_id)
+                ->orWhere(fn ($u) => $u->where('care_account', User::CARE_USER)
+                    ->where('owner_id', $participant->owner_user_id)
+                    ->whereExists(fn ($e) => $e->from('medixa_participant_user')
+                        ->whereColumn('medixa_participant_user.user_id', 'users.id')
+                        ->where('medixa_participant_user.participant_id', $participant->id))))
+            ->get()->keyBy('id')->all();
     }
 
     /** @return int number of users alerted */
@@ -172,7 +172,7 @@ class AlertDispatcher
         $subscriptions = AlertSubscription::query()->where('participant_id', $participant->id)->get()->keyBy('user_id');
         $url = Route::has('medixa.participants.show')
             ? route('medixa.participants.show', $participant->id)
-            : url('/care/participants/'.$participant->id);
+            : url('/care/patients/'.$participant->id);
 
         $count = 0;
         foreach ($this->usersWithAccess($participant) as $user) {

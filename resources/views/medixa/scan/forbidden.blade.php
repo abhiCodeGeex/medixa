@@ -8,7 +8,7 @@
 <div class="mx-scan">
     <div class="mx-card mx-scan-alert">
         <h1 style="margin-top:0;font-size:22px">No access</h1>
-        <p>You don't have access to this participant. Ask the participant's provider to invite you.</p>
+        <p>You don't have access to this patient. Ask the patient's owner to add you.</p>
     </div>
 
     @if ($public)

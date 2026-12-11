@@ -6,20 +6,13 @@ use App\Enums\AdminRole;
 use App\Filament\Pages\Medixa\ParticipantTemplate;
 use App\Filament\Resources\Medixa\Orders\Pages\ListOrders;
 use App\Filament\Resources\Medixa\Orders\Pages\ViewOrder;
-use App\Filament\Resources\Medixa\Organisations\Pages\EditOrganisation;
-use App\Filament\Resources\Medixa\Organisations\Pages\ListOrganisations;
-use App\Filament\Resources\Medixa\Organisations\RelationManagers\MembersRelationManager;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\Order;
 use App\Models\Medixa\OrderItem;
-use App\Models\Medixa\Organisation;
-use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\TemplateSection;
 use App\Models\User;
 use App\Services\Medixa\SectionPermissions;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -37,7 +30,7 @@ class MedixaTemplateOrdersTest extends TestCase
     private function order(array $attributes = []): Order
     {
         $order = Order::query()->create([
-            'user_id' => User::factory()->portal()->create()->id,
+            'user_id' => User::factory()->owner()->create()->id,
             'status' => 'awaiting_invoice',
             'payment_method' => 'invoice',
             'subtotal_cents' => 2900,
@@ -60,123 +53,82 @@ class MedixaTemplateOrdersTest extends TestCase
         return $order;
     }
 
-    public function test_admin_can_open_and_save_template(): void
+    public function test_admin_can_open_and_save_template_ticks_and_order(): void
     {
         $this->actingAs($this->admin());
 
         $this->get('/admin/medixa/template')
             ->assertSuccessful()
-            ->assertSee('Managers can still override per participant')
-            ->assertSee('Allergies');
+            ->assertSee('Template settings')
+            ->assertSee('Owners see every section')
+            ->assertSee('Allergies')
+            ->assertSee('Known allergies and reactions')
+            ->assertSeeInOrder(['Show', 'Public', 'Family', 'Carer', 'Doctor']);
 
         Livewire::test(ParticipantTemplate::class)
-            ->assertSet('data.sections.allergies.is_enabled', true)
-            ->assertSet('data.sections.allergies.permissions.3', ['view', 'create', 'edit'])
-            ->set('data.sections.ndis.is_enabled', false)
-            // "edit" without "view" is stored with view added (normalised).
-            ->set('data.sections.allergies.permissions.2', ['edit'])
-            ->set('data.sections.allergies.permissions.1', [])
+            ->assertSet('data.sections.allergies.visibility.show', true)
+            ->assertSet('data.sections.allergies.visibility.public', false)
+            ->assertSet('data.sections.allergies.visibility.doctor', true)
+            ->assertSet('data.sections.details.sort', 1)
+            ->set('data.sections.allergies.visibility.public', true)
+            ->set('data.sections.diagnosis.visibility.family', false)
+            ->set('data.sections.red_alerts.visibility.show', false)
+            ->set('data.sections.high_risk.sort', 1)
+            ->set('data.sections.details.sort', 2)
             ->call('save')
             ->assertHasNoErrors();
 
         SectionPermissions::flushTemplateCache();
-        $this->assertFalse(SectionPermissions::isEnabledInTemplate('ndis'));
-        $this->assertTrue(SectionPermissions::isEnabledInTemplate('allergies'));
-        $this->assertNotContains('ndis', SectionPermissions::sectionKeys());
+        $this->assertTrue(SectionPermissions::defaultsFor('allergies')['public']);
+        $this->assertFalse(SectionPermissions::defaultsFor('diagnosis')['family']);
+        $this->assertTrue(SectionPermissions::defaultsFor('diagnosis')['carer']);
+        $this->assertFalse(SectionPermissions::defaultsFor('red_alerts')['show']);
+        $this->assertSame('high_risk', SectionPermissions::sectionKeys()[0]);
 
         $row = TemplateSection::query()->where('section_key', 'allergies')->firstOrFail();
-        $this->assertSame(['view', 'edit'], $row->permissions['2']);
-        $this->assertSame([], $row->permissions['1']);
-        $this->assertSame(['view', 'edit'], SectionPermissions::defaultsFor('allergies')[2]);
+        $this->assertTrue($row->visibility['public']);
         $this->assertNotNull($row->updated_by);
         // Untouched sections keep the config defaults (nothing stored).
-        $this->assertNull(TemplateSection::query()->where('section_key', 'personal')->value('permissions'));
+        $this->assertNull(TemplateSection::query()->where('section_key', 'medications')->value('visibility'));
         $this->assertDatabaseHas('medixa_access_logs', ['action' => 'template_changed', 'participant_id' => null]);
 
-        // Reset to defaults clears the stored matrix.
+        // A patient without its own ticks follows the template.
+        $patient = Participant::factory()->create();
+        $this->assertTrue(app(SectionPermissions::class)->visibilityFor($patient, 'allergies')['public']);
+
+        // Reset to defaults clears the stored ticks.
         Livewire::test(ParticipantTemplate::class)
             ->callAction(TestAction::make('reset_allergies')->schemaComponent('section-allergies'))
-            ->assertSet('data.sections.allergies.permissions.2', ['view']);
-        $this->assertNull($row->fresh()->permissions);
-        $this->assertSame(config('medixa.default_permissions')[2], SectionPermissions::defaultsFor('allergies')[2]);
+            ->assertSet('data.sections.allergies.visibility.public', false);
+        $this->assertNull($row->fresh()->visibility);
+        $this->assertFalse(SectionPermissions::defaultsFor('allergies')['public']);
     }
 
-    public function test_support_and_portal_users_cannot_open_template_orders_or_organisations(): void
+    public function test_support_and_portal_users_cannot_open_template_or_orders(): void
     {
-        foreach ([User::factory()->create(['admin_role' => AdminRole::Support]), User::factory()->portal()->create()] as $user) {
+        foreach ([User::factory()->create(['admin_role' => AdminRole::Support]), User::factory()->owner()->create()] as $user) {
             $this->actingAs($user);
             $this->get('/admin/medixa/template')->assertForbidden();
             $this->get('/admin/medixa/orders')->assertForbidden();
-            $this->get('/admin/medixa/organisations')->assertForbidden();
         }
     }
 
-    public function test_admin_lists_organisations_and_orders(): void
+    public function test_admin_lists_orders_with_patients(): void
     {
-        $owner = User::factory()->portal()->create();
-        $organisation = Organisation::createFor($owner, 'Sunrise Care');
-        $order = $this->order(['organisation_id' => $organisation->id]);
+        $order = $this->order();
+        $order->user->forceFill(['business_name' => 'Sunrise Care'])->save();
 
         $this->actingAs($this->admin());
 
-        $this->get('/admin/medixa/organisations')->assertSuccessful()->assertSee('Sunrise Care');
-        $this->get('/admin/medixa/organisations/'.$organisation->id)->assertSuccessful();
-        $this->get('/admin/medixa/organisations/'.$organisation->id.'/edit')->assertSuccessful();
-
-        // Changing the owner makes the new owner a level-4 member.
-        $newOwner = User::factory()->portal()->create();
-        Livewire::test(EditOrganisation::class, ['record' => $organisation->getKey()])
-            ->fillForm(['owner_user_id' => $newOwner->id, 'abn' => '12 345 678 901'])
-            ->call('save')
-            ->assertHasNoFormErrors();
-        $this->assertSame(4, $organisation->levelOf($newOwner));
-        $this->assertSame('12 345 678 901', $organisation->fresh()->abn);
-        $this->get('/admin/medixa/orders')->assertSuccessful()->assertSee($order->reference);
+        $this->get('/admin/medixa/orders')->assertSuccessful()->assertSee($order->reference)->assertSee('Sunrise Care');
         $this->get('/admin/medixa/orders/'.$order->id)->assertSuccessful()
             ->assertSee('Medixa NFC wristband')
+            ->assertSee('Patient')
             ->assertSee('$38.95');
 
-        Livewire::test(ListOrganisations::class)->assertCanSeeTableRecords([$organisation]);
         Livewire::test(ListOrders::class)
             ->filterTable('status', 'shipped')
             ->assertCanNotSeeTableRecords([$order]);
-    }
-
-    public function test_members_relation_blocks_removing_owner_and_last_manager(): void
-    {
-        $owner = User::factory()->portal()->create();
-        $organisation = Organisation::createFor($owner, 'Sunrise Care');
-        $ownerMember = $organisation->members()->firstOrFail();
-
-        $this->actingAs($this->admin());
-
-        $manager = fn () => Livewire::test(MembersRelationManager::class, [
-            'ownerRecord' => $organisation,
-            'pageClass' => EditOrganisation::class,
-        ]);
-
-        $manager()
-            ->callAction(TestAction::make(DeleteAction::class)->table($ownerMember))
-            ->assertNotified('The owner cannot be removed.');
-        $this->assertDatabaseHas('medixa_organisation_members', ['id' => $ownerMember->id]);
-
-        $manager()
-            ->callAction(TestAction::make(EditAction::class)->table($ownerMember), ['level' => 2])
-            ->assertNotified('The owner must stay level 4.');
-        $this->assertSame(4, $ownerMember->fresh()->level);
-
-        // A non-owner who is the only other level 4 can be removed while the owner stays.
-        $other = User::factory()->portal()->create();
-        $otherMember = OrganisationMember::query()->create(['organisation_id' => $organisation->id, 'user_id' => $other->id, 'level' => 4]);
-        $manager()->callAction(TestAction::make(DeleteAction::class)->table($otherMember));
-        $this->assertDatabaseMissing('medixa_organisation_members', ['id' => $otherMember->id]);
-
-        // Last level 4 (owner moved away so only the rule applies).
-        $organisation->forceFill(['owner_user_id' => $other->id])->save();
-        $manager()
-            ->callAction(TestAction::make(DeleteAction::class)->table($ownerMember))
-            ->assertNotified('This is the last level 4 member.');
-        $this->assertDatabaseHas('medixa_organisation_members', ['id' => $ownerMember->id]);
     }
 
     public function test_order_actions_change_status_and_log(): void

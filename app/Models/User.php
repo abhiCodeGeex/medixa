@@ -5,6 +5,8 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\AdminRole;
 use App\Enums\UserType;
+use App\Models\Medixa\Invitation;
+use App\Models\Medixa\Participant;
 use App\Support\LoginEntrance;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -16,13 +18,15 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'admin_role', 'user_type'])]
+#[Fillable(['name', 'email', 'password', 'admin_role', 'user_type', 'care_account', 'owner_id', 'care_role', 'can_edit', 'business_name', 'abn', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
@@ -30,6 +34,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     use HasApiTokens, HasFactory, Notifiable;
     use InteractsWithAppAuthentication;
     use InteractsWithAppAuthenticationRecovery;
+
+    /** Medixa care accounts (care_account): an owner owns patients and users; a user belongs to one owner. */
+    public const CARE_OWNER = 'owner';
+
+    public const CARE_USER = 'user';
 
     protected static function booted(): void
     {
@@ -56,7 +65,63 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'password' => 'hashed',
             'admin_role' => AdminRole::class,
             'user_type' => UserType::class,
+            'can_edit' => 'boolean',
+            'care_disabled_at' => 'datetime',
         ];
+    }
+
+    // ------------------------------------------------------------------ Medixa care accounts
+
+    public function isCareOwner(): bool
+    {
+        return $this->care_account === self::CARE_OWNER;
+    }
+
+    public function isCareUser(): bool
+    {
+        return $this->care_account === self::CARE_USER && $this->owner_id !== null;
+    }
+
+    /** A user's owner. */
+    public function careOwner(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'owner_id');
+    }
+
+    /** An owner's users. */
+    public function careUsers(): HasMany
+    {
+        return $this->hasMany(self::class, 'owner_id')->where('care_account', self::CARE_USER);
+    }
+
+    /** Patients an owner owns. */
+    public function ownedPatients(): HasMany
+    {
+        return $this->hasMany(Participant::class, 'owner_user_id');
+    }
+
+    /** Patients a user is assigned to. */
+    public function assignedPatients(): BelongsToMany
+    {
+        return $this->belongsToMany(Participant::class, 'medixa_participant_user', 'user_id', 'participant_id')
+            ->withPivot(['granted_by'])
+            ->withTimestamps();
+    }
+
+    /** "Owner", or the user's role (the same on all their patients). */
+    public function careRoleLabel(): ?string
+    {
+        if ($this->isCareOwner()) {
+            return 'Owner';
+        }
+
+        return $this->care_role ? (string) config('medixa.roles.'.$this->care_role, ucfirst((string) $this->care_role)) : null;
+    }
+
+    /** A user created by an owner who has not accepted the invitation (set a password) yet. */
+    public function hasPendingCareInvitation(): bool
+    {
+        return Invitation::query()->where('user_id', $this->id)->whereNull('accepted_at')->exists();
     }
 
     public function clientMemberships(): HasMany

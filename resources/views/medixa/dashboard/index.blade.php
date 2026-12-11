@@ -4,14 +4,16 @@
 @section('subheading', $greeting.', '.$firstName.'.')
 
 @php
-    $createUrl = Route::has('medixa.participants.create') ? route('medixa.participants.create') : url('/care/participants/create');
+    $createUrl = Route::has('medixa.participants.create') ? route('medixa.participants.create') : url('/care/patients/create');
     $indexUrl = Route::has('medixa.participants.index') ? route('medixa.participants.index') : url('/care/participants');
     $statuses = (array) config('medixa.statuses', []);
     $idTypes = (array) config('medixa.id_types', []);
 @endphp
 
 @section('header_actions')
-    <a href="{{ $createUrl }}" class="mx-btn mx-btn-primary">Add participant</a>
+    @if (auth()->user()->isCareOwner())
+        <a href="{{ $createUrl }}" class="mx-btn mx-btn-primary">Add patient</a>
+    @endif
 @endsection
 
 @push('styles')
@@ -44,7 +46,7 @@
     </form>
 
     <div class="mx-list-head">
-        <h2>Participants</h2>
+        <h2>Patients</h2>
         @if ($participantCount > 0)
             <a href="{{ $indexUrl }}">View all</a>
         @endif
@@ -52,19 +54,23 @@
 
     @if ($participantCount === 0)
         <div class="mx-card mx-empty">
-            <h2>No participants yet</h2>
-            <p class="mx-muted">Add a participant to create their secure profile and ID.</p>
-            <a href="{{ $createUrl }}" class="mx-btn mx-btn-primary">Add participant</a>
+            <h2>No patients yet</h2>
+            @if (auth()->user()->isCareOwner())
+                <p class="mx-muted">Add a patient to create their secure profile and ID.</p>
+                <a href="{{ $createUrl }}" class="mx-btn mx-btn-primary">Add patient</a>
+            @else
+                <p class="mx-muted">Patients your owner assigns to you will appear here.</p>
+            @endif
         </div>
     @elseif ($participants->isEmpty())
         <div class="mx-card mx-empty">
-            <p class="mx-muted">No participants match "{{ $search }}".</p>
+            <p class="mx-muted">No patients match "{{ $search }}".</p>
             <a href="{{ route('medixa.dashboard') }}" class="mx-btn mx-btn-soft mx-btn-sm">Clear search</a>
         </div>
     @else
         @foreach ($participants as $participant)
             @php
-                $showUrl = Route::has('medixa.participants.show') ? route('medixa.participants.show', $participant) : url('/care/participants/'.$participant->id);
+                $showUrl = Route::has('medixa.participants.show') ? route('medixa.participants.show', $participant) : url('/care/patients/'.$participant->id);
                 $statusClass = match ($participant->status) { 'needs_attention' => 'is-warn', 'inactive' => 'is-muted', default => '' };
             @endphp
             <div class="mx-row">

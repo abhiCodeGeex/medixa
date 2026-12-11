@@ -313,20 +313,18 @@ class OrdersTest extends TestCase
         $this->assertSame('awaiting_invoice', $order->fresh()->status);
     }
 
-    public function test_organisation_manager_sees_members_orders(): void
+    public function test_users_cannot_order_or_see_the_owners_orders(): void
     {
-        $manager = $this->careUser();
-        $organisation = \App\Models\Medixa\Organisation::createFor($manager, 'Test Provider');
-        $member = $this->careUser();
-        $organisation->members()->create(['user_id' => $member->id, 'level' => 2, 'added_by' => $manager->id]);
-        $participant = $this->participantFor($member);
+        $participant = $this->participantFor();
+        $doctor = $this->userWithLevel($participant, 3);
 
-        $this->actingAs($member)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]))->assertRedirect();
+        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]))->assertRedirect();
         $order = Order::query()->sole();
-        $this->assertSame($organisation->id, $order->organisation_id);
+        $this->flushSession(); // the "order placed" flash names the reference
 
-        $this->actingAs($manager)->get('/care/orders')->assertOk()->assertSee($order->reference);
-        $this->actingAs($manager)->get(route('medixa.orders.show', $order))->assertOk();
+        $this->actingAs($doctor)->get('/care/orders')->assertOk()->assertDontSee($order->reference);
+        $this->actingAs($doctor)->get(route('medixa.orders.show', $order))->assertForbidden();
+        $this->actingAs($doctor)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]))->assertForbidden();
     }
 
     public function test_owner_can_cancel_unpaid_but_not_paid_order(): void

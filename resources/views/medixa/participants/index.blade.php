@@ -1,10 +1,12 @@
 @extends('medixa.layouts.app')
 
-@section('title', 'Participants')
-@section('subheading', 'Profiles you have access to')
+@section('title', 'Patients')
+@section('subheading', $isOwner ? 'Your patients' : 'Patients assigned to you')
 
 @section('header_actions')
-    <a href="{{ route('medixa.participants.create') }}" class="mx-btn mx-btn-primary">Add participant</a>
+    @if ($isOwner)
+        <a href="{{ route('medixa.participants.create') }}" class="mx-btn mx-btn-primary">Add patient</a>
+    @endif
 @endsection
 
 @push('styles')
@@ -29,7 +31,6 @@
 @forelse ($participants as $participant)
     @php
         $badge = ['active' => 'mx-badge-ok', 'needs_attention' => 'mx-badge-warn'][$participant->status] ?? 'mx-badge-muted';
-        $level = $levels[$participant->id] ?? null;
     @endphp
     <div class="mx-row">
         <div class="mx-prow-left">
@@ -44,8 +45,10 @@
         </div>
         </div>
         <div class="mx-prow-right">
-            @if ($level)
-                <span class="mx-muted" style="font-size:13px;">Your level: {{ config('medixa.levels.'.$level, 'Level '.$level) }}</span>
+            @if ($isOwner)
+                <span class="mx-muted" style="font-size:13px;">{{ $participant->users_count }} {{ \Illuminate\Support\Str::plural('user', $participant->users_count) }}</span>
+            @elseif ($roleLabel)
+                <span class="mx-muted" style="font-size:13px;">Your role: {{ $roleLabel }}</span>
             @endif
             <a href="{{ route('medixa.participants.show', $participant) }}" class="mx-btn mx-btn-soft mx-btn-sm">View profile</a>
         </div>
@@ -53,10 +56,12 @@
 @empty
     <div class="mx-card">
         @if ($q !== '')
-            <p>No participants match "{{ $q }}".</p>
+            <p>No patients match "{{ $q }}".</p>
+        @elseif ($isOwner)
+            <p>You haven't added any patients yet.</p>
+            <a href="{{ route('medixa.participants.create') }}" class="mx-btn mx-btn-primary">Add patient</a>
         @else
-            <p>You don't have access to any participants yet.</p>
-            <a href="{{ route('medixa.participants.create') }}" class="mx-btn mx-btn-primary">Add participant</a>
+            <p>No patients have been assigned to you yet. Your owner assigns them on their Users page.</p>
         @endif
     </div>
 @endforelse

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Medixa\Participants\Tables;
 use App\Filament\Resources\Medixa\Participants\ParticipantIdActions;
 use App\Filament\Resources\Medixa\Participants\Schemas\ParticipantStatus;
 use App\Models\Medixa\Participant;
+use App\Models\User;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -21,7 +22,7 @@ class ParticipantsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('owner')->withCount('accessGrants'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('owner')->withCount('users'))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('full_name')
@@ -31,7 +32,8 @@ class ParticipantsTable
                     ->sortable(['last_name', 'first_name']),
                 TextColumn::make('owner.name')
                     ->label('Owner')
-                    ->description(fn (Participant $record): ?string => $record->owner?->email)
+                    ->description(fn (Participant $record): ?string => $record->owner?->business_name ?: $record->owner?->email)
+                    ->searchable()
                     ->placeholder('-'),
                 TextColumn::make('status')
                     ->badge()
@@ -45,7 +47,7 @@ class ParticipantsTable
                     ->label('ID active')
                     ->boolean(),
                 TextColumn::make('access_grants_count')
-                    ->label('People with access')
+                    ->label('Users')
                     ->sortable(),
                 TextColumn::make('last_accessed_at')
                     ->label('Last accessed')
@@ -58,6 +60,11 @@ class ParticipantsTable
                     ->sortable(),
             ])
             ->filters([
+                SelectFilter::make('owner_user_id')
+                    ->label('Owner')
+                    ->relationship('owner', 'name', fn (Builder $query): Builder => $query->where('care_account', User::CARE_OWNER))
+                    ->searchable()
+                    ->preload(),
                 SelectFilter::make('status')->options(config('medixa.statuses')),
                 SelectFilter::make('id_type')->label('ID type')->options(config('medixa.id_types')),
                 TrashedFilter::make(),

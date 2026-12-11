@@ -8,8 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Participant summary for the API list. photo_url is the token-authenticated API photo
- * endpoint (send the Bearer token with it); null when no photo is uploaded.
+ * Patient summary for the API list. role: "owner" for the patient's owner, else the user's role
+ * (family | carer | doctor); can_edit: may change the patient's information (owner, or Edit Profile).
+ * photo_url is the token-authenticated API photo endpoint (send the Bearer token with it); null
+ * when no photo is uploaded.
  *
  * @mixin Participant
  */
@@ -17,7 +19,8 @@ class ParticipantResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $level = app(SectionPermissions::class)->levelFor($request->user(), $this->resource);
+        $perms = app(SectionPermissions::class);
+        $role = $perms->roleFor($request->user(), $this->resource);
 
         return [
             'id' => $this->id,
@@ -30,11 +33,12 @@ class ParticipantResource extends JsonResource
             'id_type' => $this->id_type,
             'id_type_label' => $this->id_type ? config('medixa.id_types.'.$this->id_type, $this->id_type) : null,
             'id_active' => (bool) $this->id_active,
-            'level' => $level,
-            'level_label' => $level ? config('medixa.levels.'.$level) : null,
+            'role' => $role,
+            'role_label' => SectionPermissions::roleLabel($role),
+            'can_edit' => $perms->canEditProfile($request->user(), $this->resource),
             'last_accessed_at' => $this->last_accessed_at?->toIso8601String(),
             'photo_url' => filled($this->photo_path)
-                ? route('api.v1.participants.photo', ['participant' => $this->id, 'v' => substr(md5((string) $this->photo_path), 0, 8)])
+                ? route('api.v1.patients.photo', ['participant' => $this->id, 'v' => substr(md5((string) $this->photo_path), 0, 8)])
                 : null,
         ];
     }

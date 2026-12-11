@@ -24,7 +24,7 @@ class AccessLogsTable
                     ->dateTime('d/m/Y H:i:s')
                     ->sortable(),
                 TextColumn::make('participant_name')
-                    ->label('Participant')
+                    ->label('Patient')
                     ->state(fn (AccessLog $record): string => $record->participant?->full_name ?? '-'),
                 TextColumn::make('user_name')
                     ->label('User')
@@ -34,7 +34,7 @@ class AccessLogsTable
                     ->description(fn (AccessLog $record): ?string => $record->user?->email),
                 TextColumn::make('action')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => Str::headline($state))
+                    ->formatStateUsing(fn (string $state): string => static::actionLabel($state))
                     ->sortable(),
                 TextColumn::make('method')
                     ->placeholder('-'),
@@ -52,10 +52,10 @@ class AccessLogsTable
                         ->distinct()
                         ->orderBy('action')
                         ->pluck('action')
-                        ->mapWithKeys(fn (string $action): array => [$action => Str::headline($action)])
+                        ->mapWithKeys(fn (string $action): array => [$action => static::actionLabel($action)])
                         ->all()),
                 SelectFilter::make('participant_id')
-                    ->label('Participant')
+                    ->label('Patient')
                     ->searchable()
                     ->options(fn (): array => Participant::withTrashed()
                         ->orderBy('last_name')
@@ -66,5 +66,11 @@ class AccessLogsTable
                 DateRangeTableFilter::make('created_at', 'Date range'),
             ])
             ->recordActions([]);
+    }
+
+    /** Logged action as words; internal "participant" names read as "patient". */
+    public static function actionLabel(string $action): string
+    {
+        return Str::headline(str_replace('participant', 'patient', $action));
     }
 }

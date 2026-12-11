@@ -15,58 +15,69 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Fill / edit / clear one template section of a participant (form built from config('medixa.sections')).
+ * Fill / edit / clear one section of a patient (form built from config('medixa.sections')):
+ * plain fields and, for list sections, repeatable rows (stored as data['items']).
  *
- * Actions: create = fill an empty section or add files, edit = change existing values,
- * delete = clear the section or remove files.
+ * The owner may edit every section; a user needs "Edit Profile" and must be able to see the
+ * section (SectionPermissions::canEdit). Editing includes adding, changing and removing.
  */
 class SectionController extends Controller
 {
+    /** Most rows a list section holds. */
+    public const MAX_ITEMS = 50;
+
     public function __construct(private readonly SectionPermissions $perms) {}
 
     public function edit(Request $request, Participant $participant, string $section): View
     {
         $def = $this->definition($section);
+        $this->authorizeEdit($request, $participant, $section);
         $data = (array) ($participant->section($section)->data ?? []);
-        $this->authorizeWrite($request, $participant, $section, $data, $def);
 
         return view('medixa.participants.sections.edit', [
             'participant' => $participant,
             'sectionKey' => $section,
             'def' => $def,
             'data' => $data,
-            'actions' => $this->perms->actionsFor($request->user(), $participant, $section),
+            'items' => array_values((array) ($data['items'] ?? [])),
+            'itemDef' => $def['items'] ?? null,
         ]);
     }
 
     public function update(Request $request, Participant $participant, string $section, AccessLogger $logger): RedirectResponse
     {
         $def = $this->definition($section);
+        $this->authorizeEdit($request, $participant, $section);
         $row = $participant->section($section);
         $old = (array) ($row->data ?? []);
-        $this->authorizeWrite($request, $participant, $section, $old, $def);
 
-        $request->validate($this->rules($def['fields']));
+        // Rows left completely empty are dropped (that is also how a row is removed without JS).
+        if (! empty($def['items'])) {
+            $request->merge(['items' => self::nonEmptyItems((array) $request->input('items', []), $def['items']['fields'])]);
+        }
 
-        // Removing stored files needs delete.
-        $removing = collect($def['fields'])
-            ->filter(fn ($f) => ($f['type'] ?? '') === 'files')
-            ->contains(fn ($f) => array_filter((array) $request->input('remove_'.$f['name'], []), fn ($v) => $v !== null && $v !== '') !== []);
-        abort_if($removing && ! $this->perms->canDelete($request->user(), $participant, $section), 403);
+        $request->validate($this->rules($def['fields']) + $this->itemRules($def['items'] ?? null), [], $this->attributes($def));
 
         $data = [];
-
         foreach ($def['fields'] as $field) {
             $name = $field['name'];
             $type = $field['type'] ?? 'text';
 
-            if ($type === 'boolean') {
-                $data[$name] = $request->boolean($name);
-            } elseif ($type === 'files') {
+            if ($type === 'files') {
                 $data[$name] = $this->files($request, $participant, $name, (array) ($old[$name] ?? []));
             } else {
-                $value = $request->input($name);
-                $data[$name] = is_string($value) ? trim($value) : $value;
+                $data[$name] = self::value($type, $request->input($name), $request->has($name));
+            }
+        }
+
+        if (! empty($def['items'])) {
+            $data['items'] = [];
+            foreach ((array) $request->input('items', []) as $input) {
+                $item = [];
+                foreach ($def['items']['fields'] as $field) {
+                    $item[$field['name']] = self::value($field['type'] ?? 'text', $input[$field['name']] ?? null, array_key_exists($field['name'], (array) $input));
+                }
+                $data['items'][] = $item;
             }
         }
 
@@ -77,11 +88,11 @@ class SectionController extends Controller
             ->with('status', ($def['label'] ?? $section).' saved.');
     }
 
-    /** Clear the section: wipe its data and delete its stored files (delete action). */
+    /** Clear the section: wipe its data and delete its stored files. */
     public function destroy(Request $request, Participant $participant, string $section, AccessLogger $logger): RedirectResponse
     {
         $def = $this->definition($section);
-        abort_unless($this->perms->canDelete($request->user(), $participant, $section), 403);
+        $this->authorizeEdit($request, $participant, $section);
 
         $row = $participant->section($section);
         $old = (array) ($row->data ?? []);
@@ -115,10 +126,17 @@ class SectionController extends Controller
         return Storage::disk('local')->download($file['path'], $file['name']);
     }
 
-    /** True when the section holds any value (false booleans and blanks do not count). */
+    /** True when the section holds any value (false booleans, blanks and empty lists do not count). */
     public static function hasData(?array $data): bool
     {
-        foreach ((array) $data as $value) {
+        foreach ((array) $data as $key => $value) {
+            if ($key === 'items') {
+                if (array_filter((array) $value, fn ($item) => is_array($item) && self::hasData($item)) !== []) {
+                    return true;
+                }
+
+                continue;
+            }
             if ($value === true || (! is_bool($value) && filled($value))) {
                 return true;
             }
@@ -128,35 +146,61 @@ class SectionController extends Controller
     }
 
     /**
-     * Empty section: create (or edit). Section with data: edit - except a files-only section
-     * (Documents), where create may keep adding files.
+     * Rows that hold at least one value, re-indexed.
+     *
+     * @param  array<int|string, mixed>  $items
+     * @param  list<array<string, mixed>>  $fields
+     * @return list<array<string, mixed>>
      */
-    private function authorizeWrite(Request $request, Participant $participant, string $section, array $data, array $def): void
+    public static function nonEmptyItems(array $items, array $fields): array
     {
-        $user = $request->user();
-        $filesOnly = $def['fields'] !== [] && collect($def['fields'])->every(fn ($f) => ($f['type'] ?? '') === 'files');
-        $allowed = self::hasData($data) && ! $filesOnly
-            ? $this->perms->canEdit($user, $participant, $section)
-            : $this->perms->canWrite($user, $participant, $section);
+        $out = [];
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            foreach ($fields as $field) {
+                $value = $item[$field['name']] ?? null;
+                if (($field['type'] ?? 'text') === 'boolean' ? filter_var($value, FILTER_VALIDATE_BOOLEAN) : filled(is_string($value) ? trim($value) : $value)) {
+                    $out[] = $item;
 
-        abort_unless($allowed, 403);
+                    continue 2;
+                }
+            }
+        }
+
+        return $out;
     }
 
-    /** Section definition; 404 for unknown keys, sections off in the template and record sections (care notes). */
+    private function authorizeEdit(Request $request, Participant $participant, string $section): void
+    {
+        abort_unless($this->perms->canEdit($request->user(), $participant, $section), 403);
+    }
+
+    /** Section definition; 404 for unknown keys and record sections (care notes). */
     private function definition(string $key): array
     {
         $def = config('medixa.sections.'.$key);
-        abort_if(! is_array($def) || ! empty($def['records']) || ! SectionPermissions::isEnabledInTemplate($key), 404);
+        abort_if(! is_array($def) || ! empty($def['records']), 404);
 
         return $def + ['fields' => []];
     }
 
+    private static function value(string $type, mixed $value, bool $present): mixed
+    {
+        if ($type === 'boolean') {
+            return $present && filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return is_string($value) ? trim($value) : $value;
+    }
+
     /** @return array<string, mixed> */
-    private function rules(array $fields): array
+    private function rules(array $fields, string $prefix = ''): array
     {
         $rules = [];
         foreach ($fields as $field) {
-            $name = $field['name'];
+            $name = $prefix.$field['name'];
             $req = ! empty($field['required']) ? 'required' : 'nullable';
 
             switch ($field['type'] ?? 'text') {
@@ -189,6 +233,31 @@ class SectionController extends Controller
         }
 
         return $rules;
+    }
+
+    /** @return array<string, mixed> */
+    private function itemRules(?array $itemDef): array
+    {
+        if (empty($itemDef['fields'])) {
+            return [];
+        }
+
+        return ['items' => ['nullable', 'array', 'max:'.self::MAX_ITEMS]]
+            + $this->rules($itemDef['fields'], 'items.*.');
+    }
+
+    /** Readable names in error messages ("The Medicine field is required."). @return array<string, string> */
+    private function attributes(array $def): array
+    {
+        $out = [];
+        foreach ($def['fields'] as $field) {
+            $out[$field['name']] = $field['label'];
+        }
+        foreach ((array) ($def['items']['fields'] ?? []) as $field) {
+            $out['items.*.'.$field['name']] = $field['label'];
+        }
+
+        return $out;
     }
 
     /** Existing files minus removed ones, plus new uploads. */

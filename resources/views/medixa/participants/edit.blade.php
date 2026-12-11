@@ -4,7 +4,7 @@
 @section('subheading', $participant->full_name)
 
 @section('header_actions')
-    <a href="{{ route('medixa.participants.show', $participant) }}" class="mx-btn mx-btn-soft">Back to profile</a>
+    <a href="{{ route('medixa.participants.show', $participant) }}" class="mx-btn mx-btn-soft">Back to patient</a>
 @endsection
 
 @section('content')
@@ -13,7 +13,7 @@
     <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;">
         @include('medixa.participants._avatar', ['participant' => $participant, 'size' => 96])
         <div style="flex:1 1 260px;">
-            <p class="mx-muted" style="margin-top:0;">Helps carers and paramedics recognise {{ $participant->first_name }}. Everyone with access to this profile can see it. JPG, PNG or WebP, up to 5 MB.</p>
+            <p class="mx-muted" style="margin-top:0;">Helps carers and paramedics recognise {{ $participant->first_name }}. Everyone with access to this patient can see it. JPG, PNG or WebP, up to 5 MB.</p>
             <form method="post" action="{{ route('medixa.participants.photo.update', $participant) }}" enctype="multipart/form-data" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
                 @csrf
                 <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required aria-label="Choose a photo">
@@ -39,13 +39,13 @@
 </form>
 
 <div class="mx-card">
-    <h2>Archive participant</h2>
+    <h2>Archive patient</h2>
     <p class="mx-muted">Archived profiles disappear from lists and their ID stops working in the care app. The audit trail is kept.</p>
     <form method="post" action="{{ route('medixa.participants.destroy', $participant) }}"
           onsubmit="return confirm('Archive {{ e(addslashes($participant->full_name)) }}?');">
         @csrf
         @method('DELETE')
-        <button type="submit" class="mx-btn mx-btn-danger">Archive participant</button>
+        <button type="submit" class="mx-btn mx-btn-danger">Archive patient</button>
     </form>
 </div>
 @endsection

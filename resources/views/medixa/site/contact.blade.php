@@ -10,7 +10,7 @@
 @include('medixa.site.partials.page-hero', [
     'eyebrow' => 'Contact',
     'title' => 'Contact us',
-    'intro' => 'Questions about Medixa, or interested in using it with your participants? Send us a message.',
+    'intro' => 'Questions about Medixa, or interested in using it with your patients? Send us a message.',
 ])
 
 <section class="mx-sec">
@@ -50,7 +50,7 @@
         <div>
             <h2>Other ways to reach us</h2>
             <p class="mx-copy">Website: medixa.com.au</p>
-            <p class="mx-copy">Please don't send participant health information through this form.</p>
+            <p class="mx-copy">Please don't send patient health information through this form.</p>
             <p class="mx-copy">In an emergency, call 000.</p>
         </div>
     </div>

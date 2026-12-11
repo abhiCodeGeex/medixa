@@ -14,6 +14,7 @@ class CareNoteResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'patient_id' => $this->participant_id,
             'participant_id' => $this->participant_id,
             'category' => $this->category,
             'category_label' => CareNoteController::categories()[$this->category] ?? $this->category,

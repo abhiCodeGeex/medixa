@@ -18,12 +18,12 @@
         <h2>Using Medixa</h2>
         <ul>
             <li>You must give accurate information and keep your login details secure.</li>
-            <li>Only access participant information you are authorised to see, and only to provide care or support.</li>
-            <li>Do not share, copy or use participant information for any other purpose.</li>
+            <li>Only access patient information you are authorised to see, and only to provide care or support.</li>
+            <li>Do not share, copy or use patient information for any other purpose.</li>
         </ul>
 
-        <h2>Participant information</h2>
-        <p>Participants, their families and providers are responsible for the accuracy of the information they enter and for who they give access to. Keep emergency information up to date.</p>
+        <h2>Patient information</h2>
+        <p>Owners (providers and coordinators) and the users they allow to edit are responsible for the accuracy of the information they enter. Owners are responsible for who they give access to. Keep emergency information up to date.</p>
 
         <h2>Not a medical service</h2>
         <p>Medixa is an information-sharing tool. It does not provide medical advice and does not replace emergency services. In an emergency, call 000.</p>

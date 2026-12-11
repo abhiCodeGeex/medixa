@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
-/** Care app home: greeting, stats and the participants the user can access. */
+/** Care app home: greeting, stats and the patients the user can access. */
 class DashboardController extends Controller
 {
     public function __invoke(Request $request, SectionPermissions $perms): View
@@ -23,9 +23,7 @@ class DashboardController extends Controller
         $participantCount = (clone $accessible)->count();
         $activeIds = (clone $accessible)->where('id_active', true)->where('status', '!=', 'inactive')->count();
 
-        $noteParticipantIds = (clone $accessible)->get()
-            ->filter(fn (Participant $p): bool => $perms->canView($user, $p, 'care_notes'))
-            ->modelKeys();
+        $noteParticipantIds = (clone $accessible)->pluck('id')->all();
         $notesToday = $noteParticipantIds === [] ? 0 : CareNote::query()
             ->whereIn('participant_id', $noteParticipantIds)
             ->where('created_at', '>=', now()->startOfDay())

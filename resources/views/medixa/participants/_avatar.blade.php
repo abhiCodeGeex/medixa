@@ -1,4 +1,4 @@
-{{-- Participant photo or initials circle. Params: $participant, $size (px, default 44). --}}
+{{-- Patient photo or initials circle. Params: $participant, $size (px, default 44). --}}
 @php
     $avatarSize = (int) ($size ?? 44);
     $avatarUrl = $participant->photoUrl();

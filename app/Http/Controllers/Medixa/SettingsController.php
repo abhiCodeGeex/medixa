@@ -4,36 +4,28 @@ namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** The signed-in user's own profile, password and access overview. */
+/** The signed-in person's own profile, password and account overview. */
 class SettingsController extends Controller
 {
     public function show(Request $request): View
     {
         $user = $request->user();
 
-        $grants = ParticipantAccess::query()
-            ->where('user_id', $user->id)
-            ->get()
-            ->keyBy('participant_id');
-
-        $participants = Participant::query()
-            ->whereIn('id', $grants->keys())
+        $patients = Participant::query()->accessibleBy($user)
             ->orderBy('first_name')->orderBy('last_name')
-            ->get()
-            ->map(fn (Participant $p): array => [
-                'participant' => $p,
-                'level' => (int) $grants[$p->id]->level,
-                'label' => config('medixa.levels.'.(int) $grants[$p->id]->level, 'Level '.$grants[$p->id]->level),
-            ]);
+            ->get();
 
-        return view('medixa.settings.index', ['user' => $user, 'access' => $participants]);
+        return view('medixa.settings.index', [
+            'user' => $user,
+            'patients' => $patients,
+            'owner' => $user->isCareUser() ? $user->careOwner : null,
+        ]);
     }
 
     public function updateProfile(Request $request): RedirectResponse

@@ -19,13 +19,12 @@ class DashboardTest extends TestCase
         $this->get('/care/settings')->assertRedirect('/care/login');
     }
 
-    public function test_dashboard_shows_only_accessible_participants_and_stats(): void
+    public function test_dashboard_shows_only_accessible_patients_and_stats(): void
     {
         $user = $this->careUser(['name' => 'Jordan Lee']);
         $mine = $this->participantFor($user, ['first_name' => 'Alice', 'last_name' => 'Walker']);
         $inactive = $this->participantFor($user, ['first_name' => 'Ben', 'last_name' => 'Inactive', 'status' => 'inactive']);
-        $shared = $this->participantFor(null, ['first_name' => 'Cara', 'last_name' => 'Shared', 'status' => 'needs_attention', 'id_active' => false]);
-        $this->grant($user, $shared, 1);
+        $shared = $this->participantFor($user, ['first_name' => 'Cara', 'last_name' => 'Shared', 'status' => 'needs_attention', 'id_active' => false]);
         $other = $this->participantFor(null, ['first_name' => 'Zed', 'last_name' => 'Stranger']);
 
         CareNote::query()->create(['participant_id' => $mine->id, 'user_id' => $user->id, 'category' => 'general', 'body' => 'a']);
@@ -39,7 +38,7 @@ class DashboardTest extends TestCase
         $response->assertSee('Jordan')
             ->assertSee('Alice Walker')->assertSee('Cara Shared')->assertSee('Needs attention')
             ->assertDontSee('Zed Stranger')
-            ->assertSee('Add participant')
+            ->assertSee('Add patient')
             ->assertSee('Never');
         $this->assertSame(3, $response->viewData('participantCount'));
         $this->assertSame(1, $response->viewData('activeIds'));   // Alice only (Ben inactive, Cara id off)
@@ -59,6 +58,10 @@ class DashboardTest extends TestCase
 
     public function test_new_user_sees_empty_state(): void
     {
-        $this->actingAs($this->careUser())->get('/care')->assertOk()->assertSee('No participants yet');
+        $this->actingAs($this->careUser())->get('/care')->assertOk()->assertSee('No patients yet');
+
+        $owner = $this->owner();
+        $this->actingAs($this->userOf($owner, 'family'))->get('/care')->assertOk()
+            ->assertSee('No patients yet')->assertDontSee('Add patient');
     }
 }

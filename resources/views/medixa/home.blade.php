@@ -12,7 +12,7 @@
     <div class="mx-wrap mx-split">
         <div>
             <h1><span>Trusted information.</span> <span class="mx-blue">Healthier lives.</span></h1>
-            <p class="mx-lead">Secure participant information for the people who provide care.</p>
+            <p class="mx-lead">Secure patient information for the people who provide care.</p>
             <p class="mx-copy">Medixa connects authorised carers, support workers, healthcare professionals and families to the information they need — when they need it.</p>
             <div class="mx-actions">
                 <a class="mx-btn mx-btn-primary mx-btn-lg" href="{{ route('medixa.register') }}">Create a profile</a>
@@ -22,7 +22,7 @@
             @auth
             <div class="mx-login-card" id="login">
                 <h2>Welcome back, {{ auth()->user()->name }}</h2>
-                <p class="mx-muted" style="margin:0 0 14px">You're logged in. Open your dashboard to see your participants, alerts and care notes.</p>
+                <p class="mx-muted" style="margin:0 0 14px">You're logged in. Open your dashboard to see your patients, alerts and care notes.</p>
                 <a class="mx-btn mx-btn-primary" href="{{ url('/care') }}">Go to my dashboard</a>
             </div>
             @else
@@ -55,13 +55,13 @@
                 <div>
                     <div class="mx-id-label">MEDIXA ID</div>
                     <strong>Alex Smith</strong>
-                    <span class="mx-muted">Participant</span>
+                    <span class="mx-muted">Patient</span>
                 </div>
                 @include('medixa.site.partials.qr')
             </div>
             <div class="mx-scan-card">
                 <div class="mx-site-url">medixa.com.au</div>
-                <p>Scan to securely access participant information</p>
+                <p>Scan to securely access patient information</p>
                 <div class="mx-scan-inner">
                     <strong>Alex Smith</strong>
                     <small>✓ Profile verified</small>
@@ -78,7 +78,7 @@
             <h2>Simple to access. <span class="mx-blue">Powerful for care.</span></h2>
         </div>
         <div class="mx-grid-3" style="margin-top:28px">
-            <div class="mx-step"><div class="mx-num">01 SCAN</div><h3>Scan the QR code</h3><p>Scan the QR code on a participant's Medixa ID card or wristband with any phone camera.</p></div>
+            <div class="mx-step"><div class="mx-num">01 SCAN</div><h3>Scan the QR code</h3><p>Scan the QR code on a patient's Medixa ID card or wristband with any phone camera.</p></div>
             <div class="mx-step"><div class="mx-num">02 TAP</div><h3>Tap the wristband</h3><p>Tap an NFC-enabled Medixa wristband against a phone to open the same secure profile.</p></div>
             <div class="mx-step"><div class="mx-num">03 SUPPORT</div><h3>Give better care</h3><p>Authorised people see the information appropriate to their role, so care is safer and more consistent.</p></div>
         </div>
@@ -88,24 +88,24 @@
 <section class="mx-sec mx-sec-soft">
     <div class="mx-wrap mx-split">
         <div>
-            <span class="mx-eyebrow">Participant profile</span>
-            <h2>One participant. One secure profile. <span class="mx-blue">Everything important, in one place.</span></h2>
-            <p class="mx-copy">Emergency details, medications, support needs and care notes live in a single encrypted profile. Emergency information can be seen by scanning, even without logging in. Everything else is shown only to people the participant or their provider has authorised.</p>
+            <span class="mx-eyebrow">Patient profile</span>
+            <h2>One patient. One secure profile. <span class="mx-blue">Everything important, in one place.</span></h2>
+            <p class="mx-copy">Emergency details, medications, support needs and care notes live in a single encrypted profile. Emergency information can be seen by scanning, even without logging in. Everything else is shown only to people the patient or their provider has authorised.</p>
             <div class="mx-card" style="margin-top:22px">
-                <span class="mx-eyebrow">Level-based access</span>
+                <span class="mx-eyebrow">Role-based access</span>
                 <h3 style="margin:0">Everyone sees what they need.</h3>
                 <div class="mx-chips">
-                    <span class="mx-chip">Level 1</span>
-                    <span class="mx-chip">Level 2</span>
-                    <span class="mx-chip">Level 3</span>
-                    <span class="mx-chip">Level 4</span>
+                    <span class="mx-chip">Owner</span>
+                    <span class="mx-chip">Doctor</span>
+                    <span class="mx-chip">Carer</span>
+                    <span class="mx-chip">Family</span>
                 </div>
             </div>
         </div>
         <div class="mx-card" style="margin:0">
             <div class="mx-profile-row"><strong style="font-size:20px">Alex Smith</strong><span class="mx-dot-ok">● Profile active</span></div>
             <div class="mx-profile-row"><span>Allergies</span><span class="mx-warn-txt">⚠ Penicillin</span></div>
-            <div class="mx-profile-row"><span>Emergency information</span><span class="mx-muted">Contact, medications, conditions</span></div>
+            <div class="mx-profile-row"><span>Red Alerts</span><span class="mx-muted">Critical alerts and safety information</span></div>
             <div class="mx-profile-row"><span>Care notes</span><span class="mx-muted">12 recent care notes</span></div>
         </div>
     </div>
@@ -115,7 +115,7 @@
     <div class="mx-wrap mx-split">
         <div>
             <span class="mx-eyebrow">ID &amp; wristband</span>
-            <h2>One ID. Two ways to connect. <span class="mx-blue">QR + NFC built into a simple participant wristband.</span></h2>
+            <h2>One ID. Two ways to connect. <span class="mx-blue">QR + NFC built into a simple patient wristband.</span></h2>
             <p class="mx-lead">Scan it. Tap it. Access it.</p>
             <p class="mx-copy"><a href="https://medixa.com.au/">https://medixa.com.au/</a></p>
             <div class="mx-actions">

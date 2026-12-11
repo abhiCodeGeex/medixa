@@ -23,7 +23,7 @@ class Order extends Model
     protected $table = 'medixa_orders';
 
     protected $fillable = [
-        'reference', 'user_id', 'organisation_id', 'status', 'payment_method',
+        'reference', 'user_id', 'status', 'payment_method',
         'subtotal_cents', 'shipping_cents', 'gst_cents', 'total_cents', 'currency',
         'ship_name', 'ship_address', 'ship_phone', 'stripe_session_id', 'stripe_payment_intent',
         'paid_at', 'shipped_at', 'tracking_number', 'notes',
@@ -44,11 +44,6 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public function organisation(): BelongsTo
-    {
-        return $this->belongsTo(Organisation::class, 'organisation_id');
     }
 
     public function items(): HasMany

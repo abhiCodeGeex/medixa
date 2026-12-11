@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Opens every website page as each demo level (1-4) and as a guest, with the demo data,
+ * Opens every website page as each demo account (owner, doctor, carer, family) and as a guest, with the demo data,
  * and fails on any server error or an unexpected status. Catches pages that break for one role only.
  */
 class PageSmokeTest extends TestCase
@@ -26,25 +26,26 @@ class PageSmokeTest extends TestCase
     private function carePages(Participant $p): array
     {
         return [
-            '/care', '/care/participants', '/care/participants/create', '/care/care-notes', '/care/alerts',
-            '/care/team', '/care/access', '/care/devices', '/care/orders', '/care/orders/new', '/care/reports',
+            '/care', '/care/patients', '/care/patients/create', '/care/care-notes', '/care/alerts',
+            '/care/users', '/care/users/create', '/care/devices', '/care/orders', '/care/orders/new', '/care/reports',
             '/care/settings', '/care/settings/two-factor',
-            "/care/participants/{$p->id}", "/care/participants/{$p->id}/notes", "/care/participants/{$p->id}/edit",
-            "/care/participants/{$p->id}/settings", "/care/participants/{$p->id}/access", "/care/participants/{$p->id}/id-card",
-            "/care/participants/{$p->id}/sections/medical", "/care/participants/{$p->id}/sections/emergency",
+            "/care/patients/{$p->id}", "/care/patients/{$p->id}/notes", "/care/patients/{$p->id}/edit",
+            "/care/patients/{$p->id}/settings", "/care/patients/{$p->id}/id-card",
+            "/care/patients/{$p->id}/sections/details", "/care/patients/{$p->id}/sections/medications",
+            "/care/patients/{$p->id}/sections/red_alerts", "/care/patients/{$p->id}/sections/high_risk",
         ];
     }
 
-    public function test_every_care_page_works_for_every_level(): void
+    public function test_every_care_page_works_for_every_account(): void
     {
         $this->seed(MedixaDemoSeeder::class);
         $alex = Participant::query()->where('first_name', 'Alex')->firstOrFail();
 
         $users = [
-            'level 4' => 'level4@yopmail.com',
-            'level 3' => 'level3@yopmail.com',
-            'level 2' => 'level2@yopmail.com',
-            'level 1' => 'level1@yopmail.com',
+            'owner' => 'level4@yopmail.com',
+            'doctor' => 'level3@yopmail.com',
+            'carer' => 'level2@yopmail.com',
+            'family' => 'level1@yopmail.com',
         ];
 
         $problems = [];
@@ -52,7 +53,7 @@ class PageSmokeTest extends TestCase
             $user = User::query()->where('email', $email)->firstOrFail();
             foreach ($this->carePages($alex) as $url) {
                 $status = $this->actingAs($user)->get($url)->getStatusCode();
-                // 200 page, 302 redirect (e.g. no organisation yet), 403 not allowed for this level. Never 404/500.
+                // 200 page, 302 redirect, 403 not allowed for this account. Never 404/500.
                 if (! in_array($status, [200, 302, 403], true)) {
                     $problems[] = "{$role} {$url} => {$status}";
                 }

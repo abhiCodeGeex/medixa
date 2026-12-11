@@ -49,14 +49,14 @@ Route::middleware('auth')->group(function (): void {
 
 require __DIR__.'/medixa/site.php';          // marketing pages (public)
 
-// Everything below: logged-in users must have a confirmed email, and two-factor when their level
+// Everything below: logged-in users must have a confirmed email, and two-factor when their account
 // requires it (EnsureCareAccountReady). Guests pass straight through to `auth` / public pages.
 Route::middleware(EnsureCareAccountReady::class)->group(function (): void {
     require __DIR__.'/medixa/scan.php';          // /m/{token} public scan + /care/devices, ID cards, QR
     require __DIR__.'/medixa/dashboard.php';     // /care dashboard, care notes, reports, settings
-    require __DIR__.'/medixa/participants.php';  // participants, sections, show/hide, permission matrix
-    require __DIR__.'/medixa/access.php';        // invitations, levels, access page
-    require __DIR__.'/medixa/team.php';          // organisation (team) members + team invitations
+    require __DIR__.'/medixa/participants.php';  // /care/patients: patients, sections, section ticks
+    require __DIR__.'/medixa/access.php';        // owner / user invitations (set a password)
+    require __DIR__.'/medixa/users.php';         // an owner's users (role, Edit Profile, patients)
     require __DIR__.'/medixa/alerts.php';        // alerts inbox + alert preferences
     require __DIR__.'/medixa/orders.php';        // ID card / wristband orders (Stripe or invoice)
     require __DIR__.'/medixa/app.php';           // installable mobile web app (PWA) + push subscriptions

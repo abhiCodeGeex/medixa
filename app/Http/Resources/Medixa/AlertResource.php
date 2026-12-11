@@ -22,6 +22,7 @@ class AlertResource extends JsonResource
             'type' => $data['alert_type'] ?? class_basename((string) $this->type),
             'title' => $data['title'] ?? 'Alert',
             'body' => $data['body'] ?? null,
+            'patient_id' => isset($data['participant_id']) ? (int) $data['participant_id'] : null,
             'participant_id' => isset($data['participant_id']) ? (int) $data['participant_id'] : null,
             'url' => $data['url'] ?? null,
             'map_url' => $data['map_url'] ?? null,

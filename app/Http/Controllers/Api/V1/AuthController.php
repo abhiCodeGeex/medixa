@@ -5,11 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Api\V1\Middleware\EnsureApiAccountReady;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Medixa\UserResource;
-use App\Models\Medixa\Organisation;
-use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\User;
-use App\Services\Medixa\SectionPermissions;
 use App\Services\Medixa\TwoFactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -102,39 +99,16 @@ class AuthController extends Controller
         return response()->json(['message' => 'Signed out.']);
     }
 
-    public function me(Request $request, SectionPermissions $perms): JsonResponse
+    public function me(Request $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-
-        $levels = Participant::query()->accessibleBy($user)->get()
-            ->map(fn (Participant $p): ?int => $perms->levelFor($user, $p))
-            ->filter();
-
-        $levelNames = (array) config('medixa.levels', []);
-        $byLevel = [];
-        foreach ($levelNames as $level => $label) {
-            $byLevel[] = ['level' => (int) $level, 'label' => $label, 'participants' => $levels->filter(fn ($l) => $l === (int) $level)->count()];
-        }
-
-        $organisations = OrganisationMember::query()->with('organisation')->where('user_id', $user->id)->get()
-            ->filter(fn (OrganisationMember $m): bool => $m->organisation instanceof Organisation)
-            ->map(fn (OrganisationMember $m): array => [
-                'id' => $m->organisation->id,
-                'name' => $m->organisation->name,
-                'level' => $m->level,
-                'level_label' => $m->levelLabel(),
-                'is_owner' => (int) $m->organisation->owner_user_id === (int) $user->id,
-            ])->values();
+        $owner = $user->isCareUser() ? $user->careOwner : null;
 
         return response()->json([
             'user' => (new UserResource($user))->resolve($request),
-            'access' => [
-                'participants' => $levels->count(),
-                'highest_level' => $levels->max(),
-                'by_level' => $byLevel,
-            ],
-            'organisations' => $organisations,
+            'patients' => Participant::query()->accessibleBy($user)->count(),
+            'owner' => $owner ? ['id' => $owner->id, 'name' => $owner->name] : null,
         ]);
     }
 }

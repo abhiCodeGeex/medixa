@@ -15,7 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Participant photo (identity info). Stored privately on the 'local' disk and only served through
- * these routes: any access level may see it, managers may upload/remove it, and the public scan
+ * these routes: everyone with access may see it, the owner and users with Edit Profile may
+ * upload/remove it, and the public scan
  * page may show it only while the ID is active and the public emergency view is on.
  */
 class ParticipantPhotoController extends Controller
@@ -41,7 +42,7 @@ class ParticipantPhotoController extends Controller
 
     public function update(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
     {
-        abort_unless(app(SectionPermissions::class)->canManage($request->user(), $participant), 403);
+        abort_unless(app(SectionPermissions::class)->canEditProfile($request->user(), $participant), 403);
 
         $request->validate([
             'photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -58,12 +59,12 @@ class ParticipantPhotoController extends Controller
 
         $logger->log($participant, 'participant_updated', null, 'portal', 'Photo updated');
 
-        return redirect()->route('medixa.participants.edit', $participant)->with('status', 'Photo updated.');
+        return $this->back($request, $participant)->with('status', 'Photo updated.');
     }
 
     public function destroy(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
     {
-        abort_unless(app(SectionPermissions::class)->canManage($request->user(), $participant), 403);
+        abort_unless(app(SectionPermissions::class)->canEditProfile($request->user(), $participant), 403);
 
         if ($participant->photo_path) {
             Storage::disk('local')->delete($participant->photo_path);
@@ -71,7 +72,15 @@ class ParticipantPhotoController extends Controller
             $logger->log($participant, 'participant_updated', null, 'portal', 'Photo removed');
         }
 
-        return redirect()->route('medixa.participants.edit', $participant)->with('status', 'Photo removed.');
+        return $this->back($request, $participant)->with('status', 'Photo removed.');
+    }
+
+    /** The owner changes the photo on the edit page, users with Edit Profile on the patient page. */
+    private function back(Request $request, Participant $participant): RedirectResponse
+    {
+        return app(SectionPermissions::class)->isOwner($request->user(), $participant)
+            ? redirect()->route('medixa.participants.edit', $participant)
+            : redirect()->route('medixa.participants.show', $participant);
     }
 
     private function serve(Participant $participant): Response

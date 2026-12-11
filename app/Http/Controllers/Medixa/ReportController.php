@@ -53,7 +53,7 @@ class ReportController extends Controller
 
         return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Time', 'Participant', 'User', 'Action', 'Method', 'Section', 'Detail', 'IP']);
+            fputcsv($out, ['Time', 'Patient', 'User', 'Action', 'Method', 'Section', 'Detail', 'IP']);
             $query->chunk(500, function ($logs) use ($out): void {
                 foreach ($logs as $log) {
                     fputcsv($out, array_map([self::class, 'csvSafe'], [

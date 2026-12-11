@@ -17,7 +17,7 @@ class ParticipantIdActions
             ->icon('heroicon-o-no-symbol')
             ->color('danger')
             ->requiresConfirmation()
-            ->modalDescription('Scanning this participant\'s QR code or NFC tag will stop showing any information until the ID is reactivated.')
+            ->modalDescription('Scanning this patient\'s QR code or NFC tag will stop showing any information until the ID is reactivated.')
             ->visible(fn (Participant $record): bool => $record->id_active && ! $record->trashed() && ParticipantResource::canEdit($record))
             ->action(fn (Participant $record) => static::toggle($record, false));
     }

@@ -32,7 +32,7 @@ class MedixaAccountRulesTest extends TestCase
         Notification::assertSentTo($user, VerifyEmailNotification::class);
 
         $this->get('/care')->assertRedirect(route('medixa.verification.notice'));
-        $this->get('/care/participants')->assertRedirect(route('medixa.verification.notice'));
+        $this->get('/care/patients')->assertRedirect(route('medixa.verification.notice'));
         $this->get('/care/verify-email')->assertOk()->assertSee('Confirm your email');
 
         // Registration already sent the link: opening the page does not send a second one.
@@ -82,26 +82,27 @@ class MedixaAccountRulesTest extends TestCase
         $this->actingAs($user)->post('/care/verify-email/resend')->assertSessionHas('status');
         Notification::assertSentTo($user, VerifyEmailNotification::class);
 
-        $invitation = Invitation::query()->create(['participant_id' => $participant->id, 'email' => 'invitee@example.test', 'level' => 2]);
-        $this->actingAs($user)->post(route('medixa.invitations.accept', $invitation->token))->assertRedirect();
+        $user->forceFill(['care_account' => 'user', 'owner_id' => $participant->owner_user_id, 'care_role' => 'carer'])->save();
+        $invitation = Invitation::query()->create(['kind' => 'user', 'user_id' => $user->id, 'owner_id' => $participant->owner_user_id, 'email' => 'invitee@example.test']);
+        $this->actingAs($user)->post(route('medixa.invitations.accept', $invitation->token), ['name' => 'Invitee', 'password' => 'secret123', 'password_confirmation' => 'secret123'])->assertRedirect();
         $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     // ------------------------------------------------------------ required two-factor
 
-    public function test_level_3_and_4_must_turn_on_two_factor(): void
+    public function test_owners_and_edit_profile_users_must_turn_on_two_factor(): void
     {
-        config(['medixa.two_factor_required_from_level' => 3]);
+        config(['medixa.two_factor_required_for' => ['owner', 'edit']]);
         $participant = $this->participantFor();
         $nurse = $this->userWithLevel($participant, 3);
         $worker = $this->userWithLevel($participant, 2);
 
         $this->actingAs($nurse)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
-        $this->actingAs($nurse)->get('/care/participants/'.$participant->id)->assertRedirect(route('medixa.settings.two-factor'));
+        $this->actingAs($nurse)->get('/care/patients/'.$participant->id)->assertRedirect(route('medixa.settings.two-factor'));
         $this->actingAs($nurse)->get('/care/settings/two-factor')->assertOk();
         $this->actingAs($participant->owner)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
 
-        // Level 2 is not required.
+        // A view-only user is not required.
         $this->actingAs($worker)->get('/care')->assertOk();
 
         // Once on, the nurse gets in.
@@ -109,23 +110,19 @@ class MedixaAccountRulesTest extends TestCase
         $this->actingAs($nurse->fresh())->get('/care')->assertOk();
     }
 
-    public function test_two_factor_is_also_required_through_a_team_level(): void
+    public function test_every_user_can_be_required(): void
     {
-        config(['medixa.two_factor_required_from_level' => 3]);
-        $owner = $this->careUser();
-        $organisation = \App\Models\Medixa\Organisation::createFor($owner, 'Test Care');
-        $clinician = $this->careUser();
-        $organisation->members()->create(['user_id' => $clinician->id, 'level' => 3]);
-        $worker = $this->careUser();
-        $organisation->members()->create(['user_id' => $worker->id, 'level' => 2]);
+        config(['medixa.two_factor_required_for' => ['user']]);
+        $participant = $this->participantFor();
+        $family = $this->userWithLevel($participant, 1);
 
-        $this->actingAs($clinician)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
-        $this->actingAs($worker)->get('/care')->assertOk();
+        $this->actingAs($family)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
+        $this->actingAs($participant->owner)->get('/care')->assertOk();
     }
 
     public function test_requirement_can_be_switched_off(): void
     {
-        config(['medixa.two_factor_required_from_level' => 0]);
+        config(['medixa.two_factor_required_for' => []]);
         $participant = $this->participantFor();
 
         $this->actingAs($participant->owner)->get('/care')->assertOk();
@@ -133,7 +130,7 @@ class MedixaAccountRulesTest extends TestCase
 
     public function test_public_scan_pages_are_not_blocked_for_guests(): void
     {
-        config(['medixa.two_factor_required_from_level' => 3]);
+        config(['medixa.two_factor_required_for' => ['owner', 'edit']]);
         $participant = $this->participantFor();
 
         $this->get('/m/'.$participant->scan_token)->assertOk();

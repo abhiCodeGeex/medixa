@@ -19,7 +19,7 @@ use Illuminate\View\View;
 
 /**
  * Login / register / logout for the Medixa care app (/care). Separate from the ScanLink portal
- * login: care users (family, support workers, clinicians) usually have no ScanLink client.
+ * login. Signing up creates an owner account; users only come in through an owner's invitation.
  */
 class AuthController extends Controller
 {
@@ -91,6 +91,8 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+        ], [
+            'email.unique' => 'An account with this email already exists. Log in instead, or use another email.',
         ]);
 
         $user = User::query()->create([
@@ -98,6 +100,7 @@ class AuthController extends Controller
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'user_type' => UserType::Portal,
+            'care_account' => User::CARE_OWNER,
         ]);
 
         $user->notify(new VerifyEmailNotification);

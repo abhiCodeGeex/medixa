@@ -87,7 +87,7 @@
     <h2 style="margin-top:0;font-size:18px">Items</h2>
     <div style="overflow-x:auto">
     <table class="mx-table">
-        <thead><tr><th>Product</th><th>Participant</th><th>Qty</th><th>Unit</th><th>Line</th></tr></thead>
+        <thead><tr><th>Product</th><th>Patient</th><th>Qty</th><th>Unit</th><th>Line</th></tr></thead>
         <tbody>
         @foreach ($order->items as $item)
             <tr>

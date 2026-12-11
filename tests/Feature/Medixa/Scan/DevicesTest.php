@@ -35,9 +35,9 @@ class DevicesTest extends TestCase
     {
         $participant = $this->participantFor(null, ['id_type' => 'qr']);
 
-        $this->actingAs($participant->owner)->patch('/care/participants/'.$participant->id.'/device', ['id_type' => 'nfc'])
+        $this->actingAs($participant->owner)->patch('/care/patients/'.$participant->id.'/device', ['id_type' => 'nfc'])
             ->assertRedirect(route('medixa.devices.index'));
-        $this->actingAs($participant->owner)->patch('/care/participants/'.$participant->id.'/device', ['id_active' => 0]);
+        $this->actingAs($participant->owner)->patch('/care/patients/'.$participant->id.'/device', ['id_active' => 0]);
 
         $fresh = $participant->fresh();
         $this->assertSame('nfc', $fresh->id_type);
@@ -51,9 +51,9 @@ class DevicesTest extends TestCase
         $participant = $this->participantFor();
         $worker = $this->userWithLevel($participant, 3);
 
-        $this->actingAs($worker)->patch('/care/participants/'.$participant->id.'/device', ['id_active' => 0])->assertForbidden();
-        $this->actingAs($worker)->post('/care/participants/'.$participant->id.'/device/replace')->assertForbidden();
-        $this->actingAs($worker)->get('/care/participants/'.$participant->id.'/id-card')->assertForbidden();
+        $this->actingAs($worker)->patch('/care/patients/'.$participant->id.'/device', ['id_active' => 0])->assertForbidden();
+        $this->actingAs($worker)->post('/care/patients/'.$participant->id.'/device/replace')->assertForbidden();
+        $this->actingAs($worker)->get('/care/patients/'.$participant->id.'/id-card')->assertForbidden();
         $this->assertTrue($participant->fresh()->id_active);
     }
 
@@ -62,7 +62,7 @@ class DevicesTest extends TestCase
         $participant = $this->participantFor();
         $oldToken = $participant->scan_token;
 
-        $this->actingAs($participant->owner)->post('/care/participants/'.$participant->id.'/device/replace')
+        $this->actingAs($participant->owner)->post('/care/patients/'.$participant->id.'/device/replace')
             ->assertRedirect(route('medixa.devices.index'));
         auth()->logout();
 
@@ -78,22 +78,22 @@ class DevicesTest extends TestCase
         $participant = $this->participantFor();
         $family = $this->userWithLevel($participant, 1);
 
-        $response = $this->actingAs($family)->get('/care/participants/'.$participant->id.'/qr.svg');
+        $response = $this->actingAs($family)->get('/care/patients/'.$participant->id.'/qr.svg');
         $response->assertOk();
         $this->assertStringStartsWith('image/svg+xml', (string) $response->headers->get('Content-Type'));
         $this->assertStringContainsString('<svg', $response->getContent());
 
-        $this->actingAs($this->careUser())->get('/care/participants/'.$participant->id.'/qr.svg')->assertForbidden();
+        $this->actingAs($this->careUser())->get('/care/patients/'.$participant->id.'/qr.svg')->assertForbidden();
     }
 
     public function test_id_card_renders_name_qr_and_nfc_instructions(): void
     {
         $participant = $this->participantFor(null, ['first_name' => 'Avery', 'last_name' => 'Cardholder']);
 
-        $this->actingAs($participant->owner)->get('/care/participants/'.$participant->id.'/id-card')->assertOk()
+        $this->actingAs($participant->owner)->get('/care/patients/'.$participant->id.'/id-card')->assertOk()
             ->assertSee('Avery Cardholder')
             ->assertSee('MEDIXA')
-            ->assertSee('Scan to securely access participant information')
+            ->assertSee('Scan to securely access patient information')
             ->assertSee($participant->scanUrl().'?t=nfc')
             ->assertSee('<svg', false);
     }
@@ -117,7 +117,7 @@ class DevicesTest extends TestCase
     {
         $participant = $this->participantFor();
 
-        $this->actingAs($participant->owner)->get('/care/participants/'.$participant->id.'/id-card')->assertOk()
+        $this->actingAs($participant->owner)->get('/care/patients/'.$participant->id.'/id-card')->assertOk()
             ->assertSee('data-nfc-write="'.e($participant->scanUrl().'?t=nfc').'"', false)
             ->assertSee('Write to NFC tag')
             ->assertSee(route('medixa.orders.create', ['participant' => $participant->id]), false);

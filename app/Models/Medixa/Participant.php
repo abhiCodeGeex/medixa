@@ -24,7 +24,7 @@ class Participant extends Model
     protected $table = 'medixa_participants';
 
     protected $fillable = [
-        'owner_user_id', 'organisation_id', 'first_name', 'last_name', 'date_of_birth', 'photo_path',
+        'owner_user_id', 'first_name', 'last_name', 'date_of_birth', 'photo_path',
         'status', 'id_type', 'scan_token', 'id_active', 'last_accessed_at',
     ];
 
@@ -43,19 +43,9 @@ class Participant extends Model
     {
         static::creating(function (Participant $participant): void {
             $participant->scan_token ??= self::newScanToken();
-
-            // A participant created by someone who manages an organisation belongs to it, so the
-            // organisation's team gets access at their member level.
-            if ($participant->organisation_id === null && $participant->owner_user_id) {
-                $owner = User::query()->find($participant->owner_user_id);
-                $organisation = Organisation::currentFor($owner);
-                if ($organisation && $organisation->isManagedBy($owner)) {
-                    $participant->organisation_id = $organisation->id;
-                }
-            }
         });
 
-        // Short links (ParticipantLinks) point at the scan link. A new participant gets them in the
+        // Short links (ParticipantLinks) point at the scan link. A new patient gets them in the
         // background; when the ID is replaced the old ones are dropped, so a lost card stops working,
         // and new ones are made for the new link.
         static::created(fn (Participant $participant) => self::queueShortLinks($participant));
@@ -91,11 +81,6 @@ class Participant extends Model
         return app(ParticipantLinks::class)->nfc($this);
     }
 
-    public function organisation(): BelongsTo
-    {
-        return $this->belongsTo(Organisation::class, 'organisation_id');
-    }
-
     public static function newScanToken(): string
     {
         return Str::random(40);
@@ -121,16 +106,41 @@ class Participant extends Model
         return $this->hasMany(ParticipantSection::class, 'participant_id');
     }
 
+    /** Assignments of the owner's users to this patient. */
     public function accessGrants(): HasMany
     {
         return $this->hasMany(ParticipantAccess::class, 'participant_id');
     }
 
+    /** The owner's users assigned to this patient. */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'medixa_participant_user', 'participant_id', 'user_id')
-            ->withPivot(['level', 'granted_by'])
+            ->withPivot(['granted_by'])
             ->withTimestamps();
+    }
+
+    /**
+     * Assign exactly these users of the patient's owner (anyone else is ignored). $users is a list
+     * of user ids; [userId => anything] is accepted too (the values are ignored: role and Edit
+     * Profile are on the user).
+     *
+     * @param  array<int|string, mixed>  $users
+     */
+    public function syncUsers(array $users, ?int $grantedBy = null): void
+    {
+        $ids = [];
+        foreach ($users as $key => $value) {
+            $ids[] = (int) (is_array($value) ? $key : $value);
+        }
+
+        $allowed = User::query()
+            ->where('care_account', User::CARE_USER)
+            ->where('owner_id', $this->owner_user_id)
+            ->whereIn('id', $ids)
+            ->pluck('id')->all();
+
+        $this->users()->syncWithPivotValues($allowed, ['granted_by' => $grantedBy ?? $this->owner_user_id], true);
     }
 
     public function invitations(): HasMany
@@ -148,39 +158,43 @@ class Participant extends Model
         return $this->hasMany(AccessLog::class, 'participant_id');
     }
 
-    /** Section row for a key, created (empty, visible, default permissions) if missing. */
+    /** Section row for a key, created (empty, template ticks) if missing. */
     public function section(string $key): ParticipantSection
     {
-        return $this->sections()->firstOrCreate(['section_key' => $key], ['is_visible' => true]);
+        return $this->sections()->firstOrCreate(['section_key' => $key]);
     }
 
-    /** Participants the user holds any level on. */
+    /**
+     * Patients the user can open: their own (owner), or assigned to them by their owner (user).
+     * Same rule as SectionPermissions::hasAccess.
+     */
     public function scopeAccessibleBy(Builder $query, User $user): Builder
     {
-        // Direct grant on the participant, or membership of the participant's organisation.
+        if ($user->care_disabled_at !== null) {
+            return $query->whereRaw('1 = 0');
+        }
+
         return $query->where(function (Builder $q) use ($user): void {
-            $q->whereHas('accessGrants', fn (Builder $g) => $g->where('user_id', $user->id))
-                ->orWhereIn('organisation_id', OrganisationMember::query()->select('organisation_id')->where('user_id', $user->id));
+            $q->where('owner_user_id', $user->id);
+
+            if ($user->isCareUser()) {
+                $q->orWhere(fn (Builder $a) => $a
+                    ->where('owner_user_id', $user->owner_id)
+                    ->whereHas('accessGrants', fn (Builder $g) => $g->where('user_id', $user->id)));
+            }
         });
     }
 
     /**
-     * Participants the user manages: level >= manage_level given directly, or held in the
-     * participant's organisation. The one definition used by Access, Devices, Reports, Orders and the menu
-     * (same rule as SectionPermissions::canManage, which takes the higher of the two).
+     * Patients the user manages = owns. The one definition used by Devices, Reports, Orders and
+     * the menu (same rule as SectionPermissions::canManage).
      */
     public function scopeManagedBy(Builder $query, User $user): Builder
     {
-        $manageLevel = (int) config('medixa.manage_level', 4);
-
-        return $query->where(function (Builder $q) use ($user, $manageLevel): void {
-            $q->whereHas('accessGrants', fn (Builder $g) => $g->where('user_id', $user->id)->where('level', '>=', $manageLevel))
-                ->orWhereIn('organisation_id', OrganisationMember::query()->select('organisation_id')
-                    ->where('user_id', $user->id)->where('level', '>=', $manageLevel));
-        });
+        return $query->where('owner_user_id', $user->id);
     }
 
-    /** Access-checked URL of the participant's photo, or null when none is uploaded. */
+    /** Access-checked URL of the patient's photo, or null when none is uploaded. */
     public function photoUrl(): ?string
     {
         if (blank($this->photo_path)) {

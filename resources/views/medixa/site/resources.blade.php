@@ -19,11 +19,11 @@
             <h2>Frequently asked questions</h2>
             <details open>
                 <summary>Who is Medixa for?</summary>
-                <p>NDIS participants and the people who support them: families and carers, support workers, healthcare professionals, and providers or support coordinators.</p>
+                <p>Patients, including NDIS participants, and the people who support them: providers and support coordinators (owners), and the family, carers and doctors they add as users.</p>
             </details>
             <details>
                 <summary>What can someone see if they scan without logging in?</summary>
-                <p>Only the emergency information the participant has chosen to share, such as allergies, medications and an emergency contact.</p>
+                <p>Only the sections ticked Public for the patient, such as allergies, medications and an emergency contact.</p>
             </details>
             <details>
                 <summary>Do I need an app to scan?</summary>
@@ -35,7 +35,7 @@
             </details>
             <details>
                 <summary>Who decides what each person can see?</summary>
-                <p>The participant or their provider gives each person an access level, and can change or remove it at any time.</p>
+                <p>The patient's owner (their provider or coordinator) adds each user with a role (Family, Carer or Doctor) and ticks which sections each role and the public can see. The owner can change a user's role, Edit Profile and patients, or remove them, at any time.</p>
             </details>
             <details>
                 <summary>Is every access recorded?</summary>
@@ -43,7 +43,7 @@
             </details>
             <details>
                 <summary>Where is data stored?</summary>
-                <p>Data is encrypted. We plan to store participant data in Australia. See our <a href="{{ route('medixa.site.security') }}">security page</a>.</p>
+                <p>Data is encrypted. We plan to store patient data in Australia. See our <a href="{{ route('medixa.site.security') }}">security page</a>.</p>
             </details>
         </div>
         <div>

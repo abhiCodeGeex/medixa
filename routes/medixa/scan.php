@@ -28,8 +28,8 @@ Route::get('/m/{token}/photo', [ParticipantPhotoController::class, 'scan'])
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/care/devices', [DeviceController::class, 'index'])->name('medixa.devices.index');
-    Route::get('/care/participants/{participant}/qr.svg', [DeviceController::class, 'qr'])->name('medixa.devices.qr');
-    Route::get('/care/participants/{participant}/id-card', [DeviceController::class, 'card'])->name('medixa.devices.card');
-    Route::patch('/care/participants/{participant}/device', [DeviceController::class, 'update'])->name('medixa.devices.update');
-    Route::post('/care/participants/{participant}/device/replace', [DeviceController::class, 'replace'])->name('medixa.devices.replace');
+    Route::get('/care/patients/{participant}/qr.svg', [DeviceController::class, 'qr'])->name('medixa.devices.qr');
+    Route::get('/care/patients/{participant}/id-card', [DeviceController::class, 'card'])->name('medixa.devices.card');
+    Route::patch('/care/patients/{participant}/device', [DeviceController::class, 'update'])->name('medixa.devices.update');
+    Route::post('/care/patients/{participant}/device/replace', [DeviceController::class, 'replace'])->name('medixa.devices.replace');
 });

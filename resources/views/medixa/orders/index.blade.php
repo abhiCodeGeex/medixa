@@ -10,7 +10,7 @@
 @section('content')
 <div class="mx-card">
     @if ($orders->isEmpty())
-        <p class="mx-muted">No orders yet. Order a printed QR ID card or an NFC wristband for a participant you manage.</p>
+        <p class="mx-muted">No orders yet. Order a printed QR ID card or an NFC wristband for one of your patients.</p>
         <a href="{{ route('medixa.orders.create') }}" class="mx-btn mx-btn-primary">Order card / wristband</a>
     @else
         <div style="overflow-x:auto">

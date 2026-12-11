@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * POST /api/v1/scan - turns what a QR code / NFC tag holds (the scan URL .../m/{token},
- * optionally ?t=nfc, or the bare token) into a participant id for a signed-in user.
+ * optionally ?t=nfc, or the bare token) into a patient id for a signed-in user.
  */
 class ScanController extends Controller
 {
@@ -31,7 +31,7 @@ class ScanController extends Controller
         [$token, $viaNfc] = self::parse($raw);
         $participant = $token !== null ? Participant::query()->where('scan_token', $token)->first() : null;
 
-        // QR codes and wristbands hold the participant's short link (ParticipantLinks), not /m/{token}.
+        // QR codes and wristbands hold the patient's short link (ParticipantLinks), not /m/{token}.
         if (! $participant && $raw !== '' && str_starts_with($raw, 'http')) {
             $short = rtrim($raw, '/');
             $participant = Participant::query()->where('qr_short_url', $short)->first();
@@ -51,16 +51,21 @@ class ScanController extends Controller
 
         $user = $request->user();
         if (! $perms->hasAccess($user, $participant)) {
-            return response()->json(['error' => 'no_access', 'message' => 'You do not have access to this participant.'], 403);
+            return response()->json(['error' => 'no_access', 'message' => 'You do not have access to this patient.'], 403);
         }
 
         $logger->log($participant, 'scan', null, 'app', 'Scanned in the app ('.$source.')');
         ParticipantScanned::dispatch($participant, $user, 'app');
 
+        $resource = (new ParticipantResource($participant->refresh()))->resolve($request);
+
+        // "participant" keys kept for older apps; "patient" is the current name (both present).
         return response()->json([
+            'patient_id' => $participant->id,
             'participant_id' => $participant->id,
             'source' => $source,
-            'participant' => (new ParticipantResource($participant->refresh()))->resolve($request),
+            'patient' => $resource,
+            'participant' => $resource,
         ]);
     }
 

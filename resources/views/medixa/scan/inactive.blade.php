@@ -12,7 +12,7 @@
             <p>This Medixa ID card or wristband has been deactivated or replaced.</p>
         @else
             <h1 style="margin-top:0;font-size:22px">ID not found</h1>
-            <p>We couldn't find a Medixa participant for this code. It may have been replaced.</p>
+            <p>We couldn't find a Medixa patient for this code. It may have been replaced.</p>
         @endif
         <p class="mx-muted">In an emergency call 000.</p>
     </div>

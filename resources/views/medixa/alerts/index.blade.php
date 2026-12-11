@@ -1,7 +1,7 @@
 @extends('medixa.layouts.app')
 
 @section('title', 'Alerts')
-@section('subheading', 'Scans, emergency views, "alert carers" requests and incident notes for the participants you support.')
+@section('subheading', 'Scans, emergency views, "alert carers" requests and incident notes for the patients you support.')
 
 @push('styles')
     <meta name="medixa-vapid-key" content="{{ config('medixa.push.public_key') }}">
@@ -73,7 +73,7 @@
 <div class="mx-card" style="margin-top:18px">
     <h2 style="margin-top:0">Alert preferences</h2>
     @if ($preferences->isEmpty())
-        <p class="mx-muted">You don't support any participants yet.</p>
+        <p class="mx-muted">You don't support any patients yet.</p>
     @else
         <form method="post" action="{{ route('medixa.alerts.preferences') }}">
             @csrf @method('PUT')
@@ -81,7 +81,7 @@
             <table class="mx-table mx-pref-table">
                 <thead>
                     <tr>
-                        <th>Participant</th>
+                        <th>Patient</th>
                         <th>Scans</th>
                         <th>Emergency</th>
                         <th>Incident notes</th>

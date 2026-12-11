@@ -15,20 +15,21 @@ class CareNotesTest extends TestCase
 {
     use MedixaTestHelpers, RefreshDatabase;
 
-    public function test_level_one_can_view_but_not_add(): void
+    public function test_family_can_view_and_add(): void
     {
         $participant = $this->participantFor();
         CareNote::query()->create(['participant_id' => $participant->id, 'user_id' => $participant->owner_user_id, 'category' => 'health', 'body' => "Line one\n<b>Line two</b>"]);
         $family = $this->userWithLevel($participant, 1);
 
-        $this->actingAs($family)->get("/care/participants/{$participant->id}/notes")->assertOk()
+        $this->actingAs($family)->get("/care/patients/{$participant->id}/notes")->assertOk()
             ->assertSee('Line one<br />', false)
             ->assertSee('&lt;b&gt;Line two&lt;/b&gt;', false)
             ->assertSee('Health')
-            ->assertDontSee('Save note');
+            ->assertSee('Save note');
 
-        $this->actingAs($family)->post("/care/participants/{$participant->id}/notes", ['category' => 'general', 'body' => 'x'])->assertForbidden();
-        $this->assertSame(1, CareNote::query()->count());
+        // Every assigned user adds notes (spec section 4).
+        $this->actingAs($family)->post("/care/patients/{$participant->id}/notes", ['category' => 'general', 'body' => 'x'])->assertRedirect();
+        $this->assertSame(2, CareNote::query()->count());
     }
 
     public function test_level_two_can_add_and_body_is_encrypted_and_logged(): void
@@ -37,10 +38,10 @@ class CareNotesTest extends TestCase
         $participant = $this->participantFor();
         $worker = $this->userWithLevel($participant, 2);
 
-        $this->actingAs($worker)->get("/care/participants/{$participant->id}/notes")->assertOk()->assertSee('Save note');
+        $this->actingAs($worker)->get("/care/patients/{$participant->id}/notes")->assertOk()->assertSee('Save note');
 
-        $this->actingAs($worker)->post("/care/participants/{$participant->id}/notes", ['category' => 'incident', 'body' => 'Fell in garden'])
-            ->assertRedirect("/care/participants/{$participant->id}/notes");
+        $this->actingAs($worker)->post("/care/patients/{$participant->id}/notes", ['category' => 'incident', 'body' => 'Fell in garden'])
+            ->assertRedirect("/care/patients/{$participant->id}/notes");
 
         $note = CareNote::query()->sole();
         $this->assertSame('Fell in garden', $note->body);
@@ -64,21 +65,22 @@ class CareNotesTest extends TestCase
         $this->assertSame('Original', $note->fresh()->body);
     }
 
-    public function test_level_three_edits_and_level_four_deletes_notes(): void
+    public function test_author_edits_and_owner_deletes_notes(): void
     {
         $participant = $this->participantFor();
-        $note = CareNote::query()->create(['participant_id' => $participant->id, 'user_id' => $participant->owner_user_id, 'category' => 'general', 'body' => 'Original']);
-        $nurse = $this->userWithLevel($participant, 3); // view, create, edit
+        $nurse = $this->userWithLevel($participant, 3);
+        $note = CareNote::query()->create(['participant_id' => $participant->id, 'user_id' => $nurse->id, 'category' => 'general', 'body' => 'Original']);
+        $ownersNote = CareNote::query()->create(['participant_id' => $participant->id, 'user_id' => $participant->owner_user_id, 'category' => 'general', 'body' => 'By owner']);
 
-        $this->actingAs($nurse)->get(route('medixa.participants.notes.index', $participant))->assertOk()
-            ->assertSee('Edit note')->assertDontSee('Delete note');
+        $this->actingAs($nurse)->get(route('medixa.participants.notes.index', $participant))->assertOk()->assertSee('Edit note');
+        $this->actingAs($nurse)->get(route('medixa.participants.notes.edit', [$participant, $ownersNote]))->assertForbidden();
         $this->actingAs($nurse)->get(route('medixa.participants.notes.edit', [$participant, $note]))->assertOk()->assertSee('Original');
         $this->actingAs($nurse)->put(route('medixa.participants.notes.update', [$participant, $note]), ['category' => 'health', 'body' => 'Corrected'])
             ->assertRedirect(route('medixa.participants.notes.index', $participant));
         $this->assertSame('Corrected', $note->fresh()->body);
         $this->assertSame('health', $note->fresh()->category);
         $this->assertDatabaseHas('medixa_access_logs', ['action' => 'care_note_updated', 'user_id' => $nurse->id]);
-        $this->actingAs($nurse)->delete(route('medixa.participants.notes.destroy', [$participant, $note]))->assertForbidden();
+        $this->actingAs($nurse)->delete(route('medixa.participants.notes.destroy', [$participant, $ownersNote]))->assertForbidden();
 
         // A note of another participant is not reachable through this participant.
         $other = $this->participantFor($participant->owner);
@@ -94,7 +96,7 @@ class CareNotesTest extends TestCase
     public function test_validation_rejects_bad_category_and_long_body(): void
     {
         $participant = $this->participantFor();
-        $this->actingAs($participant->owner)->post("/care/participants/{$participant->id}/notes", ['category' => 'nope', 'body' => str_repeat('a', 5001)])
+        $this->actingAs($participant->owner)->post("/care/patients/{$participant->id}/notes", ['category' => 'nope', 'body' => str_repeat('a', 5001)])
             ->assertSessionHasErrors(['category', 'body']);
     }
 
@@ -103,18 +105,16 @@ class CareNotesTest extends TestCase
         $participant = $this->participantFor();
         $outsider = $this->careUser();
 
-        $this->actingAs($outsider)->get("/care/participants/{$participant->id}/notes")->assertForbidden();
-        $this->actingAs($outsider)->post("/care/participants/{$participant->id}/notes", ['category' => 'general', 'body' => 'x'])->assertForbidden();
+        $this->actingAs($outsider)->get("/care/patients/{$participant->id}/notes")->assertForbidden();
+        $this->actingAs($outsider)->post("/care/patients/{$participant->id}/notes", ['category' => 'general', 'body' => 'x'])->assertForbidden();
     }
 
-    public function test_care_notes_index_excludes_participants_without_view(): void
+    public function test_care_notes_index_excludes_patients_without_access(): void
     {
-        $user = $this->careUser();
-        $visible = $this->participantFor(null, ['first_name' => 'Vera', 'last_name' => 'Visible']);
-        $this->grant($user, $visible, 2);
-        $blocked = $this->participantFor(null, ['first_name' => 'Hugo', 'last_name' => 'Hidden']);
-        $this->grant($user, $blocked, 1);
-        $blocked->section('care_notes')->update(['permissions' => [1 => 'none']]);
+        $owner = $this->owner();
+        $visible = $this->participantFor($owner, ['first_name' => 'Vera', 'last_name' => 'Visible']);
+        $user = $this->userOf($owner, 'carer', false, [$visible]);
+        $blocked = $this->participantFor($owner, ['first_name' => 'Hugo', 'last_name' => 'Hidden']); // not assigned
         $stranger = $this->participantFor(null, ['first_name' => 'Sam', 'last_name' => 'Stranger']);
 
         foreach ([$visible, $blocked, $stranger] as $p) {

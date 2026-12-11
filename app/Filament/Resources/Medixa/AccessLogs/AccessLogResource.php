@@ -31,7 +31,7 @@ class AccessLogResource extends Resource
 
     protected static ?string $pluralModelLabel = 'access log';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     public static function canEdit($record): bool
     {

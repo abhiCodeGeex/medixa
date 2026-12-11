@@ -1,7 +1,7 @@
 @extends('medixa.layouts.app')
 
 @section('title', 'Care notes')
-@section('subheading', 'Recent notes for the participants you support.')
+@section('subheading', 'Recent notes for the patients you support.')
 
 @push('styles')
     @include('medixa.care-notes.partials.styles')
@@ -9,13 +9,13 @@
 
 @section('content')
     @if ($participants->isEmpty())
-        <div class="mx-card"><p class="mx-muted">You don't have access to any participant's care notes yet.</p></div>
+        <div class="mx-card"><p class="mx-muted">You don't have access to any patient's care notes yet.</p></div>
     @else
         <form method="get" action="{{ route('medixa.care-notes.index') }}" class="mx-card mx-filter">
             <div class="mx-field">
-                <label for="participant">Participant</label>
+                <label for="participant">Patient</label>
                 <select id="participant" name="participant">
-                    <option value="">All participants</option>
+                    <option value="">All patients</option>
                     @foreach ($participants as $p)
                         <option value="{{ $p->id }}" @selected($selected === $p->id)>{{ $p->full_name }}</option>
                     @endforeach

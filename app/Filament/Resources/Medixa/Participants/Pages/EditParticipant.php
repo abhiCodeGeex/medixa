@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Medixa\Participants\Pages;
 use App\Filament\Resources\Medixa\Participants\ParticipantIdActions;
 use App\Filament\Resources\Medixa\Participants\ParticipantResource;
 use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
 use App\Services\Medixa\AccessLogger;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
@@ -15,6 +14,9 @@ use Filament\Resources\Pages\EditRecord;
 class EditParticipant extends EditRecord
 {
     protected static string $resource = ParticipantResource::class;
+
+    /** @var list<int> users picked in the form (saved after the patient, for its owner) */
+    protected array $assignedUsers = [];
 
     protected function getHeaderActions(): array
     {
@@ -27,23 +29,31 @@ class EditParticipant extends EditRecord
         ];
     }
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        /** @var Participant $participant */
+        $participant = $this->record;
+        $data['assigned_users'] = $participant->users()->pluck('users.id')->map(fn ($id): string => (string) $id)->all();
+
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $this->assignedUsers = array_map('intval', (array) ($data['assigned_users'] ?? []));
+        unset($data['assigned_users']);
+
+        return $data;
+    }
+
     protected function afterSave(): void
     {
         /** @var Participant $participant */
         $participant = $this->record;
-        $manageLevel = (int) config('medixa.manage_level', 4);
 
-        // The owner always manages the participant, as in the care app's create flow.
-        $grant = ParticipantAccess::query()->firstOrNew([
-            'participant_id' => $participant->id,
-            'user_id' => $participant->owner_user_id,
-        ]);
-
-        if (! $grant->exists || $grant->level < $manageLevel) {
-            $grant->level = $manageLevel;
-            $grant->granted_by ??= auth()->id();
-            $grant->save();
-        }
+        // Only users of the patient's (possibly new) owner are kept.
+        $participant->syncUsers($this->assignedUsers, (int) $participant->owner_user_id);
+        app(\App\Services\Medixa\SectionPermissions::class)->forget();
 
         app(AccessLogger::class)->log($participant, 'participant_updated', null, 'admin', 'Updated by admin');
     }

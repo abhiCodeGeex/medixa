@@ -38,7 +38,7 @@
         btn.addEventListener('click', async function () {
             if (busy) { return; }
             var url = btn.getAttribute('data-nfc-write');
-            var name = btn.getAttribute('data-nfc-name') || 'this participant';
+            var name = btn.getAttribute('data-nfc-name') || 'this patient';
             var lock = !!(lockEl && lockEl.checked);
 
             if (lock && !confirm('Lock the tag for ' + name + ' after writing?\n\nThis is PERMANENT: the tag can never be rewritten, even if the ID is replaced later.')) {

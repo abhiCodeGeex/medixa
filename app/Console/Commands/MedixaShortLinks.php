@@ -13,9 +13,9 @@ use Illuminate\Console\Command;
  */
 class MedixaShortLinks extends Command
 {
-    protected $signature = 'medixa:short-links {--force : Make new short links even for participants that already have them}';
+    protected $signature = 'medixa:short-links {--force : Make new short links even for patients that already have them}';
 
-    protected $description = 'Create TinyURL short links for Medixa participant QR codes and NFC wristbands';
+    protected $description = 'Create TinyURL short links for Medixa patient QR codes and NFC wristbands';
 
     public function handle(ShortUrlClient $client, ParticipantLinks $links): int
     {
@@ -40,9 +40,9 @@ class MedixaShortLinks extends Command
             }
         });
 
-        $this->info("Short links ready for {$done} participant(s).");
+        $this->info("Short links ready for {$done} patient(s).");
         if ($failed > 0) {
-            $this->warn("{$failed} participant(s) could not be shortened (service unreachable?). They keep their long links; re-run later.");
+            $this->warn("{$failed} patient(s) could not be shortened (service unreachable?). They keep their long links; re-run later.");
         }
 
         return $failed > 0 ? self::FAILURE : self::SUCCESS;

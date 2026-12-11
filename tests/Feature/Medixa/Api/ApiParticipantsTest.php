@@ -22,24 +22,26 @@ class ApiParticipantsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['medixa.two_factor_required_from_level' => 0]);
+        config(['medixa.two_factor_required_for' => []]);
     }
 
     public function test_list_shows_only_accessible_participants_and_searches(): void
     {
-        $mine = $this->participantFor(null, ['first_name' => 'Alice', 'last_name' => 'Nguyen']);
-        $also = $this->participantFor(null, ['first_name' => 'Bob', 'last_name' => 'Smith']);
-        $this->participantFor(null, ['first_name' => 'Hidden', 'last_name' => 'Person']);
-        $user = $this->userWithLevel($mine, 2);
-        $this->grant($user, $also, 1);
+        $owner = $this->owner();
+        $mine = $this->participantFor($owner, ['first_name' => 'Alice', 'last_name' => 'Nguyen']);
+        $also = $this->participantFor($owner, ['first_name' => 'Bob', 'last_name' => 'Smith']);
+        $this->participantFor($owner, ['first_name' => 'Hidden', 'last_name' => 'Person']);
+        $user = $this->userOf($owner, 'carer', true, [$mine, $also]);
 
         Sanctum::actingAs($user);
 
         $this->getJson('/api/v1/participants')->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.name', 'Alice Nguyen')
-            ->assertJsonPath('data.0.level', 2)
-            ->assertJsonPath('data.1.level', 1)
+            ->assertJsonPath('data.0.role', 'carer')
+            ->assertJsonPath('data.0.role_label', 'Carer')
+            ->assertJsonPath('data.0.can_edit', true)
+            ->assertJsonPath('data.1.role', 'carer')
             ->assertJsonMissing(['name' => 'Hidden Person']);
 
         $this->getJson('/api/v1/participants?q=smi')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $also->id);
@@ -48,8 +50,8 @@ class ApiParticipantsTest extends TestCase
     public function test_detail_shows_only_viewable_sections_and_logs_view(): void
     {
         $participant = $this->participantFor();
-        $participant->section('allergies')->update(['data' => ['allergies' => 'Peanuts', 'adrenaline_autoinjector' => true]]);
-        $participant->section('medical')->update(['permissions' => [1 => []]]);
+        $participant->section('allergies')->update(['data' => ['adrenaline_autoinjector' => true, 'items' => [['allergen' => 'Peanuts', 'severity' => 'Severe']]]]);
+        $participant->section('diagnosis')->update(['visibility' => ['family' => false]]);
         $family = $this->userWithLevel($participant, 1);
 
         Sanctum::actingAs($family);
@@ -59,11 +61,17 @@ class ApiParticipantsTest extends TestCase
             ->assertJsonMissingPath('data.scan_token');
 
         $sections = collect($response->json('data.sections'))->keyBy('key');
-        $this->assertFalse($sections->has('medical'));
-        $this->assertSame(['view'], $sections['allergies']['actions']);
+        $this->assertFalse($sections->has('diagnosis'));
+        $this->assertFalse($sections['allergies']['can_edit']);
+        $this->assertTrue($sections['allergies']['list']);
+        $this->assertSame(1, $sections['allergies']['count']);
+        $this->assertSame('Known allergies and reactions', $sections['allergies']['description']);
+        $item = collect($sections['allergies']['items'][0])->keyBy('name');
+        $this->assertSame('Peanuts', $item['allergen']['value']);
         $fields = collect($sections['allergies']['fields'])->keyBy('name');
-        $this->assertSame('Peanuts', $fields['allergies']['value']);
         $this->assertSame('Yes', $fields['adrenaline_autoinjector']['display']);
+        $this->assertArrayNotHasKey('hidden', $sections['allergies']);
+        $response->assertJsonPath('data.is_owner', false)->assertJsonPath('data.role', 'family');
 
         $this->assertTrue(AccessLog::query()->where('participant_id', $participant->id)->where('action', 'view')->where('method', 'app')->where('user_id', $family->id)->exists());
     }
@@ -136,8 +144,8 @@ class ApiParticipantsTest extends TestCase
         Sanctum::actingAs($family);
         $this->getJson("/api/v1/participants/{$participant->id}/care-notes")->assertOk()
             ->assertJsonPath('data.0.body', 'Had lunch')
-            ->assertJsonPath('can_create', false);
-        $this->postJson("/api/v1/participants/{$participant->id}/care-notes", ['category' => 'general', 'body' => 'x'])->assertForbidden();
+            ->assertJsonPath('data.0.patient_id', $participant->id)
+            ->assertJsonPath('can_create', true);
 
         Sanctum::actingAs($worker);
         $this->postJson("/api/v1/participants/{$participant->id}/care-notes", ['category' => 'nope', 'body' => 'x'])->assertStatus(422);
@@ -145,6 +153,8 @@ class ApiParticipantsTest extends TestCase
             ->assertCreated()->assertJsonPath('data.body', 'Fell over')->assertJsonPath('data.author.id', $worker->id);
 
         $this->assertSame(2, CareNote::query()->count());
+        Sanctum::actingAs($this->careUser());
+        $this->postJson("/api/v1/patients/{$participant->id}/care-notes", ['category' => 'general', 'body' => 'x'])->assertForbidden();
         Event::assertDispatched(CareNoteAdded::class, fn (CareNoteAdded $e) => $e->note->body === 'Fell over');
     }
 

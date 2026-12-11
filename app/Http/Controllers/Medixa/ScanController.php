@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Medixa\Participant;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
+use App\Services\Medixa\SectionPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
@@ -37,13 +38,13 @@ class ScanController extends Controller
 
             $target = Route::has('medixa.participants.show')
                 ? route('medixa.participants.show', ['participant' => $participant->id, 'via' => $method])
-                : url('/care/participants/'.$participant->id.'?via='.$method);
+                : url('/care/patients/'.$participant->id.'?via='.$method);
 
             return $this->noStore(redirect()->to($target));
         }
 
         $public = (bool) config('medixa.public_emergency_view', true);
-        $cards = $public ? $this->emergencyCards($participant) : [];
+        $cards = $public ? $this->publicCards($participant) : [];
 
         if ($public) {
             $logger->log($participant, 'emergency_view', null, $method, $user ? 'Logged-in user without access' : null);
@@ -113,37 +114,23 @@ class ScanController extends Controller
     }
 
     /**
-     * Filled-in fields of the public emergency sections.
+     * Filled-in fields and list items of the sections that are shown and ticked Public, alert
+     * sections (Red Alerts, High Risk) first. Alert sections with nothing recorded are left out.
      *
-     * @return list<array{label: string, fields: list<array{label: string, value: string}>}>
+     * @return list<array<string, mixed>> see SectionPresenter::card()
      */
-    private function emergencyCards(Participant $participant): array
+    private function publicCards(Participant $participant): array
     {
-        $keys = app(SectionPermissions::class)->emergencySections($participant);
-        $rows = $participant->sections()->whereIn('section_key', $keys)->get()->keyBy('section_key');
+        $participant->load('sections');
+        $keys = SectionPresenter::alertsFirst(app(SectionPermissions::class)->publicSections($participant));
         $cards = [];
 
         foreach ($keys as $key) {
-            $definition = (array) config('medixa.sections.'.$key, []);
-            $data = (array) ($rows->get($key)?->data ?? []);
-            $fields = [];
-
-            foreach ((array) ($definition['fields'] ?? []) as $field) {
-                $type = $field['type'] ?? 'text';
-                $value = $data[$field['name']] ?? null;
-                if ($type === 'files' || $value === null || $value === '' || $value === []) {
-                    continue;
-                }
-                if ($type === 'boolean') {
-                    $value = filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 'Yes' : 'No';
-                }
-                $fields[] = [
-                    'label' => (string) $field['label'],
-                    'value' => is_array($value) ? implode(', ', $value) : (string) $value,
-                ];
+            $card = SectionPresenter::card($key, $participant->sections->firstWhere('section_key', $key)?->data);
+            if ($card['tone'] !== null && $card['fields'] === [] && $card['items'] === []) {
+                continue;
             }
-
-            $cards[] = ['label' => (string) ($definition['label'] ?? $key), 'fields' => $fields];
+            $cards[] = $card;
         }
 
         return $cards;

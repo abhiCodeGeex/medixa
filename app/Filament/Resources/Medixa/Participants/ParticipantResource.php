@@ -6,8 +6,6 @@ use App\Filament\Resources\Medixa\Concerns\AuthorizesMedixaAdmin;
 use App\Filament\Resources\Medixa\Participants\Pages\EditParticipant;
 use App\Filament\Resources\Medixa\Participants\Pages\ListParticipants;
 use App\Filament\Resources\Medixa\Participants\Pages\ViewParticipant;
-use App\Filament\Resources\Medixa\Participants\RelationManagers\AccessGrantsRelationManager;
-use App\Filament\Resources\Medixa\Participants\RelationManagers\PendingInvitationsRelationManager;
 use App\Filament\Resources\Medixa\Participants\Schemas\ParticipantForm;
 use App\Filament\Resources\Medixa\Participants\Schemas\ParticipantInfolist;
 use App\Filament\Resources\Medixa\Participants\Tables\ParticipantsTable;
@@ -22,7 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use UnitEnum;
 
 /**
- * Admin management of care participants: account, ID and who has access.
+ * Admin management of patients: owner, assigned users and ID.
  * Deliberately shows no section data and no care notes (health information).
  */
 class ParticipantResource extends Resource
@@ -37,9 +35,13 @@ class ParticipantResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Medixa';
 
-    protected static ?string $navigationLabel = 'Participants';
+    protected static ?string $navigationLabel = 'Patients';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?string $modelLabel = 'patient';
+
+    protected static ?string $pluralModelLabel = 'patients';
+
+    protected static ?int $navigationSort = 2;
 
     public static function form(Schema $schema): Schema
     {
@@ -64,10 +66,7 @@ class ParticipantResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            AccessGrantsRelationManager::class,
-            PendingInvitationsRelationManager::class,
-        ];
+        return [];
     }
 
     public static function getPages(): array

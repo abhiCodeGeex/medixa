@@ -4,7 +4,7 @@
 @section('subheading', $participant->full_name)
 
 @section('header_actions')
-    <a href="{{ Route::has('medixa.participants.show') ? route('medixa.participants.show', $participant) : url('/care/participants/'.$participant->id) }}" class="mx-btn mx-btn-soft">Back to profile</a>
+    <a href="{{ Route::has('medixa.participants.show') ? route('medixa.participants.show', $participant) : url('/care/patients/'.$participant->id) }}" class="mx-btn mx-btn-soft">Back to patient</a>
 @endsection
 
 @push('styles')
@@ -35,7 +35,7 @@
     <div class="mx-card">
         <h2>Notes</h2>
         @forelse ($notes as $note)
-            @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'participant' => $participant, 'canEditNotes' => $canEditNotes ?? false, 'canDeleteNotes' => $canDeleteNotes ?? false])
+            @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'participant' => $participant, 'canEditNotes' => $isOwner || (int) $note->user_id === (int) auth()->id(), 'canDeleteNotes' => $isOwner || (int) $note->user_id === (int) auth()->id()])
         @empty
             <p class="mx-muted">No care notes yet.</p>
         @endforelse

@@ -18,29 +18,27 @@
 </head>
 <body class="mx-body">
 @php
-    $nav = [
+    // Owners: their patients, users, devices, orders and reports. Users (Family / Carer / Doctor):
+    // the patients assigned to them, care notes, alerts and their own settings.
+    $isOwner = auth()->check() && auth()->user()->isCareOwner();
+    $nav = $isOwner ? [
         ['Dashboard', 'medixa.dashboard'],
-        ['Participants', 'medixa.participants.index'],
+        ['Patients', 'medixa.participants.index'],
+        ['Users', 'medixa.users.index'],
         ['Care notes', 'medixa.care-notes.index'],
         ['Alerts', 'medixa.alerts.index'],
-        ['Team', 'medixa.team.index'],
-        ['Access', 'medixa.access.index'],
         ['Devices', 'medixa.devices.index'],
         ['Orders', 'medixa.orders.index'],
         ['Reports', 'medixa.reports.index'],
         ['Settings', 'medixa.settings'],
+    ] : [
+        ['Dashboard', 'medixa.dashboard'],
+        ['Patients', 'medixa.participants.index'],
+        ['Care notes', 'medixa.care-notes.index'],
+        ['Alerts', 'medixa.alerts.index'],
+        ['Settings', 'medixa.settings'],
     ];
-    // Access, Devices, Orders and Reports only work for participants you manage (level 4, directly or
-    // through your team). Family, support workers and clinicians don't see menu items that would be empty.
-    // Team is for providers: shown to managers, and to anyone already in an organisation (to see it or leave it).
     $hidden = [];
-    $managesAny = auth()->check() && \App\Models\Medixa\Participant::query()->managedBy(auth()->user())->exists();
-    if (! $managesAny) {
-        $hidden = ['medixa.access.index', 'medixa.devices.index', 'medixa.orders.index', 'medixa.reports.index'];
-        if (! (auth()->check() && \App\Models\Medixa\Organisation::currentFor(auth()->user()))) {
-            $hidden[] = 'medixa.team.index';
-        }
-    }
     $nav = array_values(array_filter($nav, fn (array $item): bool => ! in_array($item[1], $hidden, true)));
 @endphp
 <input type="checkbox" id="mx-nav-toggle" class="mx-nav-toggle" aria-hidden="true">
@@ -54,7 +52,7 @@
             @if (Route::has($routeName))
                 @php
                     $base = \Illuminate\Support\Str::beforeLast($routeName, '.');
-                    // "medixa.participants.index" also lights up for medixa.participants.*;
+                    // "medixa.participants.index" (Patients) also lights up for medixa.participants.*;
                     // single-page items (dashboard, settings) only for themselves and their sub-routes.
                     $active = request()->routeIs($routeName, $routeName.'.*')
                         || (str_ends_with($routeName, '.index') && request()->routeIs($base.'.*'));

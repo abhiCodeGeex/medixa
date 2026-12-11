@@ -15,14 +15,14 @@ class ScanFlowTest extends TestCase
     private function seeded(): Participant
     {
         $participant = $this->participantFor(null, ['first_name' => 'Jamie', 'last_name' => 'Nguyen']);
-        $participant->section('allergies')->update(['data' => ['allergies' => 'Penicillin', 'adrenaline_autoinjector' => true]]);
-        $participant->section('medications')->update(['data' => ['current' => 'Epilim 200mg']]);
-        $participant->section('ndis')->update(['data' => ['ndis_number' => '430999888']]);
+        $participant->section('allergies')->update(['data' => ['adrenaline_autoinjector' => true, 'items' => [['allergen' => 'Penicillin']]], 'visibility' => ['public' => true]]);
+        $participant->section('medications')->update(['data' => ['items' => [['medicine' => 'Epilim 200mg']]], 'visibility' => ['public' => true]]);
+        $participant->section('details')->update(['data' => ['ndis_number' => '430999888']]);
 
         return $participant->fresh();
     }
 
-    public function test_guest_scan_shows_emergency_sections_only_and_logs(): void
+    public function test_guest_scan_shows_public_sections_only_and_logs(): void
     {
         $participant = $this->seeded();
         $this->assertNull($participant->last_accessed_at);
@@ -44,10 +44,10 @@ class ScanFlowTest extends TestCase
         $this->assertSame(url('/m/'.$participant->scan_token), session('url.intended'));
     }
 
-    public function test_hidden_emergency_section_is_not_shown(): void
+    public function test_hidden_public_section_is_not_shown(): void
     {
         $participant = $this->seeded();
-        $participant->section('allergies')->update(['is_visible' => false]);
+        $participant->section('allergies')->update(['visibility' => ['show' => false, 'public' => true]]);
 
         $this->get('/m/'.$participant->scan_token)->assertOk()->assertDontSee('Penicillin')->assertSee('Epilim 200mg');
     }
@@ -76,7 +76,7 @@ class ScanFlowTest extends TestCase
         $worker = $this->userWithLevel($participant, 2);
 
         $this->actingAs($worker)->get('/m/'.$participant->scan_token)
-            ->assertRedirect(url('/care/participants/'.$participant->id.'?via=qr'));
+            ->assertRedirect(url('/care/patients/'.$participant->id.'?via=qr'));
 
         $this->assertDatabaseHas('medixa_access_logs', ['participant_id' => $participant->id, 'user_id' => $worker->id, 'action' => 'scan', 'method' => 'qr']);
     }
@@ -87,7 +87,7 @@ class ScanFlowTest extends TestCase
         $worker = $this->userWithLevel($participant, 2);
 
         $this->actingAs($worker)->get('/m/'.$participant->scan_token.'?t=nfc')
-            ->assertRedirect(url('/care/participants/'.$participant->id.'?via=nfc'));
+            ->assertRedirect(url('/care/patients/'.$participant->id.'?via=nfc'));
         $this->assertSame('nfc', AccessLog::query()->where('action', 'scan')->value('method'));
     }
 
@@ -97,7 +97,7 @@ class ScanFlowTest extends TestCase
 
         $this->actingAs($this->careUser())->get('/m/'.$participant->scan_token)
             ->assertForbidden()
-            ->assertSee("You don't have access to this participant. Ask the participant's provider to invite you.", false)
+            ->assertSee("You don't have access to this patient. Ask the patient's owner to add you.", false)
             ->assertSee('Penicillin')
             ->assertDontSee('430999888');
     }

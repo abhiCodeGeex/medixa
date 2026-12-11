@@ -1,7 +1,7 @@
 @extends('medixa.layouts.app')
 
 @section('title', 'Order ID card / wristband')
-@section('subheading', 'Printed QR ID cards and NFC wristbands for participants you manage. Prices include GST.')
+@section('subheading', 'Printed QR ID cards and NFC wristbands for your patients. Prices include GST.')
 
 @php
     $money = fn ($c) => \App\Models\Medixa\Order::money((int) $c);
@@ -29,7 +29,7 @@
 @section('content')
 @if ($participants->isEmpty())
     <div class="mx-card">
-        <p class="mx-muted">You can order ID products only for participants you manage (level {{ config('medixa.manage_level', 4) }}). You don't manage any participants yet.</p>
+        <p class="mx-muted">You can order ID products for your own patients. You don't have any patients yet.</p>
     </div>
 @else
 <div class="mx-products">
@@ -49,7 +49,7 @@
         @foreach ($rows as $i => $row)
             <div class="mx-order-row" data-row>
                 <div class="mx-field">
-                    <label>Participant</label>
+                    <label>Patient</label>
                     <select name="items[{{ $i }}][participant_id]" required data-participant>
                         <option value="">Choose...</option>
                         @foreach ($participants as $p)

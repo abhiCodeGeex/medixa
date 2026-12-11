@@ -1,4 +1,4 @@
-{{-- Participant wristband illustration: grey band, white Medixa plate with a small QR. --}}
+{{-- Patient wristband illustration: grey band, white Medixa plate with a small QR. --}}
 <div class="mx-wristband" aria-hidden="true">
     <svg viewBox="0 0 460 200" xmlns="http://www.w3.org/2000/svg">
         <rect x="10" y="62" width="440" height="76" rx="38" fill="#6B7C88" stroke="#56666F" stroke-width="2"/>

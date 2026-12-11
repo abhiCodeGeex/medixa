@@ -4,14 +4,17 @@ namespace App\Http\Resources\Medixa;
 
 use App\Models\Medixa\Participant;
 use App\Services\Medixa\SectionPermissions;
+use App\Services\Medixa\SectionPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /**
- * Participant with the sections the user may view. Each section: key, label, actions,
- * fields [{name, label, type, value, display}]. File fields list {name, download_url}
- * (download_url is the website route, session-authenticated; left out when the route does
- * not exist). Record sections (care notes) have no fields and records: true.
+ * Patient with the sections the user may see (docs/owners-patients-spec.md, section 8).
+ * Each section: key, label, description, list, can_edit, fields [{name, label, type, value,
+ * display}], items [[{name, label, type, value, display}, ...], ...] (list sections), count
+ * (list sections: number of items, else null); hidden: true for sections the owner sees but users
+ * don't (Show off). File fields list {name, download_url} (website route, session-authenticated).
+ * red_alerts / high_risk: one line per item, for the header boxes.
  *
  * @mixin Participant
  */
@@ -23,33 +26,68 @@ class ParticipantDetailResource extends ParticipantResource
         $user = $request->user();
         $participant = $this->resource;
         $participant->loadMissing('sections');
+        $isOwner = $perms->isOwner($user, $participant);
 
         $sections = [];
         foreach ($perms->viewableSections($user, $participant) as $key) {
             $definition = (array) config('medixa.sections.'.$key, []);
-            $data = (array) ($participant->sections->firstWhere('section_key', $key)?->data ?? []);
-            $fields = [];
+            $row = $participant->sections->firstWhere('section_key', $key);
+            $data = (array) ($row?->data ?? []);
+            $isList = SectionPermissions::isList($key);
 
+            $fields = [];
             foreach ((array) ($definition['fields'] ?? []) as $field) {
                 $fields[] = $this->field($key, $field, $data[$field['name']] ?? null);
             }
 
-            $sections[] = [
+            $items = [];
+            if ($isList) {
+                foreach (array_values(array_filter((array) ($data['items'] ?? []), 'is_array')) as $item) {
+                    $values = [];
+                    foreach ((array) $definition['items']['fields'] as $field) {
+                        $values[] = $this->field($key, $field, $item[$field['name']] ?? null);
+                    }
+                    $items[] = $values;
+                }
+            }
+
+            $section = [
                 'key' => $key,
                 'label' => (string) ($definition['label'] ?? $key),
-                'emergency' => (bool) ($definition['emergency'] ?? false),
-                'records' => (bool) ($definition['records'] ?? false),
-                'actions' => $perms->actionsFor($user, $participant, $key),
+                'description' => $definition['description'] ?? null,
+                'list' => $isList,
+                'can_edit' => $perms->canEdit($user, $participant, $key),
                 'fields' => $fields,
+                'items' => $items,
+                'count' => $isList ? count($items) : null,
             ];
+            if ($isOwner) {
+                $section['hidden'] = ! $perms->visibilityFor($participant, $key, $row)[SectionPermissions::SHOW];
+            }
+            $sections[] = $section;
         }
+
+        $viewable = array_column($sections, 'key');
 
         return parent::toArray($request) + [
             'date_of_birth' => $participant->date_of_birth?->toDateString(),
-            'can_manage' => $perms->canManage($user, $participant),
+            'is_owner' => $isOwner,
             'web_url' => Route::has('medixa.participants.show') ? route('medixa.participants.show', $participant->id) : null,
             'sections' => $sections,
+            'red_alerts' => in_array('red_alerts', $viewable, true) ? $this->lines($participant, 'red_alerts') : [],
+            'high_risk' => in_array('high_risk', $viewable, true) ? $this->lines($participant, 'high_risk') : [],
         ];
+    }
+
+    /** One line per list item: "first field – second field". @return list<string> */
+    private function lines(Participant $participant, string $key): array
+    {
+        $card = SectionPresenter::card($key, (array) ($participant->sections->firstWhere('section_key', $key)?->data ?? []));
+
+        return array_map(
+            fn (array $item): string => implode(' – ', array_column(array_slice($item, 0, 2), 'value')),
+            $card['items'],
+        );
     }
 
     /** @param array<string, mixed> $field */
@@ -86,6 +124,6 @@ class ParticipantDetailResource extends ParticipantResource
             return $out + ['value' => $bool, 'display' => $bool ? 'Yes' : 'No'];
         }
 
-        return $out + ['value' => $value, 'display' => is_array($value) ? implode(', ', $value) : (string) $value];
+        return $out + ['value' => $value, 'display' => SectionPresenter::display($type, $value)];
     }
 }

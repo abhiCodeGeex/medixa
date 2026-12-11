@@ -43,6 +43,23 @@ class UserFactory extends Factory
         ]);
     }
 
+    /** Medixa owner account. */
+    public function owner(): static
+    {
+        return $this->portal()->state(fn (): array => ['care_account' => User::CARE_OWNER]);
+    }
+
+    /** Medixa user of an owner, with a role and "Edit Profile". */
+    public function careUser(User $owner, string $role = 'carer', bool $canEdit = false): static
+    {
+        return $this->portal()->state(fn (): array => [
+            'care_account' => User::CARE_USER,
+            'owner_id' => $owner->id,
+            'care_role' => $role,
+            'can_edit' => $canEdit,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

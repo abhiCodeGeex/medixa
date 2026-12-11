@@ -66,7 +66,7 @@ class ReportsSettingsTest extends TestCase
         $taken = $this->careUser(['email' => 'taken@example.com']);
 
         $this->actingAs($user)->get('/care/settings')->assertOk()
-            ->assertSee('Pat Person')->assertSee('Level 2');
+            ->assertSee('Pat Person')->assertSee('Carer');
 
         $this->actingAs($user)->put('/care/settings/profile', ['name' => 'New Name', 'email' => 'new@example.com'])
             ->assertRedirect('/care/settings');

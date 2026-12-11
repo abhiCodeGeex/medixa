@@ -15,27 +15,27 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
 
-/** Care notes of a participant: view permission on 'care_notes' reads, create permission adds. */
+/** Care notes of a patient: everyone with access reads and adds. */
 class CareNoteController extends Controller
 {
     public function __construct(private readonly SectionPermissions $perms) {}
 
     public function index(Request $request, Participant $participant): AnonymousResourceCollection
     {
-        abort_unless($this->perms->canView($request->user(), $participant, 'care_notes'), 403, 'You may not view care notes for this participant.');
+        abort_unless($this->perms->canReadNotes($request->user(), $participant), 403, 'You do not have access to this patient.');
 
         $notes = $participant->careNotes()->with('author')->latest()->latest('id')
             ->paginate(min(100, max(1, $request->integer('per_page', 30))));
 
         return CareNoteResource::collection($notes)->additional([
-            'can_create' => $this->perms->canCreate($request->user(), $participant, 'care_notes'),
+            'can_create' => $this->perms->canAddNotes($request->user(), $participant),
             'categories' => self::categories(),
         ]);
     }
 
     public function store(Request $request, Participant $participant, AccessLogger $logger): JsonResponse
     {
-        abort_unless($this->perms->canCreate($request->user(), $participant, 'care_notes'), 403, 'You may not add care notes for this participant.');
+        abort_unless($this->perms->canAddNotes($request->user(), $participant), 403, 'You do not have access to this patient.');
 
         $categories = self::categories();
         $data = $request->validate([
@@ -50,7 +50,7 @@ class CareNoteController extends Controller
             'body' => $data['body'],
         ]);
 
-        $logger->log($participant, 'care_note_added', 'care_notes', 'app', ($categories[$data['category']] ?? $data['category']).' note');
+        $logger->log($participant, 'care_note_added', null, 'app', ($categories[$data['category']] ?? $data['category']).' note');
         CareNoteAdded::dispatch($note);
 
         return (new CareNoteResource($note->load('author')))->response()->setStatusCode(201);

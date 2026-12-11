@@ -52,19 +52,26 @@
     </div>
 
     <div class="mx-card">
-        <h2>Your access</h2>
-        @if ($access->isEmpty())
-            <p class="mx-muted">You don't have access to any participants yet.</p>
+        <h2>Your account</h2>
+        <p style="margin-top:0">
+            @if ($user->isCareOwner())
+                <span class="mx-badge">Owner</span> You own your patients and manage your users.
+            @elseif ($user->isCareUser())
+                User of <strong>{{ $owner?->name }}</strong>. Your owner decides which patients you can open and your role on each of them.
+            @else
+                <span class="mx-badge mx-badge-muted">No care access</span>
+            @endif
+        </p>
+        @if ($patients->isEmpty())
+            <p class="mx-muted">You don't have access to any patients yet.</p>
         @else
             <table class="mx-table">
-                <thead><tr><th>Participant</th><th>Your level</th></tr></thead>
+                <thead><tr><th>Patient</th><th>Your role</th></tr></thead>
                 <tbody>
-                    @foreach ($access as $row)
+                    @foreach ($patients as $patient)
                         <tr>
-                            <td>
-                                <a href="{{ Route::has('medixa.participants.show') ? route('medixa.participants.show', $row['participant']) : url('/care/participants/'.$row['participant']->id) }}">{{ $row['participant']->full_name }}</a>
-                            </td>
-                            <td><span class="mx-badge">Level {{ $row['level'] }} · {{ $row['label'] }}</span></td>
+                            <td><a href="{{ route('medixa.participants.show', $patient) }}">{{ $patient->full_name }}</a></td>
+                            <td><span class="mx-badge">{{ \App\Services\Medixa\SectionPermissions::roleLabel(app(\App\Services\Medixa\SectionPermissions::class)->roleFor($user, $patient)) }}</span>@if (! $user->isCareOwner() && app(\App\Services\Medixa\SectionPermissions::class)->canEditProfile($user, $patient)) <span class="mx-badge mx-badge-ok">Edit Profile</span>@endif</td>
                         </tr>
                     @endforeach
                 </tbody>

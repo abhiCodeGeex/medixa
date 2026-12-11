@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * API twin of EnsureCareAccountReady: a token is only useful while the account has a confirmed
- * email and, when the user's level requires it, two-factor turned on (set up on the website).
+ * email and, for owners and users with "Edit Profile", two-factor turned on (set up on the website).
  * Checked on every request, so a token issued earlier stops working if the rules change.
  */
 class EnsureApiAccountReady
@@ -31,6 +31,13 @@ class EnsureApiAccountReady
     /** 403 JSON response when the account may not use the API yet, null when it may. */
     public static function problem(User $user): ?JsonResponse
     {
+        if (EnsureCareAccountReady::isDisabled($user)) {
+            return response()->json([
+                'error' => 'account_disabled',
+                'message' => 'This account has been disabled. Contact Medixa support.',
+            ], 403);
+        }
+
         if ($user->email_verified_at === null) {
             return response()->json([
                 'error' => 'email_unverified',
@@ -41,7 +48,7 @@ class EnsureApiAccountReady
         if (EnsureCareAccountReady::requiresTwoFactor($user) && ! app(TwoFactor::class)->isEnabled($user)) {
             return response()->json([
                 'error' => 'two_factor_setup_required',
-                'message' => 'Your access level requires two-factor authentication. Turn it on in Medixa on the website (Settings > Two-factor), then sign in again.',
+                'message' => 'Your account requires two-factor authentication. Turn it on in Medixa on the website (Settings > Two-factor), then sign in again.',
             ], 403);
         }
 

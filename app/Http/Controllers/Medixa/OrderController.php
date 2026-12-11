@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Medixa;
 use App\Http\Controllers\Controller;
 use App\Mail\Medixa\OrderConfirmationMail;
 use App\Models\Medixa\Order;
-use App\Models\Medixa\Organisation;
-use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
@@ -33,11 +31,8 @@ class OrderController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $orgIds = $this->managedOrganisationIds($user);
-
         $orders = Order::query()
-            ->where(fn ($q) => $q->where('user_id', $user->id)
-                ->when($orgIds, fn ($q) => $q->orWhereIn('organisation_id', $orgIds)))
+            ->where('user_id', $user->id)
             ->with(['items.participant', 'user'])
             ->latest('id')
             ->paginate(20);
@@ -76,7 +71,7 @@ class OrderController extends Controller
             'ship_phone' => ['required', 'string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ], [], [
-            'items.*.participant_id' => 'participant',
+            'items.*.participant_id' => 'patient',
             'items.*.product' => 'product',
             'items.*.quantity' => 'quantity',
             'ship_name' => 'name',
@@ -84,7 +79,7 @@ class OrderController extends Controller
             'ship_phone' => 'phone',
         ]);
 
-        // Only participants the user manages (level 4) may have ID products ordered.
+        // Only the owner's own patients may have ID products ordered.
         $ids = collect($data['items'])->pluck('participant_id')->map(fn ($id) => (int) $id)->unique();
         $participants = Participant::query()->whereIn('id', $ids)->get()->keyBy('id');
         $permissions = app(SectionPermissions::class);
@@ -99,7 +94,6 @@ class OrderController extends Controller
         $order = DB::transaction(function () use ($user, $data, $totals, $useStripe): Order {
             $order = Order::query()->create([
                 'user_id' => $user->id,
-                'organisation_id' => Organisation::currentFor($user)?->id,
                 'status' => $useStripe ? 'pending_payment' : 'awaiting_invoice',
                 'payment_method' => $useStripe ? 'stripe' : 'invoice',
                 'subtotal_cents' => $totals['subtotal_cents'],
@@ -226,22 +220,7 @@ class OrderController extends Controller
 
     private function authorizeView(User $user, Order $order): void
     {
-        $allowed = (int) $order->user_id === (int) $user->id
-            || ($order->organisation_id && $order->organisation?->isManagedBy($user));
-
-        abort_unless($allowed, 403);
-    }
-
-    /** @return array<int, int> */
-    private function managedOrganisationIds(User $user): array
-    {
-        $owned = Organisation::query()->where('owner_user_id', $user->id)->pluck('id');
-        $managed = OrganisationMember::query()
-            ->where('user_id', $user->id)
-            ->where('level', '>=', (int) config('medixa.manage_level', 4))
-            ->pluck('organisation_id');
-
-        return $owned->merge($managed)->map(fn ($id) => (int) $id)->unique()->values()->all();
+        abort_unless((int) $order->user_id === (int) $user->id, 403);
     }
 
     /** @return Collection<int, Participant> */

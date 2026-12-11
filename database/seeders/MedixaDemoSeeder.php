@@ -5,24 +5,22 @@ namespace Database\Seeders;
 use App\Enums\UserType;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\CareNote;
-use App\Models\Medixa\Organisation;
-use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * LOCAL DEMO DATA for the Medixa care app. Run:
+ * LOCAL DEMO DATA for the Medixa care app (docs/owners-patients-spec.md, section 7). Run:
  *   docker compose exec app php artisan db:seed --class=MedixaDemoSeeder
  *
  * Demo logins (local only), all with password "password":
- *   level4@yopmail.com  Level 4 (owner of all participants)
- *   level3@yopmail.com  Level 3 (all participants)
- *   level2@yopmail.com  Level 2 (team member of Sunrise Care Services: all participants)
- *   level1@yopmail.com  Level 1 (Alex Smith only)
- * yopmail.com inboxes are public: use these accounts with demo data only, never real participants.
+ *   level4@yopmail.com  Owner (Sarah Mitchell, Sunrise Care Services; owns the 4 demo patients)
+ *   level3@yopmail.com  User - Doctor + Edit Profile, all 4 patients
+ *   level2@yopmail.com  User - Carer, all 4 patients
+ *   level1@yopmail.com  User - Family, Alex Smith only
+ * (admin@yopmail.com, the admin, comes from Phase2Seeder.)
+ * yopmail.com inboxes are public: use these accounts with demo data only, never real patients.
  */
 class MedixaDemoSeeder extends Seeder
 {
@@ -30,63 +28,51 @@ class MedixaDemoSeeder extends Seeder
 
     public function run(): void
     {
+        $owner = User::query()->updateOrCreate(['email' => 'level4@yopmail.com'], [
+            'name' => 'Sarah Mitchell',
+            'password' => Hash::make(self::PASSWORD),
+            'user_type' => UserType::Portal,
+            'admin_role' => null,
+            'email_verified_at' => now(),
+        ]);
+        $owner->forceFill([
+            'care_account' => User::CARE_OWNER, 'owner_id' => null, 'care_role' => null, 'can_edit' => false,
+            'care_disabled_at' => null,
+            'business_name' => $owner->business_name ?: 'Sunrise Care Services',
+            'phone' => $owner->phone ?: '02 9000 1234',
+        ])->save();
+
         $users = [];
         foreach ([
-            'sarah' => ['Sarah Mitchell', 'level4@yopmail.com'],
-            'fam' => ['Linda Smith', 'level1@yopmail.com'],
-            'worker' => ['Tom Nguyen', 'level2@yopmail.com'],
-            'nurse' => ['Priya Patel', 'level3@yopmail.com'],
-        ] as $key => [$name, $email]) {
-            $users[$key] = User::query()->updateOrCreate(['email' => $email], [
+            'nurse' => ['Priya Patel', 'level3@yopmail.com', 'doctor', true],
+            'worker' => ['Tom Nguyen', 'level2@yopmail.com', 'carer', false],
+            'fam' => ['Linda Smith', 'level1@yopmail.com', 'family', false],
+        ] as $key => [$name, $email, $role, $canEdit]) {
+            $user = User::query()->updateOrCreate(['email' => $email], [
                 'name' => $name,
                 'password' => Hash::make(self::PASSWORD),
                 'user_type' => UserType::Portal,
                 'admin_role' => null,
                 'email_verified_at' => now(),
             ]);
+            $user->forceFill(['care_account' => User::CARE_USER, 'owner_id' => $owner->id, 'care_role' => $role, 'can_edit' => $canEdit])->save();
+            $users[$key] = $user;
         }
 
-        // Sarah's provider organisation; Tom (support worker) is a team member, so he sees every
-        // participant of the organisation at level 2 without per-participant invites.
-        $organisation = Organisation::query()->firstOrCreate(
-            ['name' => 'Sunrise Care Services', 'owner_user_id' => $users['sarah']->id],
-        );
-        OrganisationMember::query()->updateOrCreate(
-            ['organisation_id' => $organisation->id, 'user_id' => $users['sarah']->id],
-            ['level' => 4, 'added_by' => $users['sarah']->id],
-        );
-        OrganisationMember::query()->updateOrCreate(
-            ['organisation_id' => $organisation->id, 'user_id' => $users['worker']->id],
-            ['level' => 2, 'added_by' => $users['sarah']->id],
-        );
-
         $people = [
-            ['Alex', 'Smith', '1994-03-12', 'active', 'qr_nfc', ['fam' => 1, 'worker' => 2, 'nurse' => 3], 2],
-            ['Jane', 'Brown', '1988-07-02', 'active', 'qr', ['worker' => 2, 'nurse' => 3], 26],
-            ['Michael', 'Jones', '2001-11-20', 'needs_attention', 'nfc', ['worker' => 2, 'nurse' => 3], 72],
-            ['Emily', 'Wilson', '1979-01-30', 'active', 'nfc', ['nurse' => 3], 96],
+            ['Alex', 'Smith', '1994-03-12', 'active', 'qr_nfc', ['fam', 'worker', 'nurse'], 2],
+            ['Jane', 'Brown', '1988-07-02', 'active', 'qr', ['worker', 'nurse'], 26],
+            ['Michael', 'Jones', '2001-11-20', 'needs_attention', 'nfc', ['worker', 'nurse'], 72],
+            ['Emily', 'Wilson', '1979-01-30', 'active', 'nfc', ['worker', 'nurse'], 96],
         ];
 
-        foreach ($people as [$first, $last, $dob, $status, $idType, $grants, $hoursAgo]) {
+        foreach ($people as [$first, $last, $dob, $status, $idType, $assigned, $hoursAgo]) {
             $participant = Participant::query()->firstOrCreate(
-                ['first_name' => $first, 'last_name' => $last, 'owner_user_id' => $users['sarah']->id],
+                ['first_name' => $first, 'last_name' => $last, 'owner_user_id' => $owner->id],
                 ['date_of_birth' => $dob, 'status' => $status, 'id_type' => $idType, 'id_active' => true],
             );
-            $participant->forceFill([
-                'last_accessed_at' => now()->subHours($hoursAgo),
-                'organisation_id' => $organisation->id,
-            ])->saveQuietly();
-
-            ParticipantAccess::query()->updateOrCreate(
-                ['participant_id' => $participant->id, 'user_id' => $users['sarah']->id],
-                ['level' => 4],
-            );
-            foreach ($grants as $key => $level) {
-                ParticipantAccess::query()->updateOrCreate(
-                    ['participant_id' => $participant->id, 'user_id' => $users[$key]->id],
-                    ['level' => $level, 'granted_by' => $users['sarah']->id],
-                );
-            }
+            $participant->forceFill(['last_accessed_at' => now()->subHours($hoursAgo)])->saveQuietly();
+            $participant->syncUsers(array_map(fn (string $key): int => $users[$key]->id, $assigned), $owner->id);
 
             $this->fillSections($participant, $first);
 
@@ -117,14 +103,26 @@ class MedixaDemoSeeder extends Seeder
     private function fillSections(Participant $participant, string $first): void
     {
         $data = [
-            'personal' => ['preferred_name' => $first, 'gender' => 'Prefer not to say', 'address' => '12 Example St, Sydney NSW 2000', 'phone' => '0400 000 000', 'language' => 'English', 'interpreter_needed' => false],
-            'emergency' => ['contact_name' => 'Linda Smith', 'contact_relationship' => 'Mother', 'contact_phone' => '0400 111 222', 'blood_type' => 'O+', 'advance_care_directive' => false, 'notes' => 'Call mother first.'],
-            'allergies' => ['allergies' => 'Penicillin', 'severity' => 'Severe', 'reaction' => 'Rash and swelling. Call 000 if breathing is affected.', 'adrenaline_autoinjector' => true],
-            'medications' => ['current' => 'Sodium valproate 500mg twice daily', 'schedule' => '8am and 8pm with food', 'administered_by' => 'Support worker', 'pharmacy' => 'Local Chemist, Sydney'],
-            'medical' => ['conditions' => 'Epilepsy', 'seizure_plan' => 'Time the seizure. Call 000 if longer than 5 minutes.', 'mobility' => 'Independent', 'dietary' => 'No restrictions'],
-            'healthcare_contacts' => ['gp_name' => 'Dr Jane Lee', 'gp_phone' => '02 9000 0000', 'specialists' => 'Neurologist - Dr Chen', 'preferred_hospital' => 'Royal Prince Alfred', 'medicare_number' => '0000 00000 0'],
-            'ndis' => ['ndis_number' => '430000000', 'plan_start' => '2026-07-01', 'plan_end' => '2027-06-30', 'plan_manager' => 'Example Plan Management', 'support_coordinator' => 'Sarah Mitchell', 'goals' => 'Build independence in daily living.'],
-            'support_needs' => ['communication' => 'Speaks clearly; prefers short sentences.', 'personal_care' => 'Prompting for showering.', 'behaviour_support' => '', 'triggers' => 'Loud, crowded places.', 'calming' => 'Music and quiet space.', 'routines' => 'Walk after lunch.'],
+            'details' => ['preferred_name' => $first, 'gender' => 'Prefer not to say', 'phone' => '0400 000 000', 'address' => '12 Example St, Sydney NSW 2000', 'language' => 'English', 'interpreter_needed' => false, 'ndis_number' => '430000000', 'medicare_number' => '0000 00000 0', 'gp_name' => 'Dr Jane Lee', 'gp_phone' => '02 9000 0000', 'preferred_hospital' => 'Royal Prince Alfred'],
+            'communication' => ['contact_method' => 'Phone', 'how_they_communicate' => 'Speaks clearly; prefers short sentences.', 'communication_aids' => 'Picture cards when tired.', 'best_times' => 'Mornings'],
+            'medications' => ['items' => [
+                ['medicine' => 'Sodium valproate', 'dose' => '500mg', 'when' => '8am and 8pm with food', 'given_by' => 'Support worker', 'notes' => 'Pharmacy: Local Chemist, Sydney'],
+                ['medicine' => 'Vitamin D', 'dose' => '1000 IU', 'when' => 'Morning', 'given_by' => 'Self', 'notes' => null],
+            ]],
+            'emergency_contacts' => ['items' => [
+                ['name' => 'Linda Smith', 'relationship' => 'Mother', 'phone' => '0400 111 222', 'other_phone' => '02 9000 1111'],
+            ]],
+            'allergies' => ['adrenaline_autoinjector' => true, 'items' => [
+                ['allergen' => 'Penicillin', 'reaction' => 'Rash and swelling. Call 000 if breathing is affected.', 'severity' => 'Severe'],
+            ]],
+            'personal_care' => ['personal_care' => 'Prompting for showering.', 'mobility' => 'Independent', 'eating_drinking' => 'No restrictions', 'daily_routines' => 'Walk after lunch.', 'equipment' => null],
+            'diagnosis' => ['clinical_diagnoses' => 'Epilepsy', 'behavioural_diagnoses' => null, 'behaviour_support' => null, 'triggers' => 'Loud, crowded places.', 'calming_strategies' => 'Music and quiet space.'],
+            'red_alerts' => ['items' => [
+                ['alert' => 'Seizure risk', 'what_to_do' => 'Time the seizure. Call 000 if longer than 5 minutes.'],
+            ]],
+            'high_risk' => ['blood_type' => 'O+', 'advance_care_directive' => false, 'items' => [
+                ['condition' => 'Epilepsy', 'risk_plan' => 'Seizure management plan in Documents.'],
+            ]],
         ];
 
         foreach ($data as $key => $values) {

@@ -33,9 +33,9 @@ abstract class TestCase extends BaseTestCase
             'MEDIXA_ENABLED_TEMPLATES' => '*',
             // Inherited ScanLink portal tests need the portal on; MedixaAccountRulesTest turns it off.
             'MEDIXA_SCANLINK_SITE' => 'true',
-            // Feature tests act as level 3-4 users without an authenticator; MedixaAccountRulesTest
-            // checks the requirement itself.
-            'MEDIXA_2FA_REQUIRED_FROM_LEVEL' => '0',
+            // Feature tests act as owners / editing users without an authenticator;
+            // MedixaAccountRulesTest checks the requirement itself.
+            'MEDIXA_2FA_REQUIRED_FOR' => '',
             // The container's MAIL_MAILER=smtp (Mailpit) would otherwise win over phpunit.xml,
             // and every test email landed in the local Mailpit inbox.
             'MAIL_MAILER' => 'array',

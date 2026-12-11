@@ -4,9 +4,8 @@ namespace App\Filament\Pages\Medixa;
 
 use App\Filament\Pages\AdminHome;
 use App\Filament\Resources\Medixa\AccessLogs\AccessLogResource;
-use App\Filament\Resources\Medixa\CareUsers\CareUserResource;
 use App\Filament\Resources\Medixa\Orders\OrderResource;
-use App\Filament\Resources\Medixa\Organisations\OrganisationResource;
+use App\Filament\Resources\Medixa\Owners\OwnerResource;
 use App\Filament\Resources\Medixa\Participants\ParticipantResource;
 use App\Filament\Widgets\Medixa\MedixaStatsOverview;
 
@@ -34,12 +33,11 @@ class MedixaHome extends AdminHome
     public function getDashboardTiles(): array
     {
         return [
-            ['label' => 'Participants', 'url' => ParticipantResource::getUrl('index'), 'icon' => 'heroicon-o-identification'],
-            ['label' => 'Care users', 'url' => CareUserResource::getUrl('index'), 'icon' => 'heroicon-o-users'],
-            ['label' => 'Organisations', 'url' => OrganisationResource::getUrl('index'), 'icon' => 'heroicon-o-building-office-2'],
-            ['label' => 'Participant template', 'url' => ParticipantTemplate::getUrl(), 'icon' => 'heroicon-o-rectangle-stack'],
-            ['label' => 'Card & wristband orders', 'url' => OrderResource::getUrl('index'), 'icon' => 'heroicon-o-shopping-bag'],
+            ['label' => 'Owners', 'url' => OwnerResource::getUrl('index'), 'icon' => 'heroicon-o-building-office-2'],
+            ['label' => 'Patients', 'url' => ParticipantResource::getUrl('index'), 'icon' => 'heroicon-o-identification'],
+            ['label' => 'Template settings', 'url' => ParticipantTemplate::getUrl(), 'icon' => 'heroicon-o-rectangle-stack'],
             ['label' => 'Access log', 'url' => AccessLogResource::getUrl('index'), 'icon' => 'heroicon-o-clipboard-document-list'],
+            ['label' => 'Card & wristband orders', 'url' => OrderResource::getUrl('index'), 'icon' => 'heroicon-o-shopping-bag'],
         ];
     }
 }

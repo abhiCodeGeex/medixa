@@ -56,13 +56,13 @@
                 <div class="mx-id-photo"><img src="{{ $participant->photoUrl() }}" alt="Photo of {{ $participant->full_name }}"></div>
             @endif
             <div class="mx-id-name">{{ $participant->full_name }}</div>
-            <div class="mx-id-role">Participant</div>
+            <div class="mx-id-role">Patient</div>
             <div class="mx-id-qr">{!! $qrSvg !!}</div>
             <div class="mx-id-site">medixa.com.au</div>
         </div>
         <div class="mx-id mx-id-back">
             <div class="mx-id-brand">MEDIXA</div>
-            <p>Scan to securely access participant information</p>
+            <p>Scan to securely access patient information</p>
             <small>In an emergency call 000 · medixa.com.au</small>
         </div>
     </div>

@@ -30,7 +30,10 @@ class ApiAuthTest extends TestCase
         $this->assertSame('Test phone', PersonalAccessToken::query()->sole()->name);
 
         $this->getJson('/api/v1/me', ['Authorization' => 'Bearer '.$response->json('token')])
-            ->assertOk()->assertJsonPath('user.email', $user->email)->assertJsonStructure(['access' => ['participants', 'highest_level', 'by_level'], 'organisations']);
+            ->assertOk()->assertJsonPath('user.email', $user->email)
+            ->assertJsonPath('user.account', 'owner')->assertJsonPath('user.role', null)->assertJsonPath('user.can_edit', true)
+            ->assertJsonPath('patients', 0)->assertJsonPath('owner', null)
+            ->assertJsonStructure(['user' => ['id', 'name', 'email', 'email_verified', 'two_factor_enabled', 'account', 'role', 'role_label', 'can_edit'], 'patients', 'owner']);
     }
 
     public function test_wrong_password_is_rejected_and_rate_limited(): void
@@ -70,7 +73,7 @@ class ApiAuthTest extends TestCase
 
     public function test_required_two_factor_not_set_up_gets_403(): void
     {
-        config(['medixa.two_factor_required_from_level' => 3]);
+        config(['medixa.two_factor_required_for' => ['owner', 'edit']]);
         $participant = $this->participantFor();
         $clinician = $this->userWithLevel($participant, 3);
 

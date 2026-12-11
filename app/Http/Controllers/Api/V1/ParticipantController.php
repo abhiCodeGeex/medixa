@@ -18,7 +18,7 @@ class ParticipantController extends Controller
 {
     public function __construct(private readonly SectionPermissions $perms) {}
 
-    /** Participants the user holds any level on. ?q= searches first / last name. */
+    /** Patients the user can open (owner: their own; user: assigned). ?q= searches first / last name. */
     public function index(Request $request): AnonymousResourceCollection
     {
         $q = trim((string) $request->query('q', ''));
@@ -47,7 +47,7 @@ class ParticipantController extends Controller
         return new ParticipantDetailResource($participant->refresh());
     }
 
-    /** The participant photo for token-authenticated clients (any access level). */
+    /** The patient photo for token-authenticated clients (anyone with access). */
     public function photo(Request $request, Participant $participant): Response
     {
         $this->authorizeAccess($request, $participant);
@@ -63,6 +63,6 @@ class ParticipantController extends Controller
 
     private function authorizeAccess(Request $request, Participant $participant): void
     {
-        abort_unless($this->perms->hasAccess($request->user(), $participant), 403, 'You do not have access to this participant.');
+        abort_unless($this->perms->hasAccess($request->user(), $participant), 403, 'You do not have access to this patient.');
     }
 }

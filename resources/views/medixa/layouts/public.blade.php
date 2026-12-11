@@ -8,7 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', config('medixa.brand.tagline')) · {{ config('medixa.brand.name') }}</title>
-    <meta name="description" content="@yield('description', 'Medixa connects authorised carers, support workers, healthcare professionals and families to the participant information they need.')">
+    <meta name="description" content="@yield('description', 'Medixa connects authorised carers, support workers, healthcare professionals and families to the patient information they need.')">
     <link rel="icon" href="{{ config('medixa.brand.icon') }}" type="image/svg+xml">
     @include('medixa.layouts.partials.styles')
     <style>

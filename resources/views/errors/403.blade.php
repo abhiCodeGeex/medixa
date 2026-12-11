@@ -3,5 +3,5 @@
 @section('code', '403')
 @section('heading', 'You do not have access to this page')
 @section('message')
-    {{ $exception->getMessage() ?: 'Your access level does not include this. Ask a provider or coordinator for this participant if you need it.' }}
+    {{ $exception->getMessage() ?: 'Your role does not include this. Ask the owner (provider or coordinator) of this patient if you need it.' }}
 @endsection

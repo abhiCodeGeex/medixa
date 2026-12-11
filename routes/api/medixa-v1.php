@@ -22,12 +22,16 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
 
-        Route::get('/participants', [ParticipantController::class, 'index'])->name('participants.index');
-        Route::get('/participants/{participant}', [ParticipantController::class, 'show'])->whereNumber('participant')->name('participants.show');
-        Route::get('/participants/{participant}/photo', [ParticipantController::class, 'photo'])->whereNumber('participant')->name('participants.photo');
-
-        Route::get('/participants/{participant}/care-notes', [CareNoteController::class, 'index'])->whereNumber('participant')->name('care-notes.index');
-        Route::post('/participants/{participant}/care-notes', [CareNoteController::class, 'store'])->whereNumber('participant')->name('care-notes.store');
+        // Patients (docs/owners-patients-spec.md, section 8). /participants/... are kept as aliases.
+        foreach (['patients' => 'patients', 'participants' => 'participants'] as $uri => $name) {
+            Route::get("/{$uri}", [ParticipantController::class, 'index'])->name("{$name}.index");
+            Route::get("/{$uri}/{participant}", [ParticipantController::class, 'show'])->whereNumber('participant')->name("{$name}.show");
+            Route::get("/{$uri}/{participant}/photo", [ParticipantController::class, 'photo'])->whereNumber('participant')->name("{$name}.photo");
+            Route::get("/{$uri}/{participant}/care-notes", [CareNoteController::class, 'index'])->whereNumber('participant')
+                ->name($uri === 'patients' ? 'patients.care-notes.index' : 'care-notes.index');
+            Route::post("/{$uri}/{participant}/care-notes", [CareNoteController::class, 'store'])->whereNumber('participant')
+                ->name($uri === 'patients' ? 'patients.care-notes.store' : 'care-notes.store');
+        }
 
         Route::post('/scan', [ScanController::class, 'resolve'])->middleware('throttle:30,1')->name('scan');
 

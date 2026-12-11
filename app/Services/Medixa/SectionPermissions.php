@@ -2,7 +2,6 @@
 
 namespace App\Services\Medixa;
 
-use App\Models\Medixa\OrganisationMember;
 use App\Models\Medixa\Participant;
 use App\Models\Medixa\ParticipantAccess;
 use App\Models\Medixa\ParticipantSection;
@@ -10,37 +9,41 @@ use App\Models\Medixa\TemplateSection;
 use App\Models\User;
 
 /**
- * The one place that answers "what may this user do with this participant / section".
+ * The one place that answers "what may this user do with this patient / section"
+ * (docs/owners-patients-spec.md).
  *
- * Level (1-4) of a user on a participant = the higher of
- *   - a direct grant on the participant (medixa_participant_user), and
- *   - their membership level in the participant's organisation (medixa_organisation_members).
+ * Access to a patient:
+ *   - the patient's owner (participant.owner_user_id) sees and edits everything, hidden sections
+ *     included, and manages the patient (details, users, section ticks, devices, orders, reports);
+ *   - a user of that owner who is assigned the patient (medixa_participant_user) sees the sections
+ *     that are shown and ticked for their role (Family / Carer / Doctor, on the user: the same for
+ *     all their patients); with "Edit Profile" they edit those sections and the photo.
  *
- * Each section grants each level any of the actions view / create / edit / delete:
- *   participant override (section.permissions)          - set by the participant's managers
- *   > template-wide setting (medixa_template_sections)   - set in admin
- *   > the section's config 'default_permissions'
- *   > config('medixa.default_permissions').
- * A section switched off in the template does not exist for anyone. A section hidden on a
- * participant (show/hide toggle) is seen only by managers (level >= manage_level).
+ * Each section has five ticks (VISIBILITY): show, public, family, carer, doctor.
+ *   patient override (section.visibility, only the ticks that differ)  - set by the owner
+ *   > template-wide setting (medixa_template_sections.visibility)       - set in admin
+ *   > the section's config 'visibility'.
+ * The scan page (no login) shows the sections that are shown and ticked Public.
+ * Care notes: every user with access reads and adds; a note is changed / deleted by its author or the owner.
  */
 class SectionPermissions
 {
-    public const VIEW = 'view';
+    public const SHOW = 'show';
 
-    public const CREATE = 'create';
+    public const PUBLIC = 'public';
 
-    public const EDIT = 'edit';
+    public const ROLES = ['family', 'carer', 'doctor'];
 
-    public const DELETE = 'delete';
+    /** Tick keys of a section, in display order. */
+    public const VISIBILITY = [self::SHOW, self::PUBLIC, 'family', 'carer', 'doctor'];
 
-    public const ACTIONS = [self::VIEW, self::CREATE, self::EDIT, self::DELETE];
+    /** Ticks that pick an audience (everything but show). */
+    public const AUDIENCES = [self::PUBLIC, 'family', 'carer', 'doctor'];
 
-    /** @deprecated legacy summary value of permissionFor() */
-    public const NONE = 'none';
+    public const OWNER = 'owner';
 
-    /** @var array<string, int|null> */
-    private array $levelCache = [];
+    /** @var array<string, ParticipantAccess|false> */
+    private array $assignedCache = [];
 
     /** Template rows cached per application instance (tests boot a fresh app each time). */
     private static ?int $templateAppId = null;
@@ -48,51 +51,80 @@ class SectionPermissions
     /** @var array<string, TemplateSection>|null */
     private static ?array $templateRows = null;
 
-    // ------------------------------------------------------------------ levels
+    // ------------------------------------------------------------------ who
 
-    public function levelFor(?User $user, Participant $participant): ?int
+    public function isOwner(?User $user, Participant $participant): bool
     {
-        if (! $user) {
+        return $user !== null
+            && $user->care_disabled_at === null
+            && (int) $participant->owner_user_id === (int) $user->id;
+    }
+
+    /** The user's assignment to the patient (role, can_edit), or null. */
+    public function assignment(?User $user, Participant $participant): ?ParticipantAccess
+    {
+        if (! $user || ! $user->isCareUser() || (int) $user->owner_id !== (int) $participant->owner_user_id) {
             return null;
         }
 
         $key = $user->id.':'.$participant->id;
 
-        if (! array_key_exists($key, $this->levelCache)) {
-            $direct = ParticipantAccess::query()
-                ->where('participant_id', $participant->id)
-                ->where('user_id', $user->id)
-                ->value('level');
+        $this->assignedCache[$key] ??= ParticipantAccess::query()
+            ->where('participant_id', $participant->id)
+            ->where('user_id', $user->id)
+            ->first() ?? false;
 
-            $viaOrganisation = $participant->organisation_id
-                ? OrganisationMember::query()
-                    ->where('organisation_id', $participant->organisation_id)
-                    ->where('user_id', $user->id)
-                    ->value('level')
-                : null;
+        return $this->assignedCache[$key] ?: null;
+    }
 
-            $levels = array_filter([$direct, $viaOrganisation], fn ($l) => $l !== null);
-            $this->levelCache[$key] = $levels === [] ? null : (int) max($levels);
-        }
-
-        return $this->levelCache[$key];
+    /** A user of the patient's owner, assigned to the patient. */
+    public function isAssigned(?User $user, Participant $participant): bool
+    {
+        return $this->assignment($user, $participant) !== null;
     }
 
     public function forget(): void
     {
-        $this->levelCache = [];
+        $this->assignedCache = [];
     }
 
     public function hasAccess(?User $user, Participant $participant): bool
     {
-        return $this->levelFor($user, $participant) !== null;
+        return $this->isOwner($user, $participant) || $this->isAssigned($user, $participant);
     }
 
+    /** Owner: details, users, section ticks, devices, orders, reports, archive. */
     public function canManage(?User $user, Participant $participant): bool
     {
-        $level = $this->levelFor($user, $participant);
+        return $this->isOwner($user, $participant);
+    }
 
-        return $level !== null && $level >= (int) config('medixa.manage_level', 4);
+    /** 'owner', the user's role (family | carer | doctor), or null without access. */
+    public function roleFor(?User $user, Participant $participant): ?string
+    {
+        if ($this->isOwner($user, $participant)) {
+            return self::OWNER;
+        }
+
+        $assignment = $this->assignment($user, $participant);
+
+        return $assignment ? (string) ($user->care_role ?: 'family') : null;
+    }
+
+    public static function roleLabel(?string $role): ?string
+    {
+        if ($role === null) {
+            return null;
+        }
+
+        return $role === self::OWNER ? 'Owner' : (string) config('medixa.roles.'.$role, ucfirst($role));
+    }
+
+    /** Owner, or an assigned user with "Edit Profile": may change the profile (sections they see, photo). */
+    public function canEditProfile(?User $user, Participant $participant): bool
+    {
+        return $this->isOwner($user, $participant)
+            || ($this->isAssigned($user, $participant) && (bool) $user->can_edit);
     }
 
     // ------------------------------------------------------------------ template
@@ -119,8 +151,8 @@ class SectionPermissions
         self::$templateRows = null;
     }
 
-    /** Every section defined in config, in template order (enabled or not). @return list<string> */
-    public static function allSectionKeys(): array
+    /** Every section defined in config, in template order. @return list<string> */
+    public static function sectionKeys(): array
     {
         $keys = array_keys((array) config('medixa.sections', []));
         $rows = self::templateRows();
@@ -136,65 +168,64 @@ class SectionPermissions
         return $keys;
     }
 
-    public static function isEnabledInTemplate(string $sectionKey): bool
+    public static function exists(string $sectionKey): bool
     {
-        if (! array_key_exists($sectionKey, (array) config('medixa.sections', []))) {
-            return false;
-        }
-
-        return self::templateRows()[$sectionKey]->is_enabled ?? true;
+        return is_array(config('medixa.sections.'.$sectionKey));
     }
 
-    /** Sections that are part of the template (enabled in admin). @return list<string> */
-    public static function sectionKeys(): array
+    /** Section with repeatable rows (config 'items'). */
+    public static function isList(string $sectionKey): bool
     {
-        return array_values(array_filter(self::allSectionKeys(), fn (string $k): bool => self::isEnabledInTemplate($k)));
+        return ! empty(config('medixa.sections.'.$sectionKey.'.items.fields'));
     }
 
-    /** Template-level matrix for a section. @return array<int, list<string>> level => actions */
-    public static function defaultsFor(string $sectionKey): array
+    /** @param  mixed  $value  partial or full tick array @return array<string, bool> */
+    public static function normalise(mixed $value, ?array $base = null): array
     {
-        $defaults = self::templateRows()[$sectionKey]->permissions ?? null;
-        $defaults ??= config('medixa.sections.'.$sectionKey.'.default_permissions')
-            ?? config('medixa.default_permissions', []);
-
+        $base ??= array_fill_keys(self::VISIBILITY, false);
         $out = [];
-        foreach (array_keys((array) config('medixa.levels', [])) as $level) {
-            $out[(int) $level] = self::normalise($defaults[$level] ?? $defaults[(string) $level] ?? []);
+        foreach (self::VISIBILITY as $tick) {
+            $out[$tick] = is_array($value) && array_key_exists($tick, $value)
+                ? filter_var($value[$tick], FILTER_VALIDATE_BOOLEAN)
+                : (bool) ($base[$tick] ?? false);
         }
 
         return $out;
     }
 
-    /**
-     * Normalises a stored value to a list of actions. Accepts the current format (list of
-     * actions) and the earlier single value ('none' | 'view' | 'edit').
-     *
-     * @return list<string>
-     */
-    public static function normalise(mixed $value): array
+    /** Ticks from config only. @return array<string, bool> */
+    public static function configDefaults(string $sectionKey): array
     {
-        if (is_string($value)) {
-            return match ($value) {
-                'view' => [self::VIEW],
-                'edit' => [self::VIEW, self::CREATE, self::EDIT],
-                'create' => [self::VIEW, self::CREATE],
-                'delete' => [self::VIEW, self::DELETE],
-                default => [],
-            };
-        }
-
-        $actions = array_values(array_intersect(self::ACTIONS, (array) $value));
-
-        // Any write action implies being able to see the section.
-        if ($actions !== [] && ! in_array(self::VIEW, $actions, true)) {
-            array_unshift($actions, self::VIEW);
-        }
-
-        return $actions;
+        return self::normalise(
+            (array) config('medixa.sections.'.$sectionKey.'.visibility', []),
+            [self::SHOW => true, self::PUBLIC => false] + array_fill_keys(self::ROLES, true),
+        );
     }
 
-    // ------------------------------------------------------------------ participant sections
+    /** Template-wide ticks for a section (admin template, else config). @return array<string, bool> */
+    public static function defaultsFor(string $sectionKey): array
+    {
+        return self::normalise(self::templateRows()[$sectionKey]->visibility ?? null, self::configDefaults($sectionKey));
+    }
+
+    /**
+     * Only the ticks of $ticks that differ from $defaults (what is stored as an override), or null.
+     *
+     * @return array<string, bool>|null
+     */
+    public static function overrides(array $ticks, array $defaults): ?array
+    {
+        $out = [];
+        foreach (self::VISIBILITY as $tick) {
+            if ((bool) ($ticks[$tick] ?? false) !== (bool) ($defaults[$tick] ?? false)) {
+                $out[$tick] = (bool) ($ticks[$tick] ?? false);
+            }
+        }
+
+        return $out === [] ? null : $out;
+    }
+
+    // ------------------------------------------------------------------ patient sections
 
     private function sectionRow(Participant $participant, string $sectionKey): ?ParticipantSection
     {
@@ -203,103 +234,69 @@ class SectionPermissions
             : $participant->sections()->where('section_key', $sectionKey)->first();
     }
 
-    /** Effective matrix for one section of one participant. @return array<int, list<string>> */
-    public function matrixFor(Participant $participant, string $sectionKey, ?ParticipantSection $section = null): array
+    /** Effective ticks of one section of one patient. @return array<string, bool> */
+    public function visibilityFor(Participant $participant, string $sectionKey, ?ParticipantSection $section = null): array
     {
         $section ??= $this->sectionRow($participant, $sectionKey);
-        $matrix = self::defaultsFor($sectionKey);
 
-        foreach ((array) ($section?->permissions ?? []) as $level => $value) {
-            if (array_key_exists((int) $level, $matrix)) {
-                $matrix[(int) $level] = self::normalise($value);
-            }
-        }
-
-        return $matrix;
+        return self::normalise($section?->visibility, self::defaultsFor($sectionKey));
     }
 
-    public function isVisible(Participant $participant, string $sectionKey): bool
+    /** Has this patient's section its own ticks (differing from the template)? */
+    public function isCustomised(Participant $participant, string $sectionKey, ?ParticipantSection $section = null): bool
     {
-        return self::isEnabledInTemplate($sectionKey)
-            && ($this->sectionRow($participant, $sectionKey)?->is_visible ?? true);
+        $section ??= $this->sectionRow($participant, $sectionKey);
+
+        return self::overrides($this->visibilityFor($participant, $sectionKey, $section), self::defaultsFor($sectionKey)) !== null;
     }
 
-    /** Actions this user has on this section. @return list<string> */
-    public function actionsFor(?User $user, Participant $participant, string $sectionKey): array
+    /** Show toggle on. */
+    public function isShown(Participant $participant, string $sectionKey): bool
     {
-        if (! self::isEnabledInTemplate($sectionKey)) {
-            return [];
-        }
-
-        $level = $this->levelFor($user, $participant);
-        if ($level === null) {
-            return [];
-        }
-
-        $section = $this->sectionRow($participant, $sectionKey);
-        if (! ($section?->is_visible ?? true) && ! $this->canManage($user, $participant)) {
-            return [];
-        }
-
-        return $this->matrixFor($participant, $sectionKey, $section)[$level] ?? [];
-    }
-
-    public function can(?User $user, Participant $participant, string $sectionKey, string $action): bool
-    {
-        return in_array($action, $this->actionsFor($user, $participant, $sectionKey), true);
+        return self::exists($sectionKey) && $this->visibilityFor($participant, $sectionKey)[self::SHOW];
     }
 
     public function canView(?User $user, Participant $participant, string $sectionKey): bool
     {
-        return $this->can($user, $participant, $sectionKey, self::VIEW);
+        if (! self::exists($sectionKey)) {
+            return false;
+        }
+
+        if ($this->isOwner($user, $participant)) {
+            return true;
+        }
+
+        $role = $this->roleFor($user, $participant);
+        if ($role === null) {
+            return false;
+        }
+
+        $ticks = $this->visibilityFor($participant, $sectionKey);
+
+        return $ticks[self::SHOW] && ($ticks[$role] ?? false);
     }
 
-    public function canCreate(?User $user, Participant $participant, string $sectionKey): bool
-    {
-        return $this->can($user, $participant, $sectionKey, self::CREATE);
-    }
-
+    /** Add, change and remove information in the section. */
     public function canEdit(?User $user, Participant $participant, string $sectionKey): bool
     {
-        return $this->can($user, $participant, $sectionKey, self::EDIT);
-    }
-
-    public function canDelete(?User $user, Participant $participant, string $sectionKey): bool
-    {
-        return $this->can($user, $participant, $sectionKey, self::DELETE);
-    }
-
-    /** May open the section form: create (empty section) or edit (has data). */
-    public function canWrite(?User $user, Participant $participant, string $sectionKey): bool
-    {
-        return $this->canCreate($user, $participant, $sectionKey) || $this->canEdit($user, $participant, $sectionKey);
-    }
-
-    /**
-     * @deprecated Summary for older callers: 'none' | 'view' | 'edit' ('edit' = may create or edit).
-     */
-    public function permissionFor(?User $user, Participant $participant, string $sectionKey): string
-    {
-        $actions = $this->actionsFor($user, $participant, $sectionKey);
-
-        return match (true) {
-            $actions === [] => self::NONE,
-            in_array(self::EDIT, $actions, true) || in_array(self::CREATE, $actions, true) => self::EDIT,
-            default => self::VIEW,
-        };
+        return $this->canEditProfile($user, $participant) && $this->canView($user, $participant, $sectionKey);
     }
 
     /** Section keys the user can view, in template order. @return list<string> */
     public function viewableSections(?User $user, Participant $participant): array
     {
+        if (! $this->hasAccess($user, $participant)) {
+            return [];
+        }
+
         return array_values(array_filter(
             self::sectionKeys(),
             fn (string $key): bool => $this->canView($user, $participant, $key),
         ));
     }
 
-    /** Sections shown on the public (not logged in) emergency view. @return list<string> */
-    public function emergencySections(Participant $participant): array
+    /** Sections on the public scan page: shown and ticked Public. @return list<string> */
+    public function publicSections(Participant $participant): array
     {
         if (! config('medixa.public_emergency_view', true)) {
             return [];
@@ -307,8 +304,35 @@ class SectionPermissions
 
         return array_values(array_filter(
             self::sectionKeys(),
-            fn (string $key): bool => (bool) config('medixa.sections.'.$key.'.emergency', false)
-                && $this->isVisible($participant, $key),
+            function (string $key) use ($participant): bool {
+                $ticks = $this->visibilityFor($participant, $key);
+
+                return $ticks[self::SHOW] && $ticks[self::PUBLIC];
+            },
         ));
+    }
+
+    // ------------------------------------------------------------------ care notes
+
+    /** Every user with access reads care notes. */
+    public function canReadNotes(?User $user, Participant $participant): bool
+    {
+        return $this->hasAccess($user, $participant);
+    }
+
+    /** Every user with access adds care notes. */
+    public function canAddNotes(?User $user, Participant $participant): bool
+    {
+        return $this->hasAccess($user, $participant);
+    }
+
+    /** A note is changed / deleted by its author or the owner. */
+    public function canModifyNote(?User $user, Participant $participant, ?int $authorId): bool
+    {
+        if (! $user || ! $this->hasAccess($user, $participant)) {
+            return false;
+        }
+
+        return $this->isOwner($user, $participant) || ($authorId !== null && (int) $authorId === (int) $user->id);
     }
 }

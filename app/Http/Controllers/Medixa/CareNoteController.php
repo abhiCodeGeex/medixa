@@ -14,8 +14,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Care notes. Governed by the 'care_notes' section: view = read notes, create = add notes,
- * edit = change notes, delete = delete notes.
+ * Care notes: everyone with access to the patient (owner and assigned users) reads and adds notes;
+ * a note is changed or deleted by its author or the owner.
  */
 class CareNoteController extends Controller
 {
@@ -28,30 +28,27 @@ class CareNoteController extends Controller
         'behaviour' => 'Behaviour',
     ];
 
-    private const SECTION = 'care_notes';
-
     public function __construct(private readonly SectionPermissions $perms) {}
 
     public function index(Request $request, Participant $participant): View
     {
         $user = $request->user();
-        abort_unless($this->perms->canView($user, $participant, self::SECTION), 403);
+        abort_unless($this->perms->canReadNotes($user, $participant), 403);
 
         $notes = $participant->careNotes()->with('author')->latest()->latest('id')->paginate(30);
 
         return view('medixa.care-notes.participant', [
             'participant' => $participant,
             'notes' => $notes,
-            'canAdd' => $this->perms->canCreate($user, $participant, self::SECTION),
-            'canEditNotes' => $this->perms->canEdit($user, $participant, self::SECTION),
-            'canDeleteNotes' => $this->perms->canDelete($user, $participant, self::SECTION),
+            'canAdd' => $this->perms->canAddNotes($user, $participant),
+            'isOwner' => $this->perms->isOwner($user, $participant),
             'categories' => self::CATEGORIES,
         ]);
     }
 
     public function store(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
     {
-        abort_unless($this->perms->canCreate($request->user(), $participant, self::SECTION), 403);
+        abort_unless($this->perms->canAddNotes($request->user(), $participant), 403);
 
         $data = $this->validated($request);
 
@@ -62,7 +59,7 @@ class CareNoteController extends Controller
             'body' => $data['body'],
         ]);
 
-        $logger->log($participant, 'care_note_added', self::SECTION, null, self::CATEGORIES[$data['category']].' note');
+        $logger->log($participant, 'care_note_added', null, null, self::CATEGORIES[$data['category']].' note');
         CareNoteAdded::dispatch($note);
 
         return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note added.');
@@ -70,7 +67,7 @@ class CareNoteController extends Controller
 
     public function edit(Request $request, Participant $participant, CareNote $note): View
     {
-        $this->authorizeNote($request, $participant, $note, SectionPermissions::EDIT);
+        $this->authorizeNote($request, $participant, $note);
 
         return view('medixa.care-notes.edit', [
             'participant' => $participant,
@@ -81,33 +78,33 @@ class CareNoteController extends Controller
 
     public function update(Request $request, Participant $participant, CareNote $note, AccessLogger $logger): RedirectResponse
     {
-        $this->authorizeNote($request, $participant, $note, SectionPermissions::EDIT);
+        $this->authorizeNote($request, $participant, $note);
 
         $data = $this->validated($request);
         $note->update(['category' => $data['category'], 'body' => $data['body']]);
 
-        $logger->log($participant, 'care_note_updated', self::SECTION, null, self::CATEGORIES[$data['category']].' note #'.$note->id);
+        $logger->log($participant, 'care_note_updated', null, null, self::CATEGORIES[$data['category']].' note #'.$note->id);
 
         return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note updated.');
     }
 
     public function destroy(Request $request, Participant $participant, CareNote $note, AccessLogger $logger): RedirectResponse
     {
-        $this->authorizeNote($request, $participant, $note, SectionPermissions::DELETE);
+        $this->authorizeNote($request, $participant, $note);
 
         $label = (self::CATEGORIES[$note->category] ?? ucfirst((string) $note->category)).' note #'.$note->id;
         $note->delete();
 
-        $logger->log($participant, 'care_note_deleted', self::SECTION, null, $label);
+        $logger->log($participant, 'care_note_deleted', null, null, $label);
 
         return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note deleted.');
     }
 
-    /** The note must belong to the participant (404) and the user must hold the action (403). */
-    private function authorizeNote(Request $request, Participant $participant, CareNote $note, string $action): void
+    /** The note must belong to the patient (404); only its author or the owner may change it (403). */
+    private function authorizeNote(Request $request, Participant $participant, CareNote $note): void
     {
         abort_unless((int) $note->participant_id === (int) $participant->id, 404);
-        abort_unless($this->perms->can($request->user(), $participant, self::SECTION, $action), 403);
+        abort_unless($this->perms->canModifyNote($request->user(), $participant, $note->user_id), 403);
     }
 
     /** @return array{category: string, body: string} */
@@ -119,14 +116,12 @@ class CareNoteController extends Controller
         ]);
     }
 
-    /** Sidebar page: latest 50 notes across every participant the user may read notes for. */
+    /** Sidebar page: latest 50 notes across every patient the user can open. */
     public function all(Request $request): View
     {
         $user = $request->user();
 
-        $participants = Participant::query()->accessibleBy($user)->orderBy('first_name')->orderBy('last_name')->get()
-            ->filter(fn (Participant $p): bool => $this->perms->canView($user, $p, 'care_notes'))
-            ->values();
+        $participants = Participant::query()->accessibleBy($user)->orderBy('first_name')->orderBy('last_name')->get();
 
         $ids = $participants->modelKeys();
         $selected = $request->integer('participant') ?: null;
