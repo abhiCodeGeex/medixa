@@ -16,11 +16,27 @@
     .mx-access-add { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--mx-line); }
     .mx-access-add summary { cursor: pointer; display: inline-flex; list-style: none; }
     .mx-access-add summary::-webkit-details-marker { display: none; }
-    .mx-access-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; }
+    .mx-access-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-top: 14px; }
     .mx-access-forms form { border: 1px solid var(--mx-line); border-radius: 12px; padding: 14px; background: #FBFDFE; }
     .mx-access-forms h3 { margin: 0 0 10px; font-size: 15px; }
     .mx-table-wrap { overflow-x: auto; }
-</style>
+    #access { container-type: inline-size; }
+    @container (max-width: 560px) {
+        .mx-access-table thead { display: none; }
+        .mx-access-table, .mx-access-table tbody { display: block; }
+        .mx-access-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--mx-line); }
+        .mx-access-table tbody tr:last-child { border-bottom: 0; }
+        .mx-access-table td { display: block; padding: 0; border: 0; }
+        .mx-access-table td.mx-access-user { grid-column: 1 / -1; }
+        .mx-access-table select { width: 100%; min-width: 0; }
+        .mx-access-table td[data-label] { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+        .mx-access-table td[data-label]::before { content: attr(data-label); color: var(--mx-muted); }
+        .mx-access-table td.mx-access-act { grid-column: 1 / -1; }
+        .mx-access-actions { justify-content: flex-start; }
+        .mx-table-wrap { overflow: visible; }
+    }
+    .mx-access-user { overflow-wrap: anywhere; }
+    </style>
 @endpush
 
 <div class="mx-card" id="access">
@@ -41,18 +57,18 @@
                 @php($formId = 'access-'.$u->id)
                 <tr>
                     <td class="mx-access-user"><strong>{{ $u->name }}</strong><small>{{ $u->email }}</small></td>
-                    <td>
+                    <td data-label="Role">
                         <select name="role" form="{{ $formId }}" aria-label="Role of {{ $u->name }}">
                             @foreach ($roles as $value => $label)
                                 <option value="{{ $value }}" @selected($u->care_role === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </td>
-                    <td>
+                    <td data-label="Edit Profile">
                         <input type="hidden" name="can_edit" value="0" form="{{ $formId }}">
                         <input type="checkbox" name="can_edit" value="1" form="{{ $formId }}" @checked($u->can_edit) aria-label="Edit Profile for {{ $u->name }}">
                     </td>
-                    <td>
+                    <td class="mx-access-act">
                         <div class="mx-access-actions">
                             <form method="post" id="{{ $formId }}" action="{{ route('medixa.participants.access.update', [$participant, $u->id]) }}">
                                 @csrf @method('PUT')
