@@ -84,7 +84,7 @@
         <div class="mxo-page">
             <div class="mx-page-head">
                 <div>
-                    <h1>@yield('heading', View::getSection('title', 'Dashboard'))</h1>
+                    <h1>@hasSection('heading') @yield('heading') @else @yield('title', 'Dashboard') @endif</h1>
                     @hasSection('subheading')<p class="mx-muted">@yield('subheading')</p>@endif
                 </div>
                 <div class="mx-head-actions">@yield('header_actions')</div>

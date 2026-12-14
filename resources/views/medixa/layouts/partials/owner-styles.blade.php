@@ -21,9 +21,9 @@
 
 /* Main nav */
 .mxo-nav { background: linear-gradient(180deg, #08427F 0%, #053466 100%); height: 42px; display: flex; align-items: center; padding: 0 26px; gap: 4px; }
-.mxo-nav a, .mxo-nav summary {  display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 14.5px; font-weight: 600; height: 32px; padding: 0 18px; border-radius: 6px; margin-right: 22px; }
-.mxo-nav a:hover { background: rgba(255,255,255,.08); }
-.mxo-nav a.is-active { background: linear-gradient(180deg, #2C8BC8, #1B6FB0); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.mxo-navlinks a, .mxo-menu > summary {  display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 14.5px; font-weight: 600; height: 32px; padding: 0 18px; border-radius: 6px; margin-right: 22px; }
+.mxo-navlinks a:hover { background: rgba(255,255,255,.08); }
+.mxo-navlinks a.is-active { background: linear-gradient(180deg, #2C8BC8, #1B6FB0); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .mxo-nav-badge { background: #E53E3E; color: #fff; font-size: 11px; border-radius: 999px; padding: 0 6px; line-height: 17px; }
 .mxo-nav-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .mxo-menu { position: relative; }
@@ -158,7 +158,7 @@
 .mxo-ptable tr:last-child td { border-bottom: 0; }
 .mxo-ptable .c { text-align: center; }
 .mxo-ptable .r { text-align: right; white-space: nowrap; }
-.mxo .mxo-ptable select { min-height: 0; padding: 0 20px 0 6px; background-position: right 6px center; background-size: 9px 6px; height: 22px; border: 1px solid #C8D4E0; border-radius: 4px; font: inherit; font-size: 12px; padding: 0 4px; background: #fff; color: #1F2E3E; min-width: 78px; }
+.mxo .mxo-ptable select { min-height: 0; height: 22px; border: 1px solid #C8D4E0; border-radius: 4px; font: inherit; font-size: 12px; padding: 0 20px 0 6px; background-color: #fff; background-position: right 6px center; background-size: 9px 6px; color: #1F2E3E; min-width: 78px; }
 .mxo-ptable .ellip { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mxo-iconbtn { width: 26px; height: 26px; display: inline-grid; place-items: center; border: 0; background: none; color: #D04545; cursor: pointer; border-radius: 5px; padding: 0; vertical-align: middle; }
 .mxo-iconbtn:hover { background: #FBEAEA; }
@@ -226,12 +226,19 @@
 .mxo .mx-btn-primary:hover { background: linear-gradient(180deg, #1673B3, #0B5592); }
 .mxo .mx-table th { background: #EEF3F8; color: #1C2B3B; font-weight: 700; }
 .mxo h1, .mxo h2, .mxo h3 { color: #0E1A33; }
+.mxo .mx-page-head h1 { font-weight: 700; font-size: 26px; }
 
 /* Bell inside the dark nav bar */
 .mxo-nav .mx-bell-btn { background: transparent; border: 0; color: #fff; width: 36px; height: 32px; box-shadow: none; }
-.mxo-nav .mx-bell-btn:hover { background: rgba(255,255,255,.1); }
+.mxo-nav .mx-bell-btn:hover, .mxo-nav .mx-bell-btn[aria-expanded=true] { background: rgba(255,255,255,.16); color: #fff; border: 0; }
+.mxo-nav .mx-bell-item a { border-bottom-color: #DCE6F2; }
 .mxo-nav .mx-bell { margin-right: 4px; }
 .mxo-nav .mx-bell-panel { top: 40px; }
+@media (max-width: 860px) {
+    .mxo-nav { position: relative; }
+    .mxo-nav .mx-bell { position: static; }
+    .mxo-nav .mx-bell-panel { position: absolute; left: 8px; right: 8px; top: calc(100% + 6px); width: auto; }
+}
 
 /* Burger (small screens) */
 .mxo-burger { display: none; }
@@ -245,7 +252,7 @@
 @media (max-width: 1100px) {
     .mxo-tags, .mxo-header .mxo-divider { display: none; }
     .mxo-header { justify-content: space-between; }
-    .mxo-nav a, .mxo-nav summary { margin-right: 6px; padding: 0 12px; }
+    .mxo-navlinks a, .mxo-menu > summary { margin-right: 6px; padding: 0 12px; }
     .mxo-hero-top { grid-template-columns: 156px minmax(0, 1fr) 116px; }
     .mxo-alerts { grid-column: 1 / -1; grid-row: 2; grid-template-columns: 1fr 1fr; }
 }

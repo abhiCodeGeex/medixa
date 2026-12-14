@@ -55,8 +55,9 @@
     .mx-field { margin-bottom: 16px; }
     .mx-field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
     .mx-field input[type=text], .mx-field input[type=email], .mx-field input[type=password], .mx-field input[type=date], .mx-field input[type=tel], .mx-field input[type=search], .mx-field select, .mx-field textarea {
-        width: 100%; border: 1px solid var(--mx-line); border-radius: 10px; padding: 10px 12px; font: inherit; background: #fff; color: var(--mx-navy);
+        width: 100%; border: 1px solid var(--mx-line); border-radius: 10px; padding: 10px 12px; font: inherit; background-color: #fff; color: var(--mx-navy);
     }
+    .mx-field select { padding-right: 38px; }
     .mx-field textarea { min-height: 90px; }
     .mx-field input:focus, .mx-field select:focus, .mx-field textarea:focus { outline: 2px solid var(--mx-blue); outline-offset: 1px; }
     .mx-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
