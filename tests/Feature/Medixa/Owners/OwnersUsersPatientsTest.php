@@ -57,7 +57,7 @@ class OwnersUsersPatientsTest extends TestCase
         $a = $this->patientFor($owner);
         $b = $this->patientFor($owner);
 
-        $this->actingAs($owner)->get('/care/users/create')->assertOk()->assertSee($a->full_name);
+        $this->actingAs($owner)->get('/care/users/create')->assertOk()->assertSee('0 of 2 selected');
 
         $this->actingAs($owner)->post('/care/users', [
             'name' => 'Dr Dee', 'email' => 'Dee@Example.com', 'role' => 'doctor', 'can_edit' => '1',
