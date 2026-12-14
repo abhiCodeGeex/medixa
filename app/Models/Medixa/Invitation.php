@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  *   kind "user"  - an owner created one of their users (role, Edit Profile and patients are
  *                  already on the user, so they can be assigned while the invite is pending).
  * Valid 14 days; the owner (or admin) can resend (new link) or cancel.
- * Former per-patient / team invitations (participant_id, organisation_id, level) are no longer made.
+ * Former per-patient / team invitations (patient_id, organisation_id, level) are no longer made.
  */
 class Invitation extends Model
 {

@@ -2,11 +2,11 @@
 
 namespace App\Events\Medixa;
 
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * Someone needs the participant's carers: the public emergency view was opened, or a responder
+ * Someone needs the patient's carers: the public emergency view was opened, or a responder
  * pressed "Alert carers" (kind = view|alert) with an optional message and location.
  */
 class EmergencyAccessed
@@ -14,7 +14,7 @@ class EmergencyAccessed
     use Dispatchable;
 
     public function __construct(
-        public readonly Participant $participant,
+        public readonly Patient $patient,
         public readonly string $kind = 'view',
         public readonly string $method = 'qr',
         public readonly ?string $message = null,

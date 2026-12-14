@@ -3,7 +3,7 @@
 namespace Tests\Feature\Medixa\Owners;
 
 use App\Mail\Medixa\InvitationMail;
-use App\Models\Medixa\ParticipantAccess;
+use App\Models\Medixa\PatientAccess;
 use App\Models\User;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,8 +20,8 @@ class PerPatientAccessTest extends TestCase
     public function test_changing_role_in_the_panel_changes_it_for_every_patient(): void
     {
         $owner = $this->owner();
-        $a = $this->participantFor($owner);
-        $b = $this->participantFor($owner);
+        $a = $this->patientFor($owner);
+        $b = $this->patientFor($owner);
         $user = $this->userOf($owner, 'carer', false, [$a, $b]);
         foreach ([$a, $b] as $p) {
             $p->section('diagnosis')->update(['visibility' => ['family' => false, 'carer' => false]]);
@@ -50,15 +50,15 @@ class PerPatientAccessTest extends TestCase
     public function test_panel_adds_and_removes_a_user(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
-        $other = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
+        $other = $this->patientFor($owner);
         $user = $this->userOf($owner, 'family', false, [$other], ['name' => 'Fran Family', 'email' => 'fran@example.com']);
 
         $this->actingAs($owner)->get("/care/patients/{$patient->id}")->assertOk()
             ->assertSee('Access &amp; Permissions', false)->assertSee('+ Add Authorised User')->assertSee('Fran Family');
 
         $this->actingAs($owner)->post("/care/patients/{$patient->id}/access", ['user_id' => $user->id, 'role' => 'family'])->assertRedirect();
-        $this->assertTrue(ParticipantAccess::query()->where('participant_id', $patient->id)->where('user_id', $user->id)->exists());
+        $this->assertTrue(PatientAccess::query()->where('patient_id', $patient->id)->where('user_id', $user->id)->exists());
         $this->actingAs($owner)->get("/care/patients/{$patient->id}")->assertSee('fran@example.com');
 
         // Users can't use the panel.
@@ -66,8 +66,8 @@ class PerPatientAccessTest extends TestCase
 
         // Remove from this patient only: the user and their other patient stay.
         $this->actingAs($owner)->delete("/care/patients/{$patient->id}/access/{$user->id}")->assertRedirect();
-        $this->assertFalse(ParticipantAccess::query()->where('participant_id', $patient->id)->exists());
-        $this->assertTrue(ParticipantAccess::query()->where('participant_id', $other->id)->where('user_id', $user->id)->exists());
+        $this->assertFalse(PatientAccess::query()->where('patient_id', $patient->id)->exists());
+        $this->assertTrue(PatientAccess::query()->where('patient_id', $other->id)->where('user_id', $user->id)->exists());
         $this->assertTrue($user->fresh()->isCareUser());
 
         // Another owner's user can't be added.
@@ -79,7 +79,7 @@ class PerPatientAccessTest extends TestCase
     {
         Mail::fake();
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
 
         $this->actingAs($owner)->post("/care/patients/{$patient->id}/access", [
             'name' => 'Nina Nurse', 'email' => 'nina@example.com', 'role' => 'doctor', 'can_edit' => '1',
@@ -90,7 +90,7 @@ class PerPatientAccessTest extends TestCase
         $this->assertSame($owner->id, (int) $user->owner_id);
         $this->assertSame('doctor', $user->care_role);
         $this->assertTrue($user->can_edit);
-        $this->assertTrue(ParticipantAccess::query()->where('participant_id', $patient->id)->where('user_id', $user->id)->exists());
+        $this->assertTrue(PatientAccess::query()->where('patient_id', $patient->id)->where('user_id', $user->id)->exists());
         Mail::assertSent(InvitationMail::class, fn (InvitationMail $m) => $m->hasTo('nina@example.com'));
 
         // The one-owner rule applies here too.
@@ -102,7 +102,7 @@ class PerPatientAccessTest extends TestCase
     public function test_users_page_lists_role_edit_profile_and_patients(): void
     {
         $owner = $this->owner();
-        $a = $this->participantFor($owner, ['first_name' => 'Alpha']);
+        $a = $this->patientFor($owner, ['first_name' => 'Alpha']);
         $this->userOf($owner, 'doctor', true, [$a], ['name' => 'Dana Doctor']);
 
         $this->actingAs($owner)->get('/care/users')->assertOk()

@@ -75,9 +75,7 @@ Lists are paginated Laravel-style: `{"data":[...], "links":{...}, "meta":{"curre
 
 ## Endpoints
 
-`/patients...` is the main path; every `/participants...` URL below still works as an alias with
-the same responses (older app builds). Where a response has a `participant` / `participant_id`
-key it now also has `patient` / `patient_id` with the same value.
+All patient endpoints are under `/patients...`.
 
 ### `POST /auth/logout`
 Revokes the current token. `200 {"message":"Signed out."}`
@@ -98,7 +96,7 @@ Revokes the current token. `200 {"message":"Signed out."}`
   Edit Profile.
 - `patients`: how many patients the account can open (owner: their own; user: assigned ones).
 
-### `GET /patients?q=smith` (alias `GET /participants`)
+### `GET /patients?q=smith`
 The owner's own patients, or the patients the owner assigned to this user, sorted by name. `q`
 matches first / last name (every word must match).
 ```json
@@ -114,7 +112,7 @@ For the owner `role` / `role_label` are `null` and `can_edit` is `true`. `photo_
 without a photo. Fetch it with the same Bearer header (every user assigned to the patient may see
 the photo); show the initials when it fails.
 
-### `GET /patients/{id}` (alias `GET /participants/{id}`)
+### `GET /patients/{id}`
 Patient + only the sections the account may see (template order): the owner gets all 9 (sections
 with Show off have `"hidden": true`); a user gets the sections that are shown and ticked for
 their role. Logs a `view` with method `app` in the access log. `403` without access.
@@ -165,7 +163,7 @@ their role. Logs a `view` with method `app` in the access log. `403` without acc
   in the browser.
 - Care notes are not a section here: use the care-notes endpoints.
 
-### `GET /patients/{id}/photo` (alias `/participants/{id}/photo`)
+### `GET /patients/{id}/photo`
 The photo image (`image/jpeg|png|webp`), `403` without access, `404` when none.
 
 ### `POST /scan`
@@ -178,23 +176,23 @@ curl -X POST https://medixa.example/api/v1/scan -H 'Authorization: Bearer 12|Xy.
 Body: `url` (the scanned URL `.../m/{token}` with or without `?t=nfc`) or `token` (the bare scan
 token), optional `source` = `qr|nfc|manual` (otherwise taken from `?t=nfc`).
 
-- `200 {"patient_id": 12, "participant_id": 12, "source": "nfc", "patient": {...list fields...}, "participant": {...same...}}`
-  - logs a `scan` (method `app`) and fires `ParticipantScanned` (method `app`), which drives scan
+- `200 {"patient_id": 12, "patient_id": 12, "source": "nfc", "patient": {...list fields...}, "patient": {...same...}}`
+  - logs a `scan` (method `app`) and fires `PatientScanned` (method `app`), which drives scan
   alerts.
 - `404 {"error":"unknown_id"}` not a Medixa code; `404 {"error":"id_inactive"}` ID switched off.
 - `403 {"error":"no_access"}` the account is neither the owner nor an assigned user of this
   patient. (The public view - sections ticked Public - stays on the website at the scan URL.)
 
-### `GET /patients/{id}/care-notes` (alias `/participants/{id}/care-notes`)
+### `GET /patients/{id}/care-notes`
 The owner and every assigned user may read. Newest first, 30 per page.
 ```json
-{"data": [{"id": 9, "patient_id": 12, "participant_id": 12, "category": "incident", "category_label": "Incident",
+{"data": [{"id": 9, "patient_id": 12, "patient_id": 12, "category": "incident", "category_label": "Incident",
            "body": "Fell in the garden", "author": {"id": 5, "name": "Anna"}, "created_at": "2026-11-30T09:20:00+00:00"}],
  "can_create": true, "categories": {"general": "General", "health": "Health", "incident": "Incident", "medication": "Medication", "behaviour": "Behaviour"},
  "links": {...}, "meta": {...}}
 ```
 
-### `POST /patients/{id}/care-notes` (alias `/participants/{id}/care-notes`)
+### `POST /patients/{id}/care-notes`
 The owner and every assigned user may add. Body `{"category": "incident", "body": "Fell in the garden"}`
 (body up to 5000 chars). `201 {"data": {...note...}}`. Logged as `care_note_added` and fires
 `CareNoteAdded` (incident notes raise alerts).
@@ -203,7 +201,7 @@ The owner and every assigned user may add. Body `{"category": "incident", "body"
 The user's alerts (database notifications), newest first.
 ```json
 {"data": [{"id": "9b1c...", "type": "scan", "title": "Alex Smith was scanned", "body": "...",
-           "patient_id": 12, "participant_id": 12, "url": "https://medixa.example/care/patients/12", "map_url": null,
+           "patient_id": 12, "patient_id": 12, "url": "https://medixa.example/care/patients/12", "map_url": null,
            "read": false, "read_at": null, "created_at": "2026-11-30T09:12:00+00:00"}],
  "unread_count": 1, "links": {...}, "meta": {...}}
 ```

@@ -13,18 +13,18 @@ class PaginationTest extends TestCase
 
     public function test_reports_use_the_medixa_pagination(): void
     {
-        $participant = $this->participantFor();
+        $patient = $this->patientFor();
         for ($i = 0; $i < 30; $i++) {
-            AccessLog::query()->create(['participant_id' => $participant->id, 'action' => 'scan', 'method' => 'qr', 'ip' => '10.0.0.1']);
+            AccessLog::query()->create(['patient_id' => $patient->id, 'action' => 'scan', 'method' => 'qr', 'ip' => '10.0.0.1']);
         }
 
-        $page = $this->actingAs($participant->owner)->get(route('medixa.reports.index'))->assertOk();
+        $page = $this->actingAs($patient->owner)->get(route('medixa.reports.index'))->assertOk();
         $page->assertSee('class="mx-pager"', false)
             ->assertSee('Showing 1–25 of', false)
             ->assertSee('Next ›', false)
             ->assertDontSee('relative inline-flex', false); // Laravel's Tailwind markup
 
-        $this->actingAs($participant->owner)->get(route('medixa.reports.index', ['page' => 2]))
+        $this->actingAs($patient->owner)->get(route('medixa.reports.index', ['page' => 2]))
             ->assertOk()->assertSee('‹ Previous', false)->assertSee('aria-current="page">2<', false);
     }
 

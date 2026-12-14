@@ -5,7 +5,7 @@ namespace App\Filament\Resources\Medixa\Owners\RelationManagers;
 use App\Filament\Resources\Medixa\Owners\AccountStatus;
 use App\Filament\Resources\Medixa\Owners\OwnerResource;
 use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Services\Medixa\CareAccounts;
 use Filament\Actions\Action;
@@ -56,11 +56,11 @@ class UsersRelationManager extends RelationManager
     /** @return array<int, string> the owner's patients */
     protected function patientOptions(): array
     {
-        return Participant::query()
+        return Patient::query()
             ->where('owner_user_id', $this->owner()->getKey())
             ->orderBy('last_name')->orderBy('first_name')
             ->get(['id', 'first_name', 'last_name'])
-            ->mapWithKeys(fn (Participant $p): array => [$p->id => $p->full_name])
+            ->mapWithKeys(fn (Patient $p): array => [$p->id => $p->full_name])
             ->all();
     }
 
@@ -115,8 +115,8 @@ class UsersRelationManager extends RelationManager
                 TextColumn::make('patients')
                     ->label('Patients')
                     ->state(fn (User $record): array => $record->assignedPatients
-                        ->sortBy(fn (Participant $p): string => $p->last_name.' '.$p->first_name)
-                        ->map(fn (Participant $p): string => $p->full_name)
+                        ->sortBy(fn (Patient $p): string => $p->last_name.' '.$p->first_name)
+                        ->map(fn (Patient $p): string => $p->full_name)
                         ->values()->all())
                     ->listWithLineBreaks()
                     ->placeholder('None'),
@@ -161,7 +161,7 @@ class UsersRelationManager extends RelationManager
                         'name' => $record->name,
                         'role' => $record->care_role,
                         'can_edit' => (bool) $record->can_edit,
-                        'patients' => $record->assignedPatients()->pluck('medixa_participants.id')->map(fn ($id): string => (string) $id)->all(),
+                        'patients' => $record->assignedPatients()->pluck('medixa_patients.id')->map(fn ($id): string => (string) $id)->all(),
                     ])
                     ->schema($this->userFields(false))
                     ->action(function (User $record, array $data, Action $action): void {

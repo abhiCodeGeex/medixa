@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Medixa;
 
 use App\Events\Medixa\EmergencyAccessed;
-use App\Events\Medixa\ParticipantScanned;
+use App\Events\Medixa\PatientScanned;
 use App\Http\Controllers\Controller;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
 use App\Services\Medixa\SectionPresenter;
@@ -19,11 +19,11 @@ class ScanController extends Controller
 {
     public function show(Request $request, string $token): Response
     {
-        $participant = Participant::query()->where('scan_token', $token)->first();
+        $patient = Patient::query()->where('scan_token', $token)->first();
 
-        if (! $participant || ! $participant->id_active) {
+        if (! $patient || ! $patient->id_active) {
             return $this->noStore(response()->view('medixa.scan.inactive', [
-                'known' => (bool) $participant,
+                'known' => (bool) $patient,
             ], 404));
         }
 
@@ -32,28 +32,28 @@ class ScanController extends Controller
         $logger = app(AccessLogger::class);
         $user = $request->user();
 
-        if ($user && $perms->hasAccess($user, $participant)) {
-            $logger->log($participant, 'scan', null, $method);
-            ParticipantScanned::dispatch($participant, $user, $method);
+        if ($user && $perms->hasAccess($user, $patient)) {
+            $logger->log($patient, 'scan', null, $method);
+            PatientScanned::dispatch($patient, $user, $method);
 
-            $target = Route::has('medixa.participants.show')
-                ? route('medixa.participants.show', ['participant' => $participant->id, 'via' => $method])
-                : url('/care/patients/'.$participant->id.'?via='.$method);
+            $target = Route::has('medixa.patients.show')
+                ? route('medixa.patients.show', ['patient' => $patient->id, 'via' => $method])
+                : url('/care/patients/'.$patient->id.'?via='.$method);
 
             return $this->noStore(redirect()->to($target));
         }
 
         $public = (bool) config('medixa.public_emergency_view', true);
-        $cards = $public ? $this->publicCards($participant) : [];
+        $cards = $public ? $this->publicCards($patient) : [];
 
         if ($public) {
-            $logger->log($participant, 'emergency_view', null, $method, $user ? 'Logged-in user without access' : null);
-            EmergencyAccessed::dispatch($participant, 'view', $method);
+            $logger->log($patient, 'emergency_view', null, $method, $user ? 'Logged-in user without access' : null);
+            EmergencyAccessed::dispatch($patient, 'view', $method);
         }
 
         if ($user) {
             return $this->noStore(response()->view('medixa.scan.forbidden', [
-                'participant' => $participant,
+                'patient' => $patient,
                 'public' => $public,
                 'cards' => $cards,
             ], 403));
@@ -63,7 +63,7 @@ class ScanController extends Controller
         $request->session()->put('url.intended', $request->fullUrl());
 
         return $this->noStore(response()->view('medixa.scan.show', [
-            'participant' => $participant,
+            'patient' => $patient,
             'public' => $public,
             'cards' => $cards,
         ]));
@@ -75,9 +75,9 @@ class ScanController extends Controller
      */
     public function alert(Request $request, string $token): Response
     {
-        $participant = Participant::query()->where('scan_token', $token)->first();
+        $patient = Patient::query()->where('scan_token', $token)->first();
 
-        abort_if(! $participant || ! $participant->id_active || ! config('medixa.public_emergency_view', true), 404);
+        abort_if(! $patient || ! $patient->id_active || ! config('medixa.public_emergency_view', true), 404);
 
         $data = $request->validate([
             'message' => ['nullable', 'string', 'max:500'],
@@ -89,9 +89,9 @@ class ScanController extends Controller
         $method = ($data['t'] ?? null) === 'nfc' ? 'nfc' : 'qr';
         $minutes = max(1, (int) config('medixa.public_alert_cooldown_minutes', 5));
 
-        if (! Cache::add('medixa:public-alert:'.$participant->id, 1, now()->addMinutes($minutes))) {
+        if (! Cache::add('medixa:public-alert:'.$patient->id, 1, now()->addMinutes($minutes))) {
             return $this->noStore(response()->view('medixa.scan.alerted', [
-                'participant' => $participant,
+                'patient' => $patient,
                 'recent' => true,
                 'minutes' => $minutes,
             ], 429));
@@ -101,13 +101,13 @@ class ScanController extends Controller
         $latitude = isset($data['latitude']) ? (float) $data['latitude'] : null;
         $longitude = isset($data['longitude']) ? (float) $data['longitude'] : null;
 
-        app(AccessLogger::class)->log($participant, 'emergency_alert', null, $method,
+        app(AccessLogger::class)->log($patient, 'emergency_alert', null, $method,
             trim(($message ?? 'No message').($latitude !== null ? ' | location shared' : '')));
 
-        EmergencyAccessed::dispatch($participant, 'alert', $method, $message, $latitude, $longitude);
+        EmergencyAccessed::dispatch($patient, 'alert', $method, $message, $latitude, $longitude);
 
         return $this->noStore(response()->view('medixa.scan.alerted', [
-            'participant' => $participant,
+            'patient' => $patient,
             'recent' => false,
             'minutes' => $minutes,
         ]));
@@ -119,14 +119,14 @@ class ScanController extends Controller
      *
      * @return list<array<string, mixed>> see SectionPresenter::card()
      */
-    private function publicCards(Participant $participant): array
+    private function publicCards(Patient $patient): array
     {
-        $participant->load('sections');
-        $keys = SectionPresenter::alertsFirst(app(SectionPermissions::class)->publicSections($participant));
+        $patient->load('sections');
+        $keys = SectionPresenter::alertsFirst(app(SectionPermissions::class)->publicSections($patient));
         $cards = [];
 
         foreach ($keys as $key) {
-            $card = SectionPresenter::card($key, $participant->sections->firstWhere('section_key', $key)?->data);
+            $card = SectionPresenter::card($key, $patient->sections->firstWhere('section_key', $key)?->data);
             if ($card['tone'] !== null && $card['fields'] === [] && $card['items'] === []) {
                 continue;
             }

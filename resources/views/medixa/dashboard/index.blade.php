@@ -4,8 +4,8 @@
 @section('subheading', $greeting.', '.$firstName.'.')
 
 @php
-    $createUrl = Route::has('medixa.participants.create') ? route('medixa.participants.create') : url('/care/patients/create');
-    $indexUrl = Route::has('medixa.participants.index') ? route('medixa.participants.index') : url('/care/participants');
+    $createUrl = Route::has('medixa.patients.create') ? route('medixa.patients.create') : url('/care/patients/create');
+    $indexUrl = Route::has('medixa.patients.index') ? route('medixa.patients.index') : url('/care/patients');
     $statuses = (array) config('medixa.statuses', []);
     $idTypes = (array) config('medixa.id_types', []);
 @endphp
@@ -35,24 +35,24 @@
 
 @section('content')
     <div class="mx-grid-3 mx-dash-stats">
-        <div class="mx-stat"><strong>{{ $participantCount }}</strong><span>Participants</span></div>
+        <div class="mx-stat"><strong>{{ $patientCount }}</strong><span>Patients</span></div>
         <div class="mx-stat"><strong>{{ $activeIds }}</strong><span>Active IDs</span></div>
         <div class="mx-stat"><strong>{{ $notesToday }}</strong><span>Notes today</span></div>
     </div>
 
     <form method="get" action="{{ route('medixa.dashboard') }}" class="mx-card mx-search" role="search">
-        <input type="search" name="q" value="{{ $search }}" placeholder="Search participants..." aria-label="Search participants">
+        <input type="search" name="q" value="{{ $search }}" placeholder="Search patients..." aria-label="Search patients">
         <button type="submit" class="mx-btn mx-btn-soft">Search</button>
     </form>
 
     <div class="mx-list-head">
         <h2>Patients</h2>
-        @if ($participantCount > 0)
+        @if ($patientCount > 0)
             <a href="{{ $indexUrl }}">View all</a>
         @endif
     </div>
 
-    @if ($participantCount === 0)
+    @if ($patientCount === 0)
         <div class="mx-card mx-empty">
             <h2>No patients yet</h2>
             @if (auth()->user()->isCareOwner())
@@ -62,28 +62,28 @@
                 <p class="mx-muted">Patients your owner assigns to you will appear here.</p>
             @endif
         </div>
-    @elseif ($participants->isEmpty())
+    @elseif ($patients->isEmpty())
         <div class="mx-card mx-empty">
             <p class="mx-muted">No patients match "{{ $search }}".</p>
             <a href="{{ route('medixa.dashboard') }}" class="mx-btn mx-btn-soft mx-btn-sm">Clear search</a>
         </div>
     @else
-        @foreach ($participants as $participant)
+        @foreach ($patients as $patient)
             @php
-                $showUrl = Route::has('medixa.participants.show') ? route('medixa.participants.show', $participant) : url('/care/patients/'.$participant->id);
-                $statusClass = match ($participant->status) { 'needs_attention' => 'is-warn', 'inactive' => 'is-muted', default => '' };
+                $showUrl = Route::has('medixa.patients.show') ? route('medixa.patients.show', $patient) : url('/care/patients/'.$patient->id);
+                $statusClass = match ($patient->status) { 'needs_attention' => 'is-warn', 'inactive' => 'is-muted', default => '' };
             @endphp
             <div class="mx-row">
-                @include('medixa.participants._avatar', ['participant' => $participant, 'size' => 44])
+                @include('medixa.patients._avatar', ['patient' => $patient, 'size' => 44])
                 <div class="mx-p-main">
-                    <div class="mx-p-name">{{ $participant->full_name }}</div>
+                    <div class="mx-p-name">{{ $patient->full_name }}</div>
                     <div class="mx-p-sub {{ $statusClass }}">
-                        {{ $statuses[$participant->status] ?? ucfirst((string) $participant->status) }}
-                        @if ($participant->id_type) &bull; {{ $idTypes[$participant->id_type] ?? $participant->id_type }} @endif
+                        {{ $statuses[$patient->status] ?? ucfirst((string) $patient->status) }}
+                        @if ($patient->id_type) &bull; {{ $idTypes[$patient->id_type] ?? $patient->id_type }} @endif
                     </div>
                 </div>
                 <div class="mx-p-seen mx-muted">
-                    Last accessed: {{ $participant->last_accessed_at ? $participant->last_accessed_at->diffForHumans() : 'Never' }}
+                    Last accessed: {{ $patient->last_accessed_at ? $patient->last_accessed_at->diffForHumans() : 'Never' }}
                 </div>
                 <a href="{{ $showUrl }}" class="mx-btn mx-btn-soft mx-btn-sm">View profile</a>
             </div>

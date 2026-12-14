@@ -74,14 +74,14 @@ class ApiAuthTest extends TestCase
     public function test_required_two_factor_not_set_up_gets_403(): void
     {
         config(['medixa.two_factor_required_for' => ['owner', 'edit']]);
-        $participant = $this->participantFor();
-        $clinician = $this->userWithLevel($participant, 3);
+        $patient = $this->patientFor();
+        $clinician = $this->userWithLevel($patient, 3);
 
         $this->login(['email' => $clinician->email])->assertForbidden()->assertJsonPath('error', 'two_factor_setup_required');
 
         // An existing token stops working too.
         $token = $clinician->createToken('old')->plainTextToken;
-        $this->getJson('/api/v1/participants', ['Authorization' => 'Bearer '.$token])
+        $this->getJson('/api/v1/patients', ['Authorization' => 'Bearer '.$token])
             ->assertForbidden()->assertJsonPath('error', 'two_factor_setup_required');
     }
 
@@ -101,6 +101,6 @@ class ApiAuthTest extends TestCase
 
     public function test_guest_gets_401(): void
     {
-        $this->getJson('/api/v1/participants')->assertUnauthorized();
+        $this->getJson('/api/v1/patients')->assertUnauthorized();
     }
 }

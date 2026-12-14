@@ -1,7 +1,7 @@
 {
   "name": "Medixa",
   "short_name": "Medixa",
-  "description": "Participant information for authorised carers, support workers and healthcare professionals.",
+  "description": "Patient information for authorised carers, support workers and healthcare professionals.",
   "id": "/care/app",
   "start_url": "/care/app",
   "scope": "/care/app",

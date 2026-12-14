@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Services\Medixa\CareAccounts;
 use Illuminate\Http\RedirectResponse;
@@ -80,7 +80,7 @@ class UserController extends Controller
         return view('medixa.users.edit', [
             'user' => $account,
             'patients' => $this->patients($owner),
-            'assigned' => $account->assignedPatients()->pluck('medixa_participants.id')->map(fn ($id) => (int) $id)->all(),
+            'assigned' => $account->assignedPatients()->pluck('medixa_patients.id')->map(fn ($id) => (int) $id)->all(),
             'roles' => (array) config('medixa.roles'),
             'pending' => $account->hasPendingCareInvitation(),
         ]);
@@ -139,10 +139,10 @@ class UserController extends Controller
             ->findOrFail($id);
     }
 
-    /** @return Collection<int, Participant> */
+    /** @return Collection<int, Patient> */
     private function patients(User $owner): Collection
     {
-        return Participant::query()->where('owner_user_id', $owner->id)
+        return Patient::query()->where('owner_user_id', $owner->id)
             ->orderBy('first_name')->orderBy('last_name')->get();
     }
 

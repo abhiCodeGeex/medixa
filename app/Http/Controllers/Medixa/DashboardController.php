@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\CareNote;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -18,18 +18,18 @@ class DashboardController extends Controller
         $user = $request->user();
         $search = trim((string) $request->query('q', ''));
 
-        $accessible = Participant::query()->accessibleBy($user);
+        $accessible = Patient::query()->accessibleBy($user);
 
-        $participantCount = (clone $accessible)->count();
+        $patientCount = (clone $accessible)->count();
         $activeIds = (clone $accessible)->where('id_active', true)->where('status', '!=', 'inactive')->count();
 
-        $noteParticipantIds = (clone $accessible)->pluck('id')->all();
-        $notesToday = $noteParticipantIds === [] ? 0 : CareNote::query()
-            ->whereIn('participant_id', $noteParticipantIds)
+        $notePatientIds = (clone $accessible)->pluck('id')->all();
+        $notesToday = $notePatientIds === [] ? 0 : CareNote::query()
+            ->whereIn('patient_id', $notePatientIds)
             ->where('created_at', '>=', now()->startOfDay())
             ->count();
 
-        $participants = (clone $accessible)
+        $patients = (clone $accessible)
             ->when($search !== '', function ($query) use ($search): void {
                 // Every word must match the first or last name ("jane smi" finds Jane Smith).
                 foreach (preg_split('/\s+/', $search) as $word) {
@@ -49,10 +49,10 @@ class DashboardController extends Controller
         return view('medixa.dashboard.index', [
             'greeting' => $greeting,
             'firstName' => Str::before(trim((string) $user->name), ' ') ?: $user->name,
-            'participantCount' => $participantCount,
+            'patientCount' => $patientCount,
             'activeIds' => $activeIds,
             'notesToday' => $notesToday,
-            'participants' => $participants,
+            'patients' => $patients,
             'search' => $search,
         ]);
     }

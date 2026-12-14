@@ -15,16 +15,16 @@ class ManagerPagesTest extends TestCase
 
     public function test_users_do_not_see_owner_only_menu_items(): void
     {
-        $participant = $this->participantFor();
-        $doctor = $this->userWithLevel($participant, 3);
+        $patient = $this->patientFor();
+        $doctor = $this->userWithLevel($patient, 3);
 
         $page = $this->actingAs($doctor)->get(route('medixa.dashboard'))->assertOk();
         foreach ([route('medixa.users.index'), route('medixa.devices.index'), route('medixa.orders.index'), route('medixa.reports.index')] as $url) {
             $page->assertDontSee('href="'.$url.'"', false);
         }
-        $page->assertSee('href="'.route('medixa.participants.index').'"', false);
+        $page->assertSee('href="'.route('medixa.patients.index').'"', false);
 
-        $this->actingAs($participant->owner)->get(route('medixa.dashboard'))
+        $this->actingAs($patient->owner)->get(route('medixa.dashboard'))
             ->assertSee('href="'.route('medixa.users.index').'"', false)
             ->assertSee('href="'.route('medixa.devices.index').'"', false)
             ->assertSee('href="'.route('medixa.reports.index').'"', false);
@@ -33,8 +33,8 @@ class ManagerPagesTest extends TestCase
     public function test_owner_pages_list_only_the_owners_patients(): void
     {
         $owner = $this->owner();
-        $this->participantFor($owner, ['first_name' => 'Zara']);
-        $this->participantFor(null, ['first_name' => 'Xavier']);
+        $this->patientFor($owner, ['first_name' => 'Zara']);
+        $this->patientFor(null, ['first_name' => 'Xavier']);
 
         $this->actingAs($owner);
         $this->get(route('medixa.devices.index'))->assertOk()->assertSee('Zara')->assertDontSee('Xavier');

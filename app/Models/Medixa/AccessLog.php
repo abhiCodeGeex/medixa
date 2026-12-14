@@ -13,11 +13,11 @@ class AccessLog extends Model
 
     protected $table = 'medixa_access_logs';
 
-    protected $fillable = ['participant_id', 'user_id', 'action', 'method', 'section_key', 'detail', 'ip', 'user_agent'];
+    protected $fillable = ['patient_id', 'user_id', 'action', 'method', 'section_key', 'detail', 'ip', 'user_agent'];
 
-    public function participant(): BelongsTo
+    public function patient(): BelongsTo
     {
-        return $this->belongsTo(Participant::class, 'participant_id')->withTrashed();
+        return $this->belongsTo(Patient::class, 'patient_id')->withTrashed();
     }
 
     public function user(): BelongsTo

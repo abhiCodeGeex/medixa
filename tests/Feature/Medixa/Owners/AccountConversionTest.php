@@ -3,8 +3,8 @@
 namespace Tests\Feature\Medixa\Owners;
 
 use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantSection;
+use App\Models\Medixa\Patient;
+use App\Models\Medixa\PatientSection;
 use App\Models\User;
 use App\Services\Medixa\AccountConversion;
 use App\Services\Medixa\LegacySectionData;
@@ -22,9 +22,9 @@ class AccountConversionTest extends TestCase
         return User::factory()->portal()->create(['email' => $email]);
     }
 
-    private function grant(User $user, Participant $p, int $level): void
+    private function grant(User $user, Patient $p, int $level): void
     {
-        DB::table('medixa_participant_user')->insert(['participant_id' => $p->id, 'user_id' => $user->id, 'level' => $level, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('medixa_patient_user')->insert(['patient_id' => $p->id, 'user_id' => $user->id, 'level' => $level, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     public function test_levels_and_teams_are_converted(): void
@@ -39,12 +39,12 @@ class AccountConversionTest extends TestCase
         $orgId = DB::table('medixa_organisations')->insertGetId(['name' => 'Sunrise Care', 'owner_user_id' => $sarah->id, 'abn' => '123', 'phone' => '02 1111', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('medixa_organisation_members')->insert(['organisation_id' => $orgId, 'user_id' => $worker->id, 'level' => 2, 'created_at' => now(), 'updated_at' => now()]);
 
-        $alex = Participant::factory()->create(['owner_user_id' => $sarah->id]);
-        $jane = Participant::factory()->create(['owner_user_id' => $sarah->id]);
+        $alex = Patient::factory()->create(['owner_user_id' => $sarah->id]);
+        $jane = Patient::factory()->create(['owner_user_id' => $sarah->id]);
         // Created by a team coordinator: belongs to the team owner after the move.
-        $zara = Participant::factory()->create(['owner_user_id' => $coordinator->id]);
-        DB::table('medixa_participants')->whereIn('id', [$alex->id, $jane->id, $zara->id])->update(['organisation_id' => $orgId]);
-        $bob = Participant::factory()->create(['owner_user_id' => $other->id]);
+        $zara = Patient::factory()->create(['owner_user_id' => $coordinator->id]);
+        DB::table('medixa_patients')->whereIn('id', [$alex->id, $jane->id, $zara->id])->update(['organisation_id' => $orgId]);
+        $bob = Patient::factory()->create(['owner_user_id' => $other->id]);
         User::query()->whereIn('id', [$sarah->id, $other->id, $coordinator->id])->update(['care_account' => null]);
 
         $this->grant($sarah, $alex, 4);
@@ -67,16 +67,16 @@ class AccountConversionTest extends TestCase
         $this->assertSame($sarah->id, (int) $nurse->owner_id);
         $this->assertSame('doctor', $nurse->care_role); // highest level wins
         $this->assertTrue($nurse->can_edit);
-        $this->assertSame(2, DB::table('medixa_participant_user')->where('user_id', $nurse->id)->count());
+        $this->assertSame(2, DB::table('medixa_patient_user')->where('user_id', $nurse->id)->count());
 
         // Team member: carer, every team patient.
         $this->assertSame('carer', $worker->fresh()->care_role);
-        $this->assertSame(3, DB::table('medixa_participant_user')->where('user_id', $worker->id)->count());
+        $this->assertSame(3, DB::table('medixa_patient_user')->where('user_id', $worker->id)->count());
 
         $fam->refresh();
         $this->assertSame($sarah->id, (int) $fam->owner_id);
-        $this->assertFalse(DB::table('medixa_participant_user')->where('user_id', $fam->id)->where('participant_id', $bob->id)->exists());
-        $this->assertFalse(DB::table('medixa_participant_user')->where('user_id', $sarah->id)->exists());
+        $this->assertFalse(DB::table('medixa_patient_user')->where('user_id', $fam->id)->where('patient_id', $bob->id)->exists());
+        $this->assertFalse(DB::table('medixa_patient_user')->where('user_id', $sarah->id)->exists());
         $this->assertTrue(collect($report)->contains(fn ($line) => str_contains($line, 'Dropped') && str_contains($line, 'fam@example.com')));
 
         // The coordinator owns nothing after the move and had no grants: an (empty) owner account.
@@ -86,8 +86,8 @@ class AccountConversionTest extends TestCase
     public function test_pending_invitations_become_user_invitations(): void
     {
         $sarah = $this->legacyUser('sarah@example.com');
-        $alex = Participant::factory()->create(['owner_user_id' => $sarah->id]);
-        DB::table('medixa_invitations')->insert(['participant_id' => $alex->id, 'email' => 'new@example.com', 'level' => 3, 'token' => str_repeat('a', 48), 'expires_at' => now()->addDays(3), 'created_at' => now(), 'updated_at' => now()]);
+        $alex = Patient::factory()->create(['owner_user_id' => $sarah->id]);
+        DB::table('medixa_invitations')->insert(['patient_id' => $alex->id, 'email' => 'new@example.com', 'level' => 3, 'token' => str_repeat('a', 48), 'expires_at' => now()->addDays(3), 'created_at' => now(), 'updated_at' => now()]);
 
         app(AccountConversion::class)->run();
 
@@ -96,13 +96,13 @@ class AccountConversionTest extends TestCase
         $invitation = Invitation::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertSame('user', $invitation->kind);
         $this->assertSame('doctor', $user->care_role);
-        $this->assertTrue(DB::table('medixa_participant_user')->where('user_id', $user->id)->where('participant_id', $alex->id)->exists());
+        $this->assertTrue(DB::table('medixa_patient_user')->where('user_id', $user->id)->where('patient_id', $alex->id)->exists());
         $this->get('/care/invitations/'.$invitation->token)->assertOk();
     }
 
     public function test_old_sections_are_moved_into_the_new_ones(): void
     {
-        $patient = Participant::factory()->create();
+        $patient = Patient::factory()->create();
         foreach ([
             'personal' => ['preferred_name' => 'Al', 'phone' => '0400'],
             'ndis' => ['ndis_number' => '4300', 'goals' => 'Independence'],
@@ -113,11 +113,11 @@ class AccountConversionTest extends TestCase
             'support_needs' => ['communication' => 'Short sentences', 'triggers' => 'Noise'],
             'documents' => ['files' => [['name' => 'plan.pdf', 'path' => 'x/plan.pdf', 'size' => 10]]],
         ] as $key => $data) {
-            ParticipantSection::query()->create(['participant_id' => $patient->id, 'section_key' => $key, 'data' => $data]);
+            PatientSection::query()->create(['patient_id' => $patient->id, 'section_key' => $key, 'data' => $data]);
         }
 
         app(LegacySectionData::class)->convert($patient->id);
-        $get = fn (string $key) => ParticipantSection::query()->where('participant_id', $patient->id)->where('section_key', $key)->first()?->data;
+        $get = fn (string $key) => PatientSection::query()->where('patient_id', $patient->id)->where('section_key', $key)->first()?->data;
 
         $this->assertSame('Al', $get('details')['preferred_name']);
         $this->assertSame('4300', $get('details')['ndis_number']);

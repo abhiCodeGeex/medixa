@@ -2,7 +2,7 @@
 
 namespace App\Services\Medixa;
 
-use App\Models\Medixa\ParticipantSection;
+use App\Models\Medixa\PatientSection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Log;
  * Old rows of renamed sections are kept, renamed to "legacy_<key>", so nothing is lost (values
  * without a new home, e.g. NDIS goals and specialists, stay there) and a second run does nothing.
  * Values already in a new section are never overwritten; list items are appended. Data is
- * encrypted, so everything goes through the ParticipantSection model.
+ * encrypted, so everything goes through the PatientSection model.
  */
 class LegacySectionData
 {
@@ -37,10 +37,10 @@ class LegacySectionData
     /** @return int number of patients whose sections were converted */
     public function run(): int
     {
-        $ids = ParticipantSection::query()
+        $ids = PatientSection::query()
             ->whereIn('section_key', [...self::RENAMED, ...self::RESHAPED])
             ->distinct()
-            ->pluck('participant_id');
+            ->pluck('patient_id');
 
         foreach ($ids as $id) {
             try {
@@ -54,10 +54,10 @@ class LegacySectionData
         return $ids->count();
     }
 
-    public function convert(int $participantId): void
+    public function convert(int $patientId): void
     {
-        /** @var Collection<string, ParticipantSection> $rows */
-        $rows = ParticipantSection::query()->where('participant_id', $participantId)->get()->keyBy('section_key');
+        /** @var Collection<string, PatientSection> $rows */
+        $rows = PatientSection::query()->where('patient_id', $patientId)->get()->keyBy('section_key');
 
         $old = fn (string $key): array => (array) ($rows->get($key)?->data ?? []);
         $personal = $old('personal');
@@ -137,7 +137,7 @@ class LegacySectionData
             $hidden = collect(array_keys($sources[$target] ?? []))
                 ->reject(fn (string $source): bool => $source === 'documents')
                 ->contains(fn (string $source): bool => $rows->has($source) && ! self::wasVisible($rows->get($source)));
-            $this->merge($participantId, $target, $values, $hidden, $rows->get($target));
+            $this->merge($patientId, $target, $values, $hidden, $rows->get($target));
         }
 
         // Allergies / Medications: same key, list layout.
@@ -151,16 +151,16 @@ class LegacySectionData
         // Keep the old rows (renamed) so nothing is lost and the move runs only once.
         foreach (self::RENAMED as $key) {
             $row = $rows->get($key);
-            if ($row && ! ParticipantSection::query()->where('participant_id', $participantId)->where('section_key', self::LEGACY_PREFIX.$key)->exists()) {
+            if ($row && ! PatientSection::query()->where('patient_id', $patientId)->where('section_key', self::LEGACY_PREFIX.$key)->exists()) {
                 $row->update(['section_key' => self::LEGACY_PREFIX.$key]);
             }
         }
     }
 
     /** Fill blank fields of the target section and append list items; never overwrite. */
-    private function merge(int $participantId, string $target, array $values, bool $hidden, ?ParticipantSection $row): void
+    private function merge(int $patientId, string $target, array $values, bool $hidden, ?PatientSection $row): void
     {
-        $row ??= ParticipantSection::query()->firstOrNew(['participant_id' => $participantId, 'section_key' => $target]);
+        $row ??= PatientSection::query()->firstOrNew(['patient_id' => $patientId, 'section_key' => $target]);
         $data = (array) ($row->data ?? []);
 
         foreach ($values as $field => $value) {
@@ -249,7 +249,7 @@ class LegacySectionData
         return $item;
     }
 
-    private static function wasVisible(ParticipantSection $row): bool
+    private static function wasVisible(PatientSection $row): bool
     {
         $raw = $row->getAttributes();
 

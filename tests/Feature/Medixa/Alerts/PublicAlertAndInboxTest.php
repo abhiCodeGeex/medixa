@@ -4,7 +4,7 @@ namespace Tests\Feature\Medixa\Alerts;
 
 use App\Events\Medixa\EmergencyAccessed;
 use App\Models\Medixa\AlertSubscription;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Services\Medixa\PushSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,7 +16,7 @@ class PublicAlertAndInboxTest extends TestCase
 {
     use MedixaTestHelpers, RefreshDatabase;
 
-    private Participant $participant;
+    private Patient $patient;
 
     private User $manager;
 
@@ -26,12 +26,12 @@ class PublicAlertAndInboxTest extends TestCase
         config(['medixa.features.alerts_page' => true]); // the Alerts page 404s while the flag is off
         PushSender::$sent = [];
         $this->manager = $this->careUser();
-        $this->participant = $this->participantFor($this->manager, ['first_name' => 'Jamie', 'last_name' => 'Nguyen']);
+        $this->patient = $this->patientFor($this->manager, ['first_name' => 'Jamie', 'last_name' => 'Nguyen']);
     }
 
-    private function alertUrl(?Participant $participant = null): string
+    private function alertUrl(?Patient $patient = null): string
     {
-        return '/m/'.($participant ?? $this->participant)->scan_token.'/alert';
+        return '/m/'.($patient ?? $this->patient)->scan_token.'/alert';
     }
 
     public function test_public_alert_carers_logs_and_alerts(): void
@@ -40,7 +40,7 @@ class PublicAlertAndInboxTest extends TestCase
             ->assertOk()
             ->assertSee('Carers have been alerted');
 
-        $this->assertDatabaseHas('medixa_access_logs', ['participant_id' => $this->participant->id, 'action' => 'emergency_alert', 'method' => 'qr', 'user_id' => null]);
+        $this->assertDatabaseHas('medixa_access_logs', ['patient_id' => $this->patient->id, 'action' => 'emergency_alert', 'method' => 'qr', 'user_id' => null]);
 
         $alert = $this->manager->notifications()->first();
         $this->assertNotNull($alert);
@@ -73,19 +73,19 @@ class PublicAlertAndInboxTest extends TestCase
         $this->post($this->alertUrl())->assertOk();
         $this->post($this->alertUrl())->assertStatus(429)->assertSee('Carers were already alerted');
 
-        $this->assertSame(1, $this->participant->accessLogs()->where('action', 'emergency_alert')->count());
+        $this->assertSame(1, $this->patient->accessLogs()->where('action', 'emergency_alert')->count());
         $this->assertSame(1, $this->manager->notifications()->count());
     }
 
     public function test_public_alert_404_when_inactive_or_public_view_off(): void
     {
-        $inactive = $this->participantFor(null, ['id_active' => false]);
+        $inactive = $this->patientFor(null, ['id_active' => false]);
         $this->post($this->alertUrl($inactive))->assertNotFound();
         $this->post('/m/'.str_repeat('x', 40).'/alert')->assertNotFound();
 
         config(['medixa.public_emergency_view' => false]);
         $this->post($this->alertUrl())->assertNotFound();
-        $this->get('/m/'.$this->participant->scan_token)->assertOk()->assertDontSee('Alert carers');
+        $this->get('/m/'.$this->patient->scan_token)->assertOk()->assertDontSee('Alert carers');
 
         $this->assertDatabaseMissing('medixa_access_logs', ['action' => 'emergency_alert']);
     }
@@ -130,22 +130,22 @@ class PublicAlertAndInboxTest extends TestCase
 
     public function test_preferences_save(): void
     {
-        $worker = $this->userWithLevel($this->participant, 2);
+        $worker = $this->userWithLevel($this->patient, 2);
 
         $this->actingAs($worker)->get(route('medixa.alerts.index'))->assertOk()->assertSee('Jamie Nguyen');
 
         $this->actingAs($worker)->put(route('medixa.alerts.preferences'), ['prefs' => [
-            $this->participant->id => ['on_scan' => '1', 'on_emergency' => '0', 'on_incident_note' => '1', 'via_email' => '1', 'via_push' => '0'],
+            $this->patient->id => ['on_scan' => '1', 'on_emergency' => '0', 'on_incident_note' => '1', 'via_email' => '1', 'via_push' => '0'],
         ]])->assertRedirect(route('medixa.alerts.index'));
 
         $this->assertDatabaseHas('medixa_alert_subscriptions', [
-            'participant_id' => $this->participant->id, 'user_id' => $worker->id,
+            'patient_id' => $this->patient->id, 'user_id' => $worker->id,
             'on_scan' => true, 'on_emergency' => false, 'on_incident_note' => true, 'via_email' => true, 'via_push' => false,
         ]);
 
         // Updating keeps a single row.
         $this->actingAs($worker)->put(route('medixa.alerts.preferences'), ['prefs' => [
-            $this->participant->id => ['on_scan' => '0'],
+            $this->patient->id => ['on_scan' => '0'],
         ]])->assertRedirect();
         $this->assertSame(1, AlertSubscription::query()->where('user_id', $worker->id)->count());
         $this->assertFalse(AlertSubscription::query()->where('user_id', $worker->id)->value('on_scan'));
@@ -156,7 +156,7 @@ class PublicAlertAndInboxTest extends TestCase
         $outsider = $this->careUser();
 
         $this->actingAs($outsider)->put(route('medixa.alerts.preferences'), ['prefs' => [
-            $this->participant->id => ['on_scan' => '1', 'on_emergency' => '1'],
+            $this->patient->id => ['on_scan' => '1', 'on_emergency' => '1'],
         ]])->assertForbidden();
 
         $this->assertDatabaseMissing('medixa_alert_subscriptions', ['user_id' => $outsider->id]);

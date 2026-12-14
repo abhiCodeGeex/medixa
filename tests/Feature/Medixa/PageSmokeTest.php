@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Medixa;
 
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use Database\Seeders\MedixaDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,7 +23,7 @@ class PageSmokeTest extends TestCase
     }
 
     /** @return list<string> */
-    private function carePages(Participant $p): array
+    private function carePages(Patient $p): array
     {
         return [
             '/care', '/care/patients', '/care/patients/create', '/care/care-notes', '/care/alerts',
@@ -41,7 +41,7 @@ class PageSmokeTest extends TestCase
         // Alerts page and Orders are switched off for now; smoke-test them too.
         config(['medixa.features.alerts_page' => true, 'medixa.features.orders' => true]);
         $this->seed(MedixaDemoSeeder::class);
-        $alex = Participant::query()->where('first_name', 'Alex')->firstOrFail();
+        $alex = Patient::query()->where('first_name', 'Alex')->firstOrFail();
 
         $users = [
             'owner' => 'level4@yopmail.com',
@@ -68,7 +68,7 @@ class PageSmokeTest extends TestCase
     public function test_public_pages_work_for_guests(): void
     {
         $this->seed(MedixaDemoSeeder::class);
-        $alex = Participant::query()->where('first_name', 'Alex')->firstOrFail();
+        $alex = Patient::query()->where('first_name', 'Alex')->firstOrFail();
 
         $problems = [];
         foreach (['/', '/how-it-works', '/ndis-providers', '/id-and-wristband', '/security', '/resources', '/privacy-policy', '/terms-of-use',

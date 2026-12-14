@@ -40,4 +40,4 @@ model below was confirmed with the client on 11 Dec 2026 (`docs/owners-patients-
 | 14 | Care note categories | general, health, incident, medication, behaviour. "incident" raises an alert. | `alert_note_categories` |
 | 15 | Privacy and terms | The pages are drafts. **A lawyer must review them before launch.** | Site pages |
 | 16 | Hosting | Data stored in Australia (AWS Sydney) is recommended for health data | Deployment |
-| 17 | Wording | Everything a person reads says Patient / Patients. Care-app URLs are `/care/patients/...` with permanent redirects from `/care/participants/...`; scan links `/m/{token}` are unchanged. Internal names (`medixa_participants`, `Participant`, `medixa.participants.*`) stay. | – |
+| 17 | Wording | Everything a person reads says Patient / Patients. Care-app URLs are `/care/patients/...` with permanent redirects from `/care/patients/...`; scan links `/m/{token}` are unchanged. Internal names (`medixa_patients`, `Patient`, `medixa.patients.*`) stay. | – |

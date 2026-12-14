@@ -26,7 +26,7 @@
                     <td>{{ $order->created_at?->format('j M Y') }}</td>
                     <td>
                         @foreach ($order->items as $item)
-                            <div>{{ $item->quantity }} x {{ $item->productName() }}@if ($item->participant) <span class="mx-muted">({{ $item->participant->full_name }})</span>@endif</div>
+                            <div>{{ $item->quantity }} x {{ $item->productName() }}@if ($item->patient) <span class="mx-muted">({{ $item->patient->full_name }})</span>@endif</div>
                         @endforeach
                     </td>
                     <td>{{ \App\Models\Medixa\Order::money((int) $order->total_cents) }}</td>

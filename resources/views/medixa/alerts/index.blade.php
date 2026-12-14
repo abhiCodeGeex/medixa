@@ -91,7 +91,7 @@
                 </thead>
                 <tbody>
                 @foreach ($preferences as $row)
-                    @php($p = $row['participant'])
+                    @php($p = $row['patient'])
                     <tr>
                         <td>
                             {{ $p->full_name }}

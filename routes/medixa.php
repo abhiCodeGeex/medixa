@@ -54,7 +54,7 @@ require __DIR__.'/medixa/site.php';          // marketing pages (public)
 Route::middleware(EnsureCareAccountReady::class)->group(function (): void {
     require __DIR__.'/medixa/scan.php';          // /m/{token} public scan + /care/devices, ID cards, QR
     require __DIR__.'/medixa/dashboard.php';     // /care dashboard, care notes, reports, settings
-    require __DIR__.'/medixa/participants.php';  // /care/patients: patients, sections, section ticks
+    require __DIR__.'/medixa/patients.php';  // /care/patients: patients, sections, section ticks
     require __DIR__.'/medixa/access.php';        // owner / user invitations (set a password)
     require __DIR__.'/medixa/users.php';         // an owner's users (role, Edit Profile, patients)
     require __DIR__.'/medixa/notifications.php'; // the bell + /care/notifications

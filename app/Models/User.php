@@ -6,7 +6,7 @@ namespace App\Models;
 use App\Enums\AdminRole;
 use App\Enums\UserType;
 use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Support\LoginEntrance;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -97,13 +97,13 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     /** Patients an owner owns. */
     public function ownedPatients(): HasMany
     {
-        return $this->hasMany(Participant::class, 'owner_user_id');
+        return $this->hasMany(Patient::class, 'owner_user_id');
     }
 
     /** Patients a user is assigned to. */
     public function assignedPatients(): BelongsToMany
     {
-        return $this->belongsToMany(Participant::class, 'medixa_participant_user', 'user_id', 'participant_id')
+        return $this->belongsToMany(Patient::class, 'medixa_patient_user', 'user_id', 'patient_id')
             ->withPivot(['granted_by'])
             ->withTimestamps();
     }

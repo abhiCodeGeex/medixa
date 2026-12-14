@@ -213,7 +213,7 @@
     var h = location.hash.replace(/^#\/?/, '');
     var m;
     if ((m = h.match(/^p\/(\d+)\/notes$/))) return renderNotes(+m[1]);
-    if ((m = h.match(/^p\/(\d+)$/))) return renderParticipant(+m[1]);
+    if ((m = h.match(/^p\/(\d+)$/))) return renderPatient(+m[1]);
     if (h === 'scan') return renderScan();
     if (h === 'alerts') return renderAlerts();
     if (h === 'account') return renderAccount();
@@ -225,7 +225,7 @@
   function renderPeople() {
     setChrome('', null, 'people');
     var v = view();
-    var search = el('input', { type: 'search', placeholder: 'Search participants', 'aria-label': 'Search participants', value: state.lastQuery || '' });
+    var search = el('input', { type: 'search', placeholder: 'Search patients', 'aria-label': 'Search patients', value: state.lastQuery || '' });
     var results = el('div');
     v.appendChild(el('div', { style: 'margin-bottom:12px' }, search));
     v.appendChild(results);
@@ -234,10 +234,10 @@
       state.lastQuery = search.value.trim();
       results.textContent = '';
       results.appendChild(spinner());
-      api('GET', '/participants?per_page=100' + (state.lastQuery ? '&q=' + encodeURIComponent(state.lastQuery) : '')).then(function (data) {
+      api('GET', '/patients?per_page=100' + (state.lastQuery ? '&q=' + encodeURIComponent(state.lastQuery) : '')).then(function (data) {
         results.textContent = '';
         if (!data.data.length) {
-          results.appendChild(el('div', { class: 'card center muted' }, state.lastQuery ? 'No participants match your search.' : 'You do not have access to any participants yet. Ask a provider to invite you.'));
+          results.appendChild(el('div', { class: 'card center muted' }, state.lastQuery ? 'No patients match your search.' : 'You do not have access to any patients yet. Ask a provider to invite you.'));
           return;
         }
         var list = el('div', { class: 'list' });
@@ -258,12 +258,12 @@
     run();
   }
 
-  function renderParticipant(id) {
-    setChrome('Participant', '#/people', 'people');
+  function renderPatient(id) {
+    setChrome('Patient', '#/people', 'people');
     var v = view();
     v.appendChild(spinner());
 
-    api('GET', '/participants/' + id).then(function (res) {
+    api('GET', '/patients/' + id).then(function (res) {
       var p = res.data;
       setChrome(p.name, '#/people', 'people');
       v.textContent = '';
@@ -277,7 +277,7 @@
         ]),
       ]));
 
-      if (!p.sections.length) v.appendChild(el('div', { class: 'card muted' }, 'There is no information you can see for this participant.'));
+      if (!p.sections.length) v.appendChild(el('div', { class: 'card muted' }, 'There is no information you can see for this patient.'));
 
       p.sections.forEach(function (s) {
         if (s.records) {
@@ -314,7 +314,7 @@
       }
     }).catch(function (err) {
       v.textContent = '';
-      v.appendChild(message('err', err.status === 403 ? 'You do not have access to this participant.' : errorText(err)));
+      v.appendChild(message('err', err.status === 403 ? 'You do not have access to this patient.' : errorText(err)));
     });
   }
 
@@ -323,7 +323,7 @@
     var v = view();
     v.appendChild(spinner());
 
-    api('GET', '/participants/' + id + '/care-notes?per_page=50').then(function (res) {
+    api('GET', '/patients/' + id + '/care-notes?per_page=50').then(function (res) {
       v.textContent = '';
 
       if (res.can_create) {
@@ -341,7 +341,7 @@
           out.textContent = '';
           var btn = form.querySelector('button[type=submit]');
           btn.disabled = true;
-          api('POST', '/participants/' + id + '/care-notes', { category: category.value, body: body.value.trim() })
+          api('POST', '/patients/' + id + '/care-notes', { category: category.value, body: body.value.trim() })
             .then(function () { renderNotes(id); })
             .catch(function (err) { out.appendChild(message('err', errorText(err))); btn.disabled = false; });
         });
@@ -359,7 +359,7 @@
       v.appendChild(list);
     }).catch(function (err) {
       v.textContent = '';
-      v.appendChild(message('err', err.status === 403 ? 'You may not view care notes for this participant.' : errorText(err)));
+      v.appendChild(message('err', err.status === 403 ? 'You may not view care notes for this patient.' : errorText(err)));
     });
   }
 
@@ -369,7 +369,7 @@
     out.textContent = '';
     out.appendChild(spinner());
     api('POST', '/scan', /^https?:|\/m\//.test(input) ? { url: input, source: source } : { token: input, source: source })
-      .then(function (res) { location.hash = '#/p/' + res.participant_id; })
+      .then(function (res) { location.hash = '#/p/' + res.patient_id; })
       .catch(function (err) { out.textContent = ''; out.appendChild(message('err', errorText(err, 'Could not read this ID.'))); });
   }
 
@@ -496,7 +496,7 @@
       if (!res.data.length) v.appendChild(el('div', { class: 'card center muted' }, 'No alerts yet.'));
       res.data.forEach(function (a) {
         v.appendChild(el('button', { type: 'button', class: 'row' + (a.read ? '' : ' unread'), onclick: function () {
-          var go = function () { if (a.participant_id) location.hash = '#/p/' + a.participant_id; else renderAlerts(); };
+          var go = function () { if (a.patient_id) location.hash = '#/p/' + a.patient_id; else renderAlerts(); };
           if (a.read) go(); else api('POST', '/alerts/' + encodeURIComponent(a.id) + '/read').then(function () { refreshAlertBadge(); go(); }, go);
         } }, [
           el('div', { class: 'main' }, [
@@ -519,7 +519,7 @@
     v.appendChild(el('div', { class: 'card' }, [el('h2', {}, u.name || ''), el('div', { class: 'muted' }, u.email || '')]));
 
     var pushOut = el('div');
-    var pushCard = el('div', { class: 'card' }, [el('h2', {}, 'Notifications'), el('p', { class: 'muted' }, 'Get alerts on this phone when a participant is scanned or a care note needs attention.'), pushOut]);
+    var pushCard = el('div', { class: 'card' }, [el('h2', {}, 'Notifications'), el('p', { class: 'muted' }, 'Get alerts on this phone when a patient is scanned or a care note needs attention.'), pushOut]);
     v.appendChild(pushCard);
 
     var push = window.MedixaPush;

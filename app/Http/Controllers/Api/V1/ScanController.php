@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Events\Medixa\ParticipantScanned;
+use App\Events\Medixa\PatientScanned;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Medixa\ParticipantResource;
-use App\Models\Medixa\Participant;
+use App\Http\Resources\Medixa\PatientResource;
+use App\Models\Medixa\Patient;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\JsonResponse;
@@ -29,43 +29,40 @@ class ScanController extends Controller
 
         $raw = trim((string) ($data['url'] ?? $data['token'] ?? ''));
         [$token, $viaNfc] = self::parse($raw);
-        $participant = $token !== null ? Participant::query()->where('scan_token', $token)->first() : null;
+        $patient = $token !== null ? Patient::query()->where('scan_token', $token)->first() : null;
 
-        // QR codes and wristbands hold the patient's short link (ParticipantLinks), not /m/{token}.
-        if (! $participant && $raw !== '' && str_starts_with($raw, 'http')) {
+        // QR codes and wristbands hold the patient's short link (PatientLinks), not /m/{token}.
+        if (! $patient && $raw !== '' && str_starts_with($raw, 'http')) {
             $short = rtrim($raw, '/');
-            $participant = Participant::query()->where('qr_short_url', $short)->first();
-            if (! $participant && ($participant = Participant::query()->where('nfc_short_url', $short)->first())) {
+            $patient = Patient::query()->where('qr_short_url', $short)->first();
+            if (! $patient && ($patient = Patient::query()->where('nfc_short_url', $short)->first())) {
                 $viaNfc = true;
             }
         }
         $source = $data['source'] ?? ($viaNfc ? 'nfc' : 'qr');
 
-        if (! $participant) {
+        if (! $patient) {
             return response()->json(['error' => 'unknown_id', 'message' => 'This code is not a Medixa ID.'], 404);
         }
 
-        if (! $participant->id_active) {
+        if (! $patient->id_active) {
             return response()->json(['error' => 'id_inactive', 'message' => 'This Medixa ID is no longer active.'], 404);
         }
 
         $user = $request->user();
-        if (! $perms->hasAccess($user, $participant)) {
+        if (! $perms->hasAccess($user, $patient)) {
             return response()->json(['error' => 'no_access', 'message' => 'You do not have access to this patient.'], 403);
         }
 
-        $logger->log($participant, 'scan', null, 'app', 'Scanned in the app ('.$source.')');
-        ParticipantScanned::dispatch($participant, $user, 'app');
+        $logger->log($patient, 'scan', null, 'app', 'Scanned in the app ('.$source.')');
+        PatientScanned::dispatch($patient, $user, 'app');
 
-        $resource = (new ParticipantResource($participant->refresh()))->resolve($request);
+        $resource = (new PatientResource($patient->refresh()))->resolve($request);
 
-        // "participant" keys kept for older apps; "patient" is the current name (both present).
         return response()->json([
-            'patient_id' => $participant->id,
-            'participant_id' => $participant->id,
+            'patient_id' => $patient->id,
             'source' => $source,
             'patient' => $resource,
-            'participant' => $resource,
         ]);
     }
 

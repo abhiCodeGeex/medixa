@@ -12,7 +12,7 @@ use App\Filament\Resources\Medixa\Owners\RelationManagers\UsersRelationManager;
 use App\Mail\Medixa\InvitationMail;
 use App\Models\Medixa\CareNote;
 use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Services\Medixa\SectionPermissions;
 use Filament\Actions\Testing\TestAction;
@@ -89,7 +89,7 @@ class MedixaOwnersAdminTest extends TestCase
     public function test_owner_list_shows_counts_and_status_and_can_disable(): void
     {
         $owner = User::factory()->owner()->create(['business_name' => 'Acme Care']);
-        Participant::factory()->count(2)->create(['owner_user_id' => $owner->id]);
+        Patient::factory()->count(2)->create(['owner_user_id' => $owner->id]);
         User::factory()->careUser($owner)->count(3)->create();
         $other = User::factory()->portal()->create(); // not an owner: not listed
 
@@ -141,12 +141,12 @@ class MedixaOwnersAdminTest extends TestCase
     public function test_owner_page_lists_their_users_and_patients(): void
     {
         $owner = User::factory()->owner()->create();
-        $patient = Participant::factory()->create(['owner_user_id' => $owner->id, 'first_name' => 'Alex']);
+        $patient = Patient::factory()->create(['owner_user_id' => $owner->id, 'first_name' => 'Alex']);
         $carer = User::factory()->careUser($owner, 'carer')->create(['name' => 'Casey Carer']);
         $carer->assignedPatients()->attach($patient->id, ['granted_by' => $owner->id]);
 
         $otherOwner = User::factory()->owner()->create();
-        $otherPatient = Participant::factory()->create(['owner_user_id' => $otherOwner->id]);
+        $otherPatient = Patient::factory()->create(['owner_user_id' => $otherOwner->id]);
         $otherUser = User::factory()->careUser($otherOwner)->create();
 
         $this->actingAs($this->admin());
@@ -173,8 +173,8 @@ class MedixaOwnersAdminTest extends TestCase
     {
         Mail::fake();
         $owner = User::factory()->owner()->create();
-        [$p1, $p2] = Participant::factory()->count(2)->create(['owner_user_id' => $owner->id])->all();
-        $foreign = Participant::factory()->create();
+        [$p1, $p2] = Patient::factory()->count(2)->create(['owner_user_id' => $owner->id])->all();
+        $foreign = Patient::factory()->create();
 
         $this->actingAs($this->admin());
 
@@ -194,7 +194,7 @@ class MedixaOwnersAdminTest extends TestCase
         $this->assertSame($owner->id, (int) $user->owner_id);
         $this->assertSame('doctor', $user->care_role);
         $this->assertTrue($user->can_edit);
-        $this->assertEqualsCanonicalizing([$p1->id, $p2->id], $user->assignedPatients()->pluck('medixa_participants.id')->all());
+        $this->assertEqualsCanonicalizing([$p1->id, $p2->id], $user->assignedPatients()->pluck('medixa_patients.id')->all());
         $this->assertDatabaseHas('medixa_invitations', ['user_id' => $user->id, 'kind' => Invitation::KIND_USER, 'owner_id' => $owner->id]);
         Mail::assertSent(InvitationMail::class, fn (InvitationMail $mail): bool => $mail->hasTo('dana@example.com'));
 
@@ -220,14 +220,14 @@ class MedixaOwnersAdminTest extends TestCase
     {
         Mail::fake();
         $owner = User::factory()->owner()->create();
-        $p1 = Participant::factory()->create(['owner_user_id' => $owner->id, 'last_name' => 'Adams']);
-        $p2 = Participant::factory()->create(['owner_user_id' => $owner->id, 'last_name' => 'Brown']);
+        $p1 = Patient::factory()->create(['owner_user_id' => $owner->id, 'last_name' => 'Adams']);
+        $p2 = Patient::factory()->create(['owner_user_id' => $owner->id, 'last_name' => 'Brown']);
         $this->actingAs($admin = $this->admin());
         [$user] = app(\App\Services\Medixa\CareAccounts::class)->createUser($owner, [
             'name' => 'Fran', 'email' => 'fran@example.com', 'role' => 'family', 'patients' => [$p1->id],
         ], $admin);
 
-        $foreign = Participant::factory()->create();
+        $foreign = Patient::factory()->create();
 
         $this->usersManager($owner)
             ->mountAction(TestAction::make('editUser')->table($user))
@@ -245,7 +245,7 @@ class MedixaOwnersAdminTest extends TestCase
         $user->refresh();
         $this->assertSame('doctor', $user->care_role);
         $this->assertTrue($user->can_edit);
-        $this->assertEqualsCanonicalizing([$p1->id, $p2->id], $user->assignedPatients()->pluck('medixa_participants.id')->all());
+        $this->assertEqualsCanonicalizing([$p1->id, $p2->id], $user->assignedPatients()->pluck('medixa_patients.id')->all());
         $perms = app(SectionPermissions::class);
         $perms->forget();
         foreach ([$p1, $p2] as $patient) {
@@ -262,7 +262,7 @@ class MedixaOwnersAdminTest extends TestCase
             ->set('mountedActions.0.data.patients', [(string) $foreign->id])
             ->callMountedAction()
             ->assertHasErrors(['mountedActions.0.data.patients.0']);
-        $this->assertDatabaseMissing('medixa_participant_user', ['participant_id' => $foreign->id]);
+        $this->assertDatabaseMissing('medixa_patient_user', ['patient_id' => $foreign->id]);
 
         // Changing the role again applies to all their patients.
         $this->usersManager($owner)
@@ -280,7 +280,7 @@ class MedixaOwnersAdminTest extends TestCase
             ->set('mountedActions.0.data.patients', [(string) $p2->id])
             ->callMountedAction()
             ->assertHasNoErrors();
-        $this->assertSame([$p2->id], $user->assignedPatients()->pluck('medixa_participants.id')->all());
+        $this->assertSame([$p2->id], $user->assignedPatients()->pluck('medixa_patients.id')->all());
 
         $this->usersManager($owner)->callAction(TestAction::make('resendInvite')->table($user));
         Mail::assertSent(InvitationMail::class, 2);
@@ -289,10 +289,10 @@ class MedixaOwnersAdminTest extends TestCase
     public function test_admin_removes_a_user(): void
     {
         $owner = User::factory()->owner()->create();
-        $patient = Participant::factory()->create(['owner_user_id' => $owner->id]);
+        $patient = Patient::factory()->create(['owner_user_id' => $owner->id]);
         $user = User::factory()->careUser($owner, 'doctor', true)->create();
         $user->assignedPatients()->attach($patient->id, ['granted_by' => $owner->id]);
-        CareNote::query()->create(['participant_id' => $patient->id, 'user_id' => $user->id, 'body' => 'Seen today']);
+        CareNote::query()->create(['patient_id' => $patient->id, 'user_id' => $user->id, 'body' => 'Seen today']);
 
         $this->actingAs($this->admin());
 

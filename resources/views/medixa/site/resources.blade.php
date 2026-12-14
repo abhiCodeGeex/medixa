@@ -19,7 +19,7 @@
             <h2>Frequently asked questions</h2>
             <details open>
                 <summary>Who is Medixa for?</summary>
-                <p>Patients, including NDIS participants, and the people who support them: providers and support coordinators (owners), and the family, carers and doctors they add as users.</p>
+                <p>Patients, including people on the NDIS, and the people who support them: providers and support coordinators (owners), and the family, carers and doctors they add as users.</p>
             </details>
             <details>
                 <summary>What can someone see if they scan without logging in?</summary>

@@ -6,12 +6,12 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Which alerts a user wants for a participant, and how (email / push). */
+/** Which alerts a user wants for a patient, and how (email / push). */
 class AlertSubscription extends Model
 {
     protected $table = 'medixa_alert_subscriptions';
 
-    protected $fillable = ['participant_id', 'user_id', 'on_scan', 'on_emergency', 'on_incident_note', 'via_email', 'via_push'];
+    protected $fillable = ['patient_id', 'user_id', 'on_scan', 'on_emergency', 'on_incident_note', 'via_email', 'via_push'];
 
     protected function casts(): array
     {
@@ -21,9 +21,9 @@ class AlertSubscription extends Model
         ];
     }
 
-    public function participant(): BelongsTo
+    public function patient(): BelongsTo
     {
-        return $this->belongsTo(Participant::class, 'participant_id');
+        return $this->belongsTo(Patient::class, 'patient_id');
     }
 
     public function user(): BelongsTo

@@ -11,7 +11,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::table('medixa_participants')->where('id_type', 'bracelet')->update(['id_type' => 'nfc']);
+        DB::table('medixa_patients')->where('id_type', 'bracelet')->update(['id_type' => 'nfc']);
     }
 
     public function down(): void

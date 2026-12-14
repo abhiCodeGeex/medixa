@@ -7,7 +7,7 @@
     $money = fn ($c) => \App\Models\Medixa\Order::money((int) $c);
     $rows = old('items');
     if (! is_array($rows) || $rows === []) {
-        $rows = [['participant_id' => $preselect ?: ($participants->count() === 1 ? $participants->first()->id : ''), 'product' => array_key_first($products), 'quantity' => 1]];
+        $rows = [['patient_id' => $preselect ?: ($patients->count() === 1 ? $patients->first()->id : ''), 'product' => array_key_first($products), 'quantity' => 1]];
     }
 @endphp
 
@@ -27,7 +27,7 @@
 @endpush
 
 @section('content')
-@if ($participants->isEmpty())
+@if ($patients->isEmpty())
     <div class="mx-card">
         <p class="mx-muted">You can order ID products for your own patients. You don't have any patients yet.</p>
     </div>
@@ -50,10 +50,10 @@
             <div class="mx-order-row" data-row>
                 <div class="mx-field">
                     <label>Patient</label>
-                    <select name="items[{{ $i }}][participant_id]" required data-participant>
+                    <select name="items[{{ $i }}][patient_id]" required data-patient>
                         <option value="">Choose...</option>
-                        @foreach ($participants as $p)
-                            <option value="{{ $p->id }}" @selected((int) ($row['participant_id'] ?? 0) === $p->id)>{{ $p->full_name }}</option>
+                        @foreach ($patients as $p)
+                            <option value="{{ $p->id }}" @selected((int) ($row['patient_id'] ?? 0) === $p->id)>{{ $p->full_name }}</option>
                         @endforeach
                     </select>
                 </div>

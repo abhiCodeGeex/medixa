@@ -4,7 +4,7 @@ namespace Tests\Feature\Medixa\Orders;
 
 use App\Mail\Medixa\OrderConfirmationMail;
 use App\Models\Medixa\Order;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Services\Medixa\Orders\OrderCalculator;
 use App\Services\Medixa\Orders\StripeCheckout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,10 +36,10 @@ class OrdersTest extends TestCase
         ]);
     }
 
-    private function payload(Participant $participant, array $items, array $extra = []): array
+    private function payload(Patient $patient, array $items, array $extra = []): array
     {
         return [
-            'items' => array_map(fn ($i) => $i + ['participant_id' => $participant->id], $items),
+            'items' => array_map(fn ($i) => $i + ['patient_id' => $patient->id], $items),
             'ship_name' => 'Pat Manager',
             'ship_address' => "1 Test St\nSydney NSW 2000",
             'ship_phone' => '0400 000 000',
@@ -131,10 +131,10 @@ class OrdersTest extends TestCase
 
     public function test_invoice_order_uses_config_prices_and_sends_mail(): void
     {
-        $participant = $this->participantFor(null, ['first_name' => 'Orderee']);
-        $user = $participant->owner;
+        $patient = $this->patientFor(null, ['first_name' => 'Orderee']);
+        $user = $patient->owner;
 
-        $response = $this->actingAs($user)->post('/care/orders', $this->payload($participant, [
+        $response = $this->actingAs($user)->post('/care/orders', $this->payload($patient, [
             ['product' => 'qr_card', 'quantity' => 2, 'unit_cents' => 1, 'price_cents' => 1, 'line_cents' => 1],
         ], ['total_cents' => 5, 'subtotal_cents' => 5, 'status' => 'paid']));
 
@@ -150,10 +150,10 @@ class OrdersTest extends TestCase
         $this->assertSame($user->id, $order->user_id);
         $this->assertStringStartsWith('MX-', $order->reference);
         $this->assertDatabaseHas('medixa_order_items', [
-            'order_id' => $order->id, 'participant_id' => $participant->id, 'product' => 'qr_card',
+            'order_id' => $order->id, 'patient_id' => $patient->id, 'product' => 'qr_card',
             'quantity' => 2, 'unit_cents' => 1500, 'line_cents' => 3000,
         ]);
-        $this->assertDatabaseHas('medixa_access_logs', ['participant_id' => $participant->id, 'action' => 'order_placed']);
+        $this->assertDatabaseHas('medixa_access_logs', ['patient_id' => $patient->id, 'action' => 'order_placed']);
 
         Mail::assertSent(OrderConfirmationMail::class, fn ($m) => $m->hasTo($user->email) && $m->order->is($order));
         Mail::assertNotQueued(OrderConfirmationMail::class);
@@ -169,9 +169,9 @@ class OrdersTest extends TestCase
 
     public function test_free_shipping_over_threshold_on_order(): void
     {
-        $participant = $this->participantFor();
+        $patient = $this->patientFor();
 
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [
             ['product' => 'qr_nfc_bundle', 'quantity' => 3],
         ]))->assertRedirect();
 
@@ -182,26 +182,26 @@ class OrdersTest extends TestCase
         $this->assertSame(1064, $order->gst_cents);
     }
 
-    public function test_create_page_lists_only_managed_participants_and_preselects(): void
+    public function test_create_page_lists_only_managed_patients_and_preselects(): void
     {
         $user = $this->careUser();
-        $mine = $this->participantFor($user, ['first_name' => 'Managedone']);
-        $other = $this->participantFor(null, ['first_name' => 'Supportonly']);
+        $mine = $this->patientFor($user, ['first_name' => 'Managedone']);
+        $other = $this->patientFor(null, ['first_name' => 'Supportonly']);
         $this->grant($user, $other, 2);
 
-        $this->actingAs($user)->get('/care/orders/new?participant='.$mine->id)->assertOk()
+        $this->actingAs($user)->get('/care/orders/new?patient='.$mine->id)->assertOk()
             ->assertSee('Managedone')
             ->assertDontSee('Supportonly')
             ->assertSee('value="'.$mine->id.'" selected', false)
             ->assertSee('Place order');
     }
 
-    public function test_cannot_order_for_participant_not_managed(): void
+    public function test_cannot_order_for_patient_not_managed(): void
     {
         $user = $this->careUser();
-        $supported = $this->participantFor(null);
+        $supported = $this->patientFor(null);
         $this->grant($user, $supported, 3);
-        $stranger = $this->participantFor(null);
+        $stranger = $this->patientFor(null);
 
         $this->actingAs($user)->post('/care/orders', $this->payload($supported, [['product' => 'qr_card', 'quantity' => 1]]))->assertForbidden();
         $this->actingAs($user)->post('/care/orders', $this->payload($stranger, [['product' => 'qr_card', 'quantity' => 1]]))->assertForbidden();
@@ -212,13 +212,13 @@ class OrdersTest extends TestCase
 
     public function test_validation_rejects_bad_product_and_quantity(): void
     {
-        $participant = $this->participantFor();
+        $patient = $this->patientFor();
 
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'gold_bar', 'quantity' => 1]]))
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'gold_bar', 'quantity' => 1]]))
             ->assertSessionHasErrors('items.0.product');
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 11]]))
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 11]]))
             ->assertSessionHasErrors('items.0.quantity');
-        $this->actingAs($participant->owner)->post('/care/orders', ['items' => []])
+        $this->actingAs($patient->owner)->post('/care/orders', ['items' => []])
             ->assertSessionHasErrors(['items', 'ship_name', 'ship_address', 'ship_phone']);
 
         $this->assertSame(0, Order::query()->count());
@@ -227,9 +227,9 @@ class OrdersTest extends TestCase
     public function test_stripe_mode_redirects_to_checkout_session(): void
     {
         $fake = $this->fakeStripe();
-        $participant = $this->participantFor();
+        $patient = $this->patientFor();
 
-        $response = $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'nfc_wristband', 'quantity' => 1]]));
+        $response = $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'nfc_wristband', 'quantity' => 1]]));
 
         $order = Order::query()->sole();
         $response->assertRedirect('https://checkout.stripe.test/pay/cs_test_'.$order->id);
@@ -243,8 +243,8 @@ class OrdersTest extends TestCase
     public function test_return_with_paid_flag_is_not_trusted(): void
     {
         $this->fakeStripe('unpaid');
-        $participant = $this->participantFor();
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]));
+        $patient = $this->patientFor();
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]));
         $order = Order::query()->sole();
 
         $this->get(route('medixa.orders.show', ['order' => $order, 'paid' => 1]))->assertOk()->assertSee('payment is processing');
@@ -259,8 +259,8 @@ class OrdersTest extends TestCase
     public function test_webhook_with_valid_signature_marks_paid_and_is_idempotent(): void
     {
         $this->fakeStripe();
-        $participant = $this->participantFor();
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]));
+        $patient = $this->patientFor();
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]));
         $order = Order::query()->sole();
         auth()->logout();
 
@@ -280,8 +280,8 @@ class OrdersTest extends TestCase
     public function test_webhook_rejects_invalid_signature(): void
     {
         $this->fakeStripe();
-        $participant = $this->participantFor();
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]));
+        $patient = $this->patientFor();
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]));
         $order = Order::query()->sole();
 
         $this->signedWebhook($this->completedEvent($order), 'whsec_wrong')->assertStatus(400);
@@ -293,8 +293,8 @@ class OrdersTest extends TestCase
     public function test_webhook_ignores_unpaid_session(): void
     {
         $this->fakeStripe();
-        $participant = $this->participantFor();
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]));
+        $patient = $this->patientFor();
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]));
         $order = Order::query()->sole();
 
         $this->signedWebhook($this->completedEvent($order, 'unpaid'))->assertOk();
@@ -303,8 +303,8 @@ class OrdersTest extends TestCase
 
     public function test_order_show_is_403_for_others(): void
     {
-        $participant = $this->participantFor();
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]));
+        $patient = $this->patientFor();
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]));
         $order = Order::query()->sole();
 
         $outsider = $this->careUser();
@@ -316,23 +316,23 @@ class OrdersTest extends TestCase
 
     public function test_users_cannot_order_or_see_the_owners_orders(): void
     {
-        $participant = $this->participantFor();
-        $doctor = $this->userWithLevel($participant, 3);
+        $patient = $this->patientFor();
+        $doctor = $this->userWithLevel($patient, 3);
 
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]))->assertRedirect();
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]))->assertRedirect();
         $order = Order::query()->sole();
         $this->flushSession(); // the "order placed" flash names the reference
 
         $this->actingAs($doctor)->get('/care/orders')->assertOk()->assertDontSee($order->reference);
         $this->actingAs($doctor)->get(route('medixa.orders.show', $order))->assertForbidden();
-        $this->actingAs($doctor)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]))->assertForbidden();
+        $this->actingAs($doctor)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]))->assertForbidden();
     }
 
     public function test_owner_can_cancel_unpaid_but_not_paid_order(): void
     {
-        $participant = $this->participantFor();
-        $user = $participant->owner;
-        $this->actingAs($user)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]));
+        $patient = $this->patientFor();
+        $user = $patient->owner;
+        $this->actingAs($user)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]));
         $order = Order::query()->sole();
 
         $this->actingAs($user)->post(route('medixa.orders.cancel', $order))->assertRedirect(route('medixa.orders.show', $order));
@@ -345,8 +345,8 @@ class OrdersTest extends TestCase
 
     public function test_shipped_order_shows_tracking_number(): void
     {
-        $participant = $this->participantFor();
-        $this->actingAs($participant->owner)->post('/care/orders', $this->payload($participant, [['product' => 'qr_card', 'quantity' => 1]]));
+        $patient = $this->patientFor();
+        $this->actingAs($patient->owner)->post('/care/orders', $this->payload($patient, [['product' => 'qr_card', 'quantity' => 1]]));
         $order = Order::query()->sole();
         $order->forceFill(['status' => 'shipped', 'shipped_at' => now(), 'tracking_number' => 'AP123456789AU'])->save();
 

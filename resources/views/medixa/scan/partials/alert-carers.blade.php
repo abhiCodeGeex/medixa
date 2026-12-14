@@ -1,7 +1,7 @@
-{{-- Public "Alert carers" (responders / paramedics). Needs $participant. --}}
+{{-- Public "Alert carers" (responders / paramedics). Needs $patient. --}}
 <div class="mx-card mx-scan-alert" id="alert-carers" style="margin:18px 0">
     <h2 style="margin-top:0">Need this person's carers?</h2>
-    <p class="mx-muted" style="margin-top:0">Send an urgent alert to {{ $participant->first_name }}'s family and support team. In an emergency call 000 first.</p>
+    <p class="mx-muted" style="margin-top:0">Send an urgent alert to {{ $patient->first_name }}'s family and support team. In an emergency call 000 first.</p>
 
     @if ($errors->any())
         <div class="mx-errors" role="alert">
@@ -11,7 +11,7 @@
 
     <button type="button" class="mx-btn mx-btn-danger mx-scan-login mx-scan-alert-btn" id="mx-alert-open" style="margin-top:0" @if ($errors->any()) hidden @endif>Alert carers</button>
 
-    <form method="post" action="{{ route('medixa.scan.alert', $participant->scan_token) }}" id="mx-alert-form" @unless ($errors->any()) hidden @endunless>
+    <form method="post" action="{{ route('medixa.scan.alert', $patient->scan_token) }}" id="mx-alert-form" @unless ($errors->any()) hidden @endunless>
         @csrf
         <input type="hidden" name="t" value="{{ request()->query('t') === 'nfc' ? 'nfc' : 'qr' }}">
         <input type="hidden" name="latitude" id="mx-alert-lat" value="{{ old('latitude') }}">

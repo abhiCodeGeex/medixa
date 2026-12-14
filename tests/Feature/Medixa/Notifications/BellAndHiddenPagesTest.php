@@ -19,14 +19,14 @@ class BellAndHiddenPagesTest extends TestCase
         $user->notifications()->create([
             'id' => (string) Str::uuid(),
             'type' => SectionAlertUpdated::class,
-            'data' => ['title' => $title, 'body' => 'Choking risk', 'participant_id' => $patientId, 'url' => route('medixa.participants.show', $patientId)],
+            'data' => ['title' => $title, 'body' => 'Choking risk', 'patient_id' => $patientId, 'url' => route('medixa.patients.show', $patientId)],
         ]);
     }
 
     public function test_bell_shows_unread_count_and_latest_for_owners_and_users(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $family = $this->userOf($owner, 'family', false, [$patient]);
 
         $this->notify($owner, $patient->id);
@@ -41,7 +41,7 @@ class BellAndHiddenPagesTest extends TestCase
             ->assertSee('Mark all as read');
 
         // Every account type gets the bell, also with nothing unread.
-        $this->actingAs($family)->get(route('medixa.participants.index'))->assertOk()
+        $this->actingAs($family)->get(route('medixa.patients.index'))->assertOk()
             ->assertSee('id="mx-bell-btn"', false)
             ->assertDontSee('data-mx-bell-count', false)
             ->assertSee('No notifications yet.');
@@ -50,13 +50,13 @@ class BellAndHiddenPagesTest extends TestCase
     public function test_open_marks_read_and_goes_to_patient_and_mark_all_read(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $this->notify($owner, $patient->id);
         $this->notify($owner, $patient->id, 'Second change');
 
         $first = $owner->notifications()->first();
         $this->actingAs($owner)->get(route('medixa.notifications.open', $first->id))
-            ->assertRedirect(route('medixa.participants.show', $patient));
+            ->assertRedirect(route('medixa.patients.show', $patient));
         $this->assertNotNull($first->fresh()->read_at);
         $this->assertSame(1, $owner->unreadNotifications()->count());
 
@@ -71,7 +71,7 @@ class BellAndHiddenPagesTest extends TestCase
     public function test_notifications_page_lists_and_paginates(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         for ($i = 1; $i <= 22; $i++) {
             $this->notify($owner, $patient->id, 'Change number '.$i);
         }
@@ -91,7 +91,7 @@ class BellAndHiddenPagesTest extends TestCase
     {
         config(['medixa.features.alerts_page' => false, 'medixa.features.orders' => false]);
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $doctor = $this->userOf($owner, 'doctor', true, [$patient]);
 
         foreach ([$owner, $doctor] as $user) {
@@ -127,7 +127,7 @@ class BellAndHiddenPagesTest extends TestCase
     {
         config(['medixa.features.alerts_page' => false]);
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
 
         $this->post('/m/'.$patient->scan_token.'/alert', ['message' => 'Help'])->assertOk();
 

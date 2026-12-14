@@ -55,17 +55,17 @@ class AccountConversion
 
     private function moveTeamPatientsToTeamOwner(): void
     {
-        if (! Schema::hasTable('medixa_organisations') || ! Schema::hasColumn('medixa_participants', 'organisation_id')) {
+        if (! Schema::hasTable('medixa_organisations') || ! Schema::hasColumn('medixa_patients', 'organisation_id')) {
             return;
         }
 
-        $rows = DB::table('medixa_participants as p')
+        $rows = DB::table('medixa_patients as p')
             ->join('medixa_organisations as o', 'o.id', '=', 'p.organisation_id')
             ->whereColumn('p.owner_user_id', '!=', 'o.owner_user_id')
             ->get(['p.id', 'o.owner_user_id']);
 
         foreach ($rows as $row) {
-            DB::table('medixa_participants')->where('id', $row->id)->update(['owner_user_id' => $row->owner_user_id]);
+            DB::table('medixa_patients')->where('id', $row->id)->update(['owner_user_id' => $row->owner_user_id]);
         }
 
         if ($rows->isNotEmpty()) {
@@ -93,7 +93,7 @@ class AccountConversion
     /** @return array<int, true> owner user ids */
     private function markOwners(): array
     {
-        $ids = DB::table('medixa_participants')->distinct()->pluck('owner_user_id');
+        $ids = DB::table('medixa_patients')->distinct()->pluck('owner_user_id');
 
         if (Schema::hasTable('medixa_organisations')) {
             $ids = $ids->merge(DB::table('medixa_organisations')->pluck('owner_user_id'));
@@ -101,7 +101,7 @@ class AccountConversion
 
         // Care accounts that signed up on the website but have no access anywhere: owners (sign-up
         // creates an owner account from now on).
-        $withAccess = DB::table('medixa_participant_user')->distinct()->pluck('user_id');
+        $withAccess = DB::table('medixa_patient_user')->distinct()->pluck('user_id');
         if (Schema::hasTable('medixa_organisation_members')) {
             $withAccess = $withAccess->merge(DB::table('medixa_organisation_members')->pluck('user_id'));
         }
@@ -131,23 +131,23 @@ class AccountConversion
     /** @param array<int, true> $owners */
     private function convertGrants(array $owners): void
     {
-        $patientOwner = DB::table('medixa_participants')->pluck('owner_user_id', 'id')->map(fn ($id) => (int) $id);
+        $patientOwner = DB::table('medixa_patients')->pluck('owner_user_id', 'id')->map(fn ($id) => (int) $id);
 
         /** @var Collection<int, array{user: int, owner: int, patient: int, level: int}> $grants */
         $grants = collect();
-        foreach (DB::table('medixa_participant_user')->get(['participant_id', 'user_id', 'level']) as $row) {
-            if (! $patientOwner->has($row->participant_id)) {
+        foreach (DB::table('medixa_patient_user')->get(['patient_id', 'user_id', 'level']) as $row) {
+            if (! $patientOwner->has($row->patient_id)) {
                 continue;
             }
-            $grants->push(['user' => (int) $row->user_id, 'owner' => $patientOwner[$row->participant_id], 'patient' => (int) $row->participant_id, 'level' => (int) $row->level]);
+            $grants->push(['user' => (int) $row->user_id, 'owner' => $patientOwner[$row->patient_id], 'patient' => (int) $row->patient_id, 'level' => (int) $row->level]);
         }
 
-        if (Schema::hasTable('medixa_organisation_members') && Schema::hasColumn('medixa_participants', 'organisation_id')) {
+        if (Schema::hasTable('medixa_organisation_members') && Schema::hasColumn('medixa_patients', 'organisation_id')) {
             $members = DB::table('medixa_organisation_members as m')
                 ->join('medixa_organisations as o', 'o.id', '=', 'm.organisation_id')
                 ->get(['m.user_id', 'm.level', 'm.organisation_id', 'o.owner_user_id']);
             foreach ($members as $member) {
-                foreach (DB::table('medixa_participants')->where('organisation_id', $member->organisation_id)->pluck('id') as $pid) {
+                foreach (DB::table('medixa_patients')->where('organisation_id', $member->organisation_id)->pluck('id') as $pid) {
                     $grants->push(['user' => (int) $member->user_id, 'owner' => (int) $member->owner_user_id, 'patient' => (int) $pid, 'level' => (int) $member->level]);
                 }
             }
@@ -190,19 +190,19 @@ class AccountConversion
         }
 
         // Pivot = assignments of users only: rewrite it from what was kept.
-        $existing = DB::table('medixa_participant_user')->get(['id', 'participant_id', 'user_id']);
+        $existing = DB::table('medixa_patient_user')->get(['id', 'patient_id', 'user_id']);
         foreach ($existing as $row) {
-            if (! isset($kept[(int) $row->user_id][(int) $row->participant_id])) {
-                DB::table('medixa_participant_user')->where('id', $row->id)->delete();
+            if (! isset($kept[(int) $row->user_id][(int) $row->patient_id])) {
+                DB::table('medixa_patient_user')->where('id', $row->id)->delete();
             } else {
-                unset($kept[(int) $row->user_id][(int) $row->participant_id]);
+                unset($kept[(int) $row->user_id][(int) $row->patient_id]);
             }
         }
         $now = now();
         foreach ($kept as $userId => $patients) {
             foreach (array_keys($patients) as $pid) {
-                DB::table('medixa_participant_user')->insert([
-                    'participant_id' => $pid, 'user_id' => $userId, 'level' => null,
+                DB::table('medixa_patient_user')->insert([
+                    'patient_id' => $pid, 'user_id' => $userId, 'level' => null,
                     'granted_by' => $patientOwner[$pid] ?? null, 'created_at' => $now, 'updated_at' => $now,
                 ]);
             }
@@ -221,12 +221,12 @@ class AccountConversion
             $owner = null;
             $patients = [];
 
-            if ($invitation->participant_id) {
-                $owner = DB::table('medixa_participants')->where('id', $invitation->participant_id)->value('owner_user_id');
-                $patients = [(int) $invitation->participant_id];
+            if ($invitation->patient_id) {
+                $owner = DB::table('medixa_patients')->where('id', $invitation->patient_id)->value('owner_user_id');
+                $patients = [(int) $invitation->patient_id];
             } elseif (($invitation->organisation_id ?? null) && Schema::hasTable('medixa_organisations')) {
                 $owner = DB::table('medixa_organisations')->where('id', $invitation->organisation_id)->value('owner_user_id');
-                $patients = DB::table('medixa_participants')->where('organisation_id', $invitation->organisation_id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+                $patients = DB::table('medixa_patients')->where('organisation_id', $invitation->organisation_id)->pluck('id')->map(fn ($id) => (int) $id)->all();
             }
 
             $email = Str::lower(trim((string) $invitation->email));
@@ -260,15 +260,15 @@ class AccountConversion
                 ]);
                 DB::table('medixa_invitations')->where('id', $invitation->id)->update([
                     'kind' => 'user', 'user_id' => $userId, 'owner_id' => (int) $owner, 'role' => $role, 'can_edit' => $canEdit,
-                    'participant_id' => null, 'organisation_id' => null,
+                    'patient_id' => null, 'organisation_id' => null,
                 ]);
             }
 
             foreach ($patients as $pid) {
-                $exists = DB::table('medixa_participant_user')->where('participant_id', $pid)->where('user_id', $userId)->exists();
+                $exists = DB::table('medixa_patient_user')->where('patient_id', $pid)->where('user_id', $userId)->exists();
                 if (! $exists) {
-                    DB::table('medixa_participant_user')->insert([
-                        'participant_id' => $pid, 'user_id' => $userId, 'level' => null, 'granted_by' => (int) $owner,
+                    DB::table('medixa_patient_user')->insert([
+                        'patient_id' => $pid, 'user_id' => $userId, 'level' => null, 'granted_by' => (int) $owner,
                         'created_at' => now(), 'updated_at' => now(),
                     ]);
                 }

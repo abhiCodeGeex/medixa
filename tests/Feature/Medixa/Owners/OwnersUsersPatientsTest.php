@@ -4,8 +4,8 @@ namespace Tests\Feature\Medixa\Owners;
 
 use App\Mail\Medixa\InvitationMail;
 use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantSection;
+use App\Models\Medixa\Patient;
+use App\Models\Medixa\PatientSection;
 use App\Models\User;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,7 +36,7 @@ class OwnersUsersPatientsTest extends TestCase
     {
         config(['medixa.features.orders' => true]); // Orders is hidden while the flag is off
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $user = $this->userOf($owner, 'family', false, [$patient]);
 
         $this->actingAs($owner)->get('/care')->assertOk()
@@ -54,8 +54,8 @@ class OwnersUsersPatientsTest extends TestCase
     {
         Mail::fake();
         $owner = $this->owner(['name' => 'Sarah Owner']);
-        $a = $this->participantFor($owner);
-        $b = $this->participantFor($owner);
+        $a = $this->patientFor($owner);
+        $b = $this->patientFor($owner);
 
         $this->actingAs($owner)->get('/care/users/create')->assertOk()->assertSee($a->full_name);
 
@@ -69,7 +69,7 @@ class OwnersUsersPatientsTest extends TestCase
         $this->assertSame($owner->id, (int) $user->owner_id);
         $this->assertSame('doctor', $user->care_role);
         $this->assertTrue($user->can_edit);
-        $this->assertEqualsCanonicalizing([$a->id, $b->id], $user->assignedPatients()->pluck('medixa_participants.id')->all());
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $user->assignedPatients()->pluck('medixa_patients.id')->all());
 
         $invitation = Invitation::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertSame('user', $invitation->kind);
@@ -89,7 +89,7 @@ class OwnersUsersPatientsTest extends TestCase
         $this->get("/care/invitations/{$token}")->assertOk()->assertSee('Set password');
         $this->post("/care/invitations/{$token}/accept", [
             'name' => 'Dr Dee Smith', 'password' => 'secret123', 'password_confirmation' => 'secret123',
-        ])->assertRedirect(route('medixa.participants.index'));
+        ])->assertRedirect(route('medixa.patients.index'));
 
         $this->assertAuthenticatedAs($user->fresh());
         $this->assertNotNull($user->fresh()->email_verified_at);
@@ -101,8 +101,8 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_owner_edits_and_removes_a_user(): void
     {
         $owner = $this->owner();
-        $a = $this->participantFor($owner);
-        $b = $this->participantFor($owner);
+        $a = $this->patientFor($owner);
+        $b = $this->patientFor($owner);
         $user = $this->userOf($owner, 'carer', false, [$a]);
 
         $this->actingAs($owner)->get("/care/users/{$user->id}/edit")->assertOk();
@@ -112,7 +112,7 @@ class OwnersUsersPatientsTest extends TestCase
         $user->refresh();
         $this->assertSame('family', $user->care_role);
         $this->assertTrue($user->can_edit);
-        $this->assertSame([$b->id], $user->assignedPatients()->pluck('medixa_participants.id')->all());
+        $this->assertSame([$b->id], $user->assignedPatients()->pluck('medixa_patients.id')->all());
 
         // Another owner can't touch this user.
         $this->actingAs($this->owner())->get("/care/users/{$user->id}/edit")->assertNotFound();
@@ -165,7 +165,7 @@ class OwnersUsersPatientsTest extends TestCase
             'users' => [$u1->id, $u2->id, $stranger->id],
         ])->assertRedirect();
 
-        $patient = Participant::query()->where('first_name', 'Pat')->firstOrFail();
+        $patient = Patient::query()->where('first_name', 'Pat')->firstOrFail();
         $this->assertSame($owner->id, (int) $patient->owner_user_id);
         $this->assertEqualsCanonicalizing([$u1->id, $u2->id], $patient->users()->pluck('users.id')->all());
 
@@ -185,7 +185,7 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_each_role_sees_only_the_sections_ticked_for_it(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $family = $this->userOf($owner, 'family', false, [$patient]);
         $carer = $this->userOf($owner, 'carer', false, [$patient]);
         $doctor = $this->userOf($owner, 'doctor', false, [$patient]);
@@ -220,7 +220,7 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_show_off_hides_a_section_from_users_but_not_the_owner(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $doctor = $this->userOf($owner, 'doctor', true, [$patient]);
 
         $this->actingAs($owner)->post("/care/patients/{$patient->id}/sections/allergies/toggle")->assertRedirect();
@@ -233,7 +233,7 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_edit_profile_lets_a_user_edit_the_sections_they_see(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $editor = $this->userOf($owner, 'carer', true, [$patient]);
         $viewer = $this->userOf($owner, 'carer', false, [$patient]);
 
@@ -253,7 +253,7 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_list_sections_store_and_show_items(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
 
         $this->actingAs($owner)->get("/care/patients/{$patient->id}/sections/medications")->assertOk()->assertSee('Add medication');
 
@@ -281,7 +281,7 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_public_tick_shows_a_section_on_the_scan_page(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $patient->section('allergies')->update(['data' => ['items' => [['allergen' => 'Peanuts', 'severity' => 'Severe']]]]);
         $patient->section('medications')->update(['data' => ['items' => [['medicine' => 'SecretMed']]]]);
 
@@ -303,7 +303,7 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_care_notes_rules(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $family = $this->userOf($owner, 'family', false, [$patient]);
         $carer = $this->userOf($owner, 'carer', false, [$patient]);
 
@@ -317,23 +317,23 @@ class OwnersUsersPatientsTest extends TestCase
         $this->assertSame(0, $patient->careNotes()->count());
     }
 
-    public function test_old_participant_urls_redirect_permanently(): void
+    public function test_patient_urls_and_old_team_redirect(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
 
-        $this->actingAs($owner)->get('/care/participants')->assertStatus(301)->assertRedirect('/care/patients');
-        $this->actingAs($owner)->get("/care/participants/{$patient->id}?via=qr")->assertStatus(301)->assertRedirect("/care/patients/{$patient->id}?via=qr");
-        $this->actingAs($owner)->get("/care/participants/{$patient->id}/settings")->assertStatus(301)->assertRedirect("/care/patients/{$patient->id}/settings");
+        $this->actingAs($owner)->get('/care/patients')->assertOk();
+        $this->actingAs($owner)->get("/care/patients/{$patient->id}?via=qr")->assertOk();
+        $this->actingAs($owner)->get("/care/patients/{$patient->id}/settings")->assertOk();
         $this->actingAs($owner)->get('/care/team')->assertStatus(301)->assertRedirect('/care/users');
-        $this->assertStringEndsWith("/care/patients/{$patient->id}", route('medixa.participants.show', $patient));
+        $this->assertStringEndsWith("/care/patients/{$patient->id}", route('medixa.patients.show', $patient));
     }
 
     public function test_two_factor_is_required_for_owners_and_editing_users(): void
     {
         config(['medixa.two_factor_required_for' => ['owner', 'edit']]);
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $editor = $this->userOf($owner, 'doctor', true, [$patient]);
         $viewer = $this->userOf($owner, 'doctor', false, [$patient]);
 
@@ -345,7 +345,7 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_disabled_owner_and_their_users_are_logged_out(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $user = $this->userOf($owner, 'carer', false, [$patient]);
         $owner->forceFill(['care_disabled_at' => now()])->save();
 
@@ -356,9 +356,9 @@ class OwnersUsersPatientsTest extends TestCase
     public function test_owner_sees_hidden_section_and_users_card_on_patient_page(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $user = $this->userOf($owner, 'carer', false, [$patient], ['name' => 'Casey Carer']);
-        ParticipantSection::query()->create(['participant_id' => $patient->id, 'section_key' => 'details', 'visibility' => ['show' => false]]);
+        PatientSection::query()->create(['patient_id' => $patient->id, 'section_key' => 'details', 'visibility' => ['show' => false]]);
 
         $this->actingAs($owner)->get("/care/patients/{$patient->id}")->assertOk()
             ->assertSee('Casey Carer')->assertSee('Core patient information')->assertSee('Hidden');

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Medixa\Notifications;
 
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Notifications\Medixa\SectionAlertUpdated;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +19,7 @@ class SectionAlertNotificationsTest extends TestCase
 {
     use MedixaTestHelpers, RefreshDatabase;
 
-    private Participant $patient;
+    private Patient $patient;
 
     private User $owner;
 
@@ -36,12 +36,12 @@ class SectionAlertNotificationsTest extends TestCase
         parent::setUp();
 
         $this->owner = $this->owner(['name' => 'Sarah Owner']);
-        $this->patient = $this->participantFor($this->owner, ['first_name' => 'Alex', 'last_name' => 'Smith']);
+        $this->patient = $this->patientFor($this->owner, ['first_name' => 'Alex', 'last_name' => 'Smith']);
         $this->editor = $this->userOf($this->owner, 'doctor', true, [$this->patient], ['name' => 'Dr Edit']);
         $this->carer = $this->userOf($this->owner, 'carer', false, [$this->patient]);
         $this->family = $this->userOf($this->owner, 'family', false, [$this->patient]);
         // A user of the same owner who is not assigned this patient.
-        $this->otherPatientUser = $this->userOf($this->owner, 'carer', false, [$this->participantFor($this->owner)]);
+        $this->otherPatientUser = $this->userOf($this->owner, 'carer', false, [$this->patientFor($this->owner)]);
 
         // Family may not see Red Alerts on this patient.
         $this->patient->section('red_alerts')->update(['visibility' => ['family' => false]]);
@@ -50,7 +50,7 @@ class SectionAlertNotificationsTest extends TestCase
     private function saveRedAlerts(User $as, array $items): TestResponse
     {
         return $this->actingAs($as)->put(
-            route('medixa.participants.sections.update', [$this->patient, 'red_alerts']),
+            route('medixa.patients.sections.update', [$this->patient, 'red_alerts']),
             ['items' => $items],
         );
     }
@@ -60,7 +60,7 @@ class SectionAlertNotificationsTest extends TestCase
         Notification::fake();
 
         $this->saveRedAlerts($this->editor, [['alert' => 'Choking risk', 'what_to_do' => 'Cut food small']])
-            ->assertRedirect(route('medixa.participants.show', $this->patient));
+            ->assertRedirect(route('medixa.patients.show', $this->patient));
 
         foreach ([$this->owner, $this->carer] as $user) {
             Notification::assertSentTo($user, SectionAlertUpdated::class, function (SectionAlertUpdated $n, array $channels) use ($user): bool {
@@ -70,9 +70,9 @@ class SectionAlertNotificationsTest extends TestCase
                 return $channels === ['mail', 'database']
                     && $data['title'] === 'Dr Edit updated Red Alerts for Alex Smith'
                     && str_contains($data['body'], 'Choking risk – Cut food small')
-                    && $data['url'] === route('medixa.participants.show', $this->patient)
+                    && $data['url'] === route('medixa.patients.show', $this->patient)
                     && $mail->actionText === 'Open patient'
-                    && $mail->actionUrl === route('medixa.participants.show', $this->patient)
+                    && $mail->actionUrl === route('medixa.patients.show', $this->patient)
                     && in_array('• Choking risk – Cut food small', $mail->introLines, true);
             });
         }
@@ -102,7 +102,7 @@ class SectionAlertNotificationsTest extends TestCase
         Notification::assertNothingSent();
 
         // An empty form on an empty section is no change either.
-        $this->actingAs($this->owner)->put(route('medixa.participants.sections.update', [$this->patient, 'high_risk']), [])->assertRedirect();
+        $this->actingAs($this->owner)->put(route('medixa.patients.sections.update', [$this->patient, 'high_risk']), [])->assertRedirect();
         Notification::assertNothingSent();
     }
 
@@ -110,7 +110,7 @@ class SectionAlertNotificationsTest extends TestCase
     {
         Notification::fake();
 
-        $this->actingAs($this->owner)->put(route('medixa.participants.sections.update', [$this->patient, 'high_risk']), [
+        $this->actingAs($this->owner)->put(route('medixa.patients.sections.update', [$this->patient, 'high_risk']), [
             'blood_type' => 'O+',
             'items' => [['condition' => 'Epilepsy', 'risk_plan' => 'Midazolam']],
         ])->assertRedirect();
@@ -121,13 +121,13 @@ class SectionAlertNotificationsTest extends TestCase
         Notification::assertNotSentTo($this->owner, SectionAlertUpdated::class);
 
         Notification::fake();
-        $this->actingAs($this->editor)->delete(route('medixa.participants.sections.destroy', [$this->patient, 'high_risk']))->assertRedirect();
+        $this->actingAs($this->editor)->delete(route('medixa.patients.sections.destroy', [$this->patient, 'high_risk']))->assertRedirect();
         Notification::assertSentTo($this->owner, SectionAlertUpdated::class, fn (SectionAlertUpdated $n): bool => $n->lines === []);
         Notification::assertNotSentTo($this->editor, SectionAlertUpdated::class);
 
         // Clearing an already empty section is no change.
         Notification::fake();
-        $this->actingAs($this->editor)->delete(route('medixa.participants.sections.destroy', [$this->patient, 'high_risk']))->assertRedirect();
+        $this->actingAs($this->editor)->delete(route('medixa.patients.sections.destroy', [$this->patient, 'high_risk']))->assertRedirect();
         Notification::assertNothingSent();
     }
 
@@ -135,7 +135,7 @@ class SectionAlertNotificationsTest extends TestCase
     {
         Notification::fake();
 
-        $this->actingAs($this->owner)->put(route('medixa.participants.sections.update', [$this->patient, 'diagnosis']), ['triggers' => 'Noise'])->assertRedirect();
+        $this->actingAs($this->owner)->put(route('medixa.patients.sections.update', [$this->patient, 'diagnosis']), ['triggers' => 'Noise'])->assertRedirect();
 
         Notification::assertNothingSent();
     }

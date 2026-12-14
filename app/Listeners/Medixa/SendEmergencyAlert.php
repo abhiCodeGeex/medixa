@@ -12,9 +12,9 @@ class SendEmergencyAlert
     public function handle(EmergencyAccessed $event): void
     {
         if ($event->kind === 'alert') {
-            $this->alerts->emergencyAlert($event->participant, $event->message, $event->latitude, $event->longitude);
+            $this->alerts->emergencyAlert($event->patient, $event->message, $event->latitude, $event->longitude);
         } else {
-            $this->alerts->emergencyViewed($event->participant, $event->method);
+            $this->alerts->emergencyViewed($event->patient, $event->method);
         }
     }
 }

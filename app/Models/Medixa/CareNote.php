@@ -10,16 +10,16 @@ class CareNote extends Model
 {
     protected $table = 'medixa_care_notes';
 
-    protected $fillable = ['participant_id', 'user_id', 'category', 'body'];
+    protected $fillable = ['patient_id', 'user_id', 'category', 'body'];
 
     protected function casts(): array
     {
         return ['body' => 'encrypted'];
     }
 
-    public function participant(): BelongsTo
+    public function patient(): BelongsTo
     {
-        return $this->belongsTo(Participant::class, 'participant_id');
+        return $this->belongsTo(Patient::class, 'patient_id');
     }
 
     public function author(): BelongsTo

@@ -3,7 +3,7 @@
 namespace Tests\Feature\Medixa\Patients;
 
 use App\Models\Medixa\CareNote;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Medixa\MedixaTestHelpers;
@@ -15,7 +15,7 @@ class PatientPagesTest extends TestCase
     use MedixaTestHelpers;
     use RefreshDatabase;
 
-    private function withAlerts(Participant $patient): Participant
+    private function withAlerts(Patient $patient): Patient
     {
         $patient->section('red_alerts')->update(['data' => ['items' => [
             ['alert' => 'Seizure risk', 'what_to_do' => 'Call 000'],
@@ -33,7 +33,7 @@ class PatientPagesTest extends TestCase
     public function test_list_shows_alert_chips_and_no_role_text(): void
     {
         $owner = $this->owner();
-        $patient = $this->withAlerts($this->participantFor($owner, ['first_name' => 'Alex', 'last_name' => 'Smith']));
+        $patient = $this->withAlerts($this->patientFor($owner, ['first_name' => 'Alex', 'last_name' => 'Smith']));
         $carer = $this->userOf($owner, 'carer', true, [$patient]);
 
         $this->actingAs($owner)->get('/care/patients')->assertOk()
@@ -48,7 +48,7 @@ class PatientPagesTest extends TestCase
     public function test_list_hides_chips_of_sections_the_user_may_not_see(): void
     {
         $owner = $this->owner();
-        $patient = $this->withAlerts($this->participantFor($owner));
+        $patient = $this->withAlerts($this->patientFor($owner));
         $patient->section('red_alerts')->update(['visibility' => ['family' => false]]);
         $family = $this->userOf($owner, 'family', false, [$patient]);
 
@@ -61,7 +61,7 @@ class PatientPagesTest extends TestCase
         $owner = $this->owner();
         $patients = [];
         for ($i = 0; $i < 6; $i++) {
-            $patients[] = $this->withAlerts($this->participantFor($owner));
+            $patients[] = $this->withAlerts($this->patientFor($owner));
         }
         $carer = $this->userOf($owner, 'carer', false, $patients);
 
@@ -71,7 +71,7 @@ class PatientPagesTest extends TestCase
         $this->actingAs($carer)->get('/care/patients')->assertOk()->assertSee('Seizure risk');
         $count = count(\DB::getQueryLog());
 
-        $this->assign($carer, $this->withAlerts($this->participantFor($owner)));
+        $this->assign($carer, $this->withAlerts($this->patientFor($owner)));
         \DB::flushQueryLog();
         $this->actingAs($carer)->get('/care/patients')->assertOk();
         $this->assertSame($count, count(\DB::getQueryLog()));
@@ -80,7 +80,7 @@ class PatientPagesTest extends TestCase
     public function test_patient_page_has_filter_and_no_role_text(): void
     {
         $owner = $this->owner();
-        $patient = $this->withAlerts($this->participantFor($owner));
+        $patient = $this->withAlerts($this->patientFor($owner));
 
         $this->actingAs($owner)->get("/care/patients/{$patient->id}")->assertOk()
             ->assertDontSee('Your role:')
@@ -88,13 +88,13 @@ class PatientPagesTest extends TestCase
             ->assertSee('data-filter="all"', false)->assertSee('aria-pressed="true"', false)
             ->assertSee('data-filter="red_alerts"', false)->assertSee('Red Alerts (2)')
             ->assertSee('data-section="medications"', false)
-            ->assertSee('Full profile view')->assertSee(route('medixa.participants.full', $patient));
+            ->assertSee('Full profile view')->assertSee(route('medixa.patients.full', $patient));
     }
 
     public function test_users_see_read_only_access_panel(): void
     {
         $owner = $this->owner(['name' => 'Olive Owner']);
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $carer = $this->userOf($owner, 'carer', false, [$patient], ['name' => 'Casey Carer', 'email' => 'casey@example.com']);
         $this->userOf($owner, 'doctor', true, [$patient], ['name' => 'Dana Doctor', 'email' => 'dana@example.com']);
 
@@ -103,7 +103,7 @@ class PatientPagesTest extends TestCase
             ->assertSeeInOrder(['Olive Owner', 'Owner', 'Casey Carer', 'Dana Doctor'])
             ->assertSee('dana@example.com')->assertSee('Doctor')
             ->assertDontSee('+ Add Authorised User')->assertDontSee('Full profile view')
-            ->assertDontSee(route('medixa.participants.access.destroy', [$patient, $carer->id]));
+            ->assertDontSee(route('medixa.patients.access.destroy', [$patient, $carer->id]));
         $this->assertStringNotContainsString('name="role"', $response->getContent());
 
         // The owner keeps the editable panel.
@@ -114,10 +114,10 @@ class PatientPagesTest extends TestCase
     public function test_owner_sees_full_profile_view(): void
     {
         $owner = $this->owner();
-        $patient = $this->withAlerts($this->participantFor($owner, ['first_name' => 'Alex', 'date_of_birth' => now()->subYears(30)->subDay()]));
+        $patient = $this->withAlerts($this->patientFor($owner, ['first_name' => 'Alex', 'date_of_birth' => now()->subYears(30)->subDay()]));
         $patient->section('details')->update(['data' => ['address' => '1 Test St, Sydney']]);
         $patient->section('diagnosis')->update(['visibility' => ['show' => false]]);
-        CareNote::query()->create(['participant_id' => $patient->id, 'user_id' => $owner->id, 'category' => 'general', 'body' => 'Had a good day']);
+        CareNote::query()->create(['patient_id' => $patient->id, 'user_id' => $owner->id, 'category' => 'general', 'body' => 'Had a good day']);
         $user = $this->userOf($owner, 'carer', false, [$patient], ['name' => 'Casey Carer']);
 
         $response = $this->actingAs($owner)->get("/care/patients/{$patient->id}/full")->assertOk()
@@ -130,11 +130,11 @@ class PatientPagesTest extends TestCase
             ->assertSee('Had a good day')->assertSee('Add note')
             ->assertSee('+ Add Authorised User')->assertSee('Casey Carer')
             ->assertSee('Documents')
-            ->assertSee(route('medixa.participants.settings.update', $patient))
+            ->assertSee(route('medixa.patients.settings.update', $patient))
             ->assertSee('name="rows[medications]"', false)
             ->assertSee('name="ticks[medications][show]"', false)
             ->assertSee('name="ticks[medications][doctor]"', false)
-            ->assertSee(route('medixa.participants.sections.edit', [$patient, 'medications']));
+            ->assertSee(route('medixa.patients.sections.edit', [$patient, 'medications']));
 
         // Every section is listed, the hidden one included.
         foreach (SectionPermissions::sectionKeys() as $key) {
@@ -146,7 +146,7 @@ class PatientPagesTest extends TestCase
     public function test_inline_toggle_uses_the_section_settings_request(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
 
         // What the full view's row form posts: only that row, unticked boxes = off.
         $this->actingAs($owner)->put("/care/patients/{$patient->id}/settings", [
@@ -171,7 +171,7 @@ class PatientPagesTest extends TestCase
     public function test_users_and_other_owners_get_403_on_full_view(): void
     {
         $owner = $this->owner();
-        $patient = $this->participantFor($owner);
+        $patient = $this->patientFor($owner);
         $doctor = $this->userOf($owner, 'doctor', true, [$patient]);
 
         $this->actingAs($doctor)->get("/care/patients/{$patient->id}/full")->assertForbidden();

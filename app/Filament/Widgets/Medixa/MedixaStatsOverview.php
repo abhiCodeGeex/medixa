@@ -5,7 +5,7 @@ namespace App\Filament\Widgets\Medixa;
 use App\Filament\Resources\Medixa\Orders\OrderResource;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\Order;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -30,8 +30,8 @@ class MedixaStatsOverview extends StatsOverviewWidget
         $stats = [
             Stat::make('Owners', number_format(User::query()->where('care_account', User::CARE_OWNER)->count())),
             Stat::make('Users', number_format(User::query()->where('care_account', User::CARE_USER)->count())),
-            Stat::make('Patients', number_format(Participant::query()->count())),
-            Stat::make('Active IDs', number_format(Participant::query()->where('id_active', true)->count())),
+            Stat::make('Patients', number_format(Patient::query()->count())),
+            Stat::make('Active IDs', number_format(Patient::query()->where('id_active', true)->count())),
             Stat::make('Scans (7 days)', number_format(AccessLog::query()
                 ->where('action', 'scan')
                 ->where('created_at', '>=', now()->subDays(7))

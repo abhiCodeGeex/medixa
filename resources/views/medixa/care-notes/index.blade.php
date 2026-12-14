@@ -8,29 +8,29 @@
 @endpush
 
 @section('content')
-    @if ($participants->isEmpty())
+    @if ($patients->isEmpty())
         <div class="mx-card"><p class="mx-muted">You don't have access to any patient's care notes yet.</p></div>
     @else
         <form method="get" action="{{ route('medixa.care-notes.index') }}" class="mx-card mx-filter">
             <div class="mx-field">
-                <label for="participant">Patient</label>
-                <select id="participant" name="participant">
+                <label for="patient">Patient</label>
+                <select id="patient" name="patient">
                     <option value="">All patients</option>
-                    @foreach ($participants as $p)
+                    @foreach ($patients as $p)
                         <option value="{{ $p->id }}" @selected($selected === $p->id)>{{ $p->full_name }}</option>
                     @endforeach
                 </select>
             </div>
             <button type="submit" class="mx-btn mx-btn-soft">Filter</button>
             @if ($selected)
-                <a href="{{ route('medixa.participants.notes.index', $selected) }}" class="mx-btn mx-btn-primary">Open / add notes</a>
+                <a href="{{ route('medixa.patients.notes.index', $selected) }}" class="mx-btn mx-btn-primary">Open / add notes</a>
             @endif
         </form>
 
         <div class="mx-card">
             <h2>Latest notes</h2>
             @forelse ($notes as $note)
-                @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'showParticipant' => true])
+                @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'showPatient' => true])
             @empty
                 <p class="mx-muted">No care notes yet.</p>
             @endforelse

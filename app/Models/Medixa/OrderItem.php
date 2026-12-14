@@ -9,16 +9,16 @@ class OrderItem extends Model
 {
     protected $table = 'medixa_order_items';
 
-    protected $fillable = ['order_id', 'participant_id', 'product', 'quantity', 'unit_cents', 'line_cents'];
+    protected $fillable = ['order_id', 'patient_id', 'product', 'quantity', 'unit_cents', 'line_cents'];
 
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id');
     }
 
-    public function participant(): BelongsTo
+    public function patient(): BelongsTo
     {
-        return $this->belongsTo(Participant::class, 'participant_id');
+        return $this->belongsTo(Patient::class, 'patient_id');
     }
 
     public function productName(): string

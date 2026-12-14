@@ -5,7 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Creates short links, shared by ScanLink profile QR codes and Medixa participant IDs.
+ * Creates short links, shared by ScanLink profile QR codes and Medixa patient IDs.
  *
  * 1. The separate TinyURL service (tinyurl-service/, TINYURL_SERVICE_URL + TINYURL_SERVICE_KEY)
  *    when configured: POST /api/v1/short-urls {url, external_id}. It returns the existing link

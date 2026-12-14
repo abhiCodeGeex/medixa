@@ -22,16 +22,16 @@ class DashboardTest extends TestCase
     public function test_dashboard_shows_only_accessible_patients_and_stats(): void
     {
         $user = $this->careUser(['name' => 'Jordan Lee']);
-        $mine = $this->participantFor($user, ['first_name' => 'Alice', 'last_name' => 'Walker']);
-        $inactive = $this->participantFor($user, ['first_name' => 'Ben', 'last_name' => 'Inactive', 'status' => 'inactive']);
-        $shared = $this->participantFor($user, ['first_name' => 'Cara', 'last_name' => 'Shared', 'status' => 'needs_attention', 'id_active' => false]);
-        $other = $this->participantFor(null, ['first_name' => 'Zed', 'last_name' => 'Stranger']);
+        $mine = $this->patientFor($user, ['first_name' => 'Alice', 'last_name' => 'Walker']);
+        $inactive = $this->patientFor($user, ['first_name' => 'Ben', 'last_name' => 'Inactive', 'status' => 'inactive']);
+        $shared = $this->patientFor($user, ['first_name' => 'Cara', 'last_name' => 'Shared', 'status' => 'needs_attention', 'id_active' => false]);
+        $other = $this->patientFor(null, ['first_name' => 'Zed', 'last_name' => 'Stranger']);
 
-        CareNote::query()->create(['participant_id' => $mine->id, 'user_id' => $user->id, 'category' => 'general', 'body' => 'a']);
-        CareNote::query()->create(['participant_id' => $shared->id, 'user_id' => $user->id, 'category' => 'general', 'body' => 'b']);
-        $old = CareNote::query()->create(['participant_id' => $mine->id, 'user_id' => $user->id, 'category' => 'general', 'body' => 'c']);
+        CareNote::query()->create(['patient_id' => $mine->id, 'user_id' => $user->id, 'category' => 'general', 'body' => 'a']);
+        CareNote::query()->create(['patient_id' => $shared->id, 'user_id' => $user->id, 'category' => 'general', 'body' => 'b']);
+        $old = CareNote::query()->create(['patient_id' => $mine->id, 'user_id' => $user->id, 'category' => 'general', 'body' => 'c']);
         $old->forceFill(['created_at' => now()->subDays(2)])->save();
-        CareNote::query()->create(['participant_id' => $other->id, 'user_id' => $other->owner_user_id, 'category' => 'general', 'body' => 'd']);
+        CareNote::query()->create(['patient_id' => $other->id, 'user_id' => $other->owner_user_id, 'category' => 'general', 'body' => 'd']);
 
         $response = $this->actingAs($user)->get('/care')->assertOk();
 
@@ -40,7 +40,7 @@ class DashboardTest extends TestCase
             ->assertDontSee('Zed Stranger')
             ->assertSee('Add patient')
             ->assertSee('Never');
-        $this->assertSame(3, $response->viewData('participantCount'));
+        $this->assertSame(3, $response->viewData('patientCount'));
         $this->assertSame(1, $response->viewData('activeIds'));   // Alice only (Ben inactive, Cara id off)
         $this->assertSame(2, $response->viewData('notesToday'));
     }
@@ -48,8 +48,8 @@ class DashboardTest extends TestCase
     public function test_search_filters_the_list(): void
     {
         $user = $this->careUser();
-        $this->participantFor($user, ['first_name' => 'Alice', 'last_name' => 'Walker']);
-        $this->participantFor($user, ['first_name' => 'Bob', 'last_name' => 'Jones']);
+        $this->patientFor($user, ['first_name' => 'Alice', 'last_name' => 'Walker']);
+        $this->patientFor($user, ['first_name' => 'Bob', 'last_name' => 'Jones']);
 
         $this->actingAs($user)->get('/care?q=walk')->assertOk()
             ->assertSee('Alice Walker')->assertDontSee('Bob Jones');

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Medixa;
 
-use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
+use App\Models\Medixa\Patient;
+use App\Models\Medixa\PatientAccess;
 use App\Models\User;
 
 /** Shared helpers for Medixa feature tests (owners, users, patients). */
@@ -21,11 +21,11 @@ trait MedixaTestHelpers
     }
 
     /** A patient owned by a new (or given) owner. */
-    protected function participantFor(?User $owner = null, array $attributes = []): Participant
+    protected function patientFor(?User $owner = null, array $attributes = []): Patient
     {
         $owner ??= $this->owner();
 
-        return Participant::factory()->create(['owner_user_id' => $owner->id] + $attributes);
+        return Patient::factory()->create(['owner_user_id' => $owner->id] + $attributes);
     }
 
     /** A user of $owner with a role and Edit Profile, assigned to the given patients. */
@@ -40,38 +40,38 @@ trait MedixaTestHelpers
     }
 
     /** Assign a patient to a user (role and Edit Profile are on the user). */
-    protected function assign(User $user, Participant $participant): ParticipantAccess
+    protected function assign(User $user, Patient $patient): PatientAccess
     {
-        return ParticipantAccess::query()->firstOrCreate(
-            ['participant_id' => $participant->id, 'user_id' => $user->id],
-            ['granted_by' => $participant->owner_user_id],
+        return PatientAccess::query()->firstOrCreate(
+            ['patient_id' => $patient->id, 'user_id' => $user->id],
+            ['granted_by' => $patient->owner_user_id],
         );
     }
 
     /** Make $user a user of the patient's owner (role from a former level) and assign the patient. */
-    protected function grant(User $user, Participant $participant, int $level): ParticipantAccess
+    protected function grant(User $user, Patient $patient, int $level): PatientAccess
     {
         [$role, $canEdit] = \App\Services\Medixa\AccountConversion::roleForLevel($level);
         $user->forceFill([
-            'care_account' => User::CARE_USER, 'owner_id' => $participant->owner_user_id,
+            'care_account' => User::CARE_USER, 'owner_id' => $patient->owner_user_id,
             'care_role' => $role, 'can_edit' => $canEdit,
         ])->save();
 
-        return $this->assign($user, $participant);
+        return $this->assign($user, $patient);
     }
 
     /**
      * Former levels mapped to the new model (spec section 6): 4 -> the patient's owner,
      * 3 -> Doctor + Edit Profile, 2 -> Carer, 1 -> Family.
      */
-    protected function userWithLevel(Participant $participant, int $level): User
+    protected function userWithLevel(Patient $patient, int $level): User
     {
         if ($level >= 4) {
-            return $participant->owner;
+            return $patient->owner;
         }
 
         [$role, $canEdit] = \App\Services\Medixa\AccountConversion::roleForLevel($level);
 
-        return $this->userOf($participant->owner, $role, $canEdit, [$participant]);
+        return $this->userOf($patient->owner, $role, $canEdit, [$patient]);
     }
 }

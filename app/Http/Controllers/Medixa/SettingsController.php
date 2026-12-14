@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -17,7 +17,7 @@ class SettingsController extends Controller
     {
         $user = $request->user();
 
-        $patients = Participant::query()->accessibleBy($user)
+        $patients = Patient::query()->accessibleBy($user)
             ->orderBy('first_name')->orderBy('last_name')
             ->get();
 

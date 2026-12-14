@@ -125,7 +125,7 @@ class OrderResource extends Resource
                     ])
                     ->schema([
                         TextEntry::make('product')->formatStateUsing(fn ($state, OrderItem $record): string => $record->productName()),
-                        TextEntry::make('participant.full_name')->placeholder('-'),
+                        TextEntry::make('patient.full_name')->placeholder('-'),
                         TextEntry::make('quantity'),
                         TextEntry::make('unit_cents')->formatStateUsing(fn ($state): string => Order::money((int) $state)),
                         TextEntry::make('line_cents')->formatStateUsing(fn ($state): string => Order::money((int) $state)),

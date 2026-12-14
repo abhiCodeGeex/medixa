@@ -25,7 +25,7 @@ class OrderConfirmationMail extends Mailable
     public function content(): Content
     {
         return new Content(view: 'medixa.mail.order-confirmation', with: [
-            'order' => $this->order->loadMissing('items.participant'),
+            'order' => $this->order->loadMissing('items.patient'),
             'url' => route('medixa.orders.show', $this->order),
         ]);
     }

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Medixa\Devices;
 
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -37,36 +37,36 @@ class ShortLinksTest extends TestCase
         ]);
     }
 
-    public function test_a_new_participant_gets_qr_and_wristband_short_links(): void
+    public function test_a_new_patient_gets_qr_and_wristband_short_links(): void
     {
         $this->connectService();
-        $participant = $this->participantFor()->fresh();
+        $patient = $this->patientFor()->fresh();
 
-        $this->assertStringStartsWith('http://s.test/', $participant->qr_short_url);
-        $this->assertStringStartsWith('http://s.test/', $participant->nfc_short_url);
-        $this->assertNotSame($participant->qr_short_url, $participant->nfc_short_url);
+        $this->assertStringStartsWith('http://s.test/', $patient->qr_short_url);
+        $this->assertStringStartsWith('http://s.test/', $patient->nfc_short_url);
+        $this->assertNotSame($patient->qr_short_url, $patient->nfc_short_url);
 
-        // The service got the real scan links, tagged with the participant.
-        Http::assertSent(fn (Request $r) => $r['url'] === $participant->scanUrl() && $r['external_id'] === 'medixa-participant-'.$participant->id.'-qr'
+        // The service got the real scan links, tagged with the patient.
+        Http::assertSent(fn (Request $r) => $r['url'] === $patient->scanUrl() && $r['external_id'] === 'medixa-patient-'.$patient->id.'-qr'
             && $r->hasHeader('Authorization', 'Bearer test-key'));
-        Http::assertSent(fn (Request $r) => $r['url'] === $participant->scanUrl().'?t=nfc' && $r['external_id'] === 'medixa-participant-'.$participant->id.'-nfc');
+        Http::assertSent(fn (Request $r) => $r['url'] === $patient->scanUrl().'?t=nfc' && $r['external_id'] === 'medixa-patient-'.$patient->id.'-nfc');
 
         // Devices page and ID card show and write the short links.
-        $this->actingAs($participant->owner)->get(route('medixa.devices.index'))
-            ->assertOk()->assertSee($participant->qr_short_url)->assertSee('data-nfc-write="'.$participant->nfc_short_url.'"', false);
-        $this->actingAs($participant->owner)->get(route('medixa.devices.card', $participant))
-            ->assertOk()->assertSee($participant->nfc_short_url);
+        $this->actingAs($patient->owner)->get(route('medixa.devices.index'))
+            ->assertOk()->assertSee($patient->qr_short_url)->assertSee('data-nfc-write="'.$patient->nfc_short_url.'"', false);
+        $this->actingAs($patient->owner)->get(route('medixa.devices.card', $patient))
+            ->assertOk()->assertSee($patient->nfc_short_url);
     }
 
     public function test_replacing_the_id_makes_new_short_links(): void
     {
         $this->connectService();
-        $participant = $this->participantFor()->fresh();
-        $oldQr = $participant->qr_short_url;
+        $patient = $this->patientFor()->fresh();
+        $oldQr = $patient->qr_short_url;
 
-        $this->actingAs($participant->owner)->post(route('medixa.devices.replace', $participant))->assertRedirect();
+        $this->actingAs($patient->owner)->post(route('medixa.devices.replace', $patient))->assertRedirect();
 
-        $fresh = $participant->fresh();
+        $fresh = $patient->fresh();
         $this->assertNotSame($oldQr, $fresh->qr_short_url);
         $this->assertNotNull($fresh->qr_short_url);
         Http::assertSent(fn (Request $r) => $r['url'] === $fresh->scanUrl());
@@ -76,11 +76,11 @@ class ShortLinksTest extends TestCase
     {
         config(['scanlink.tinyurl_service.url' => null, 'scanlink.tinyurl_service.key' => null, 'scanlink.short_url_api_token' => null]);
         Http::fake();
-        $participant = $this->participantFor()->fresh();
+        $patient = $this->patientFor()->fresh();
 
-        $this->assertNull($participant->qr_short_url);
-        $this->assertSame($participant->scanUrl(), $participant->qrLink());
-        $this->assertSame($participant->scanUrl().'?t=nfc', $participant->nfcLink());
+        $this->assertNull($patient->qr_short_url);
+        $this->assertSame($patient->scanUrl(), $patient->qrLink());
+        $this->assertSame($patient->scanUrl().'?t=nfc', $patient->nfcLink());
         Http::assertNothingSent();
     }
 
@@ -89,23 +89,23 @@ class ShortLinksTest extends TestCase
         config(['scanlink.tinyurl_service.url' => 'http://tinyurl.test', 'scanlink.tinyurl_service.key' => 'test-key']);
         Http::fake(['tinyurl.test/*' => Http::response(['message' => 'down'], 503)]);
 
-        $participant = $this->participantFor()->fresh();
+        $patient = $this->patientFor()->fresh();
 
-        $this->assertNull($participant->qr_short_url);
-        $this->assertSame($participant->scanUrl(), $participant->qrLink());
-        $this->actingAs($participant->owner)->get(route('medixa.devices.index'))->assertOk()->assertSee($participant->scanUrl());
+        $this->assertNull($patient->qr_short_url);
+        $this->assertSame($patient->scanUrl(), $patient->qrLink());
+        $this->actingAs($patient->owner)->get(route('medixa.devices.index'))->assertOk()->assertSee($patient->scanUrl());
     }
 
     public function test_the_backfill_command_fills_missing_links(): void
     {
         config(['scanlink.tinyurl_service.url' => null, 'scanlink.tinyurl_service.key' => null, 'scanlink.short_url_api_token' => null]);
-        $participant = $this->participantFor();
-        $this->assertNull($participant->fresh()->qr_short_url);
+        $patient = $this->patientFor();
+        $this->assertNull($patient->fresh()->qr_short_url);
 
         $this->connectService();
         $this->artisan('medixa:short-links')->assertSuccessful();
 
-        $this->assertNotNull($participant->fresh()->qr_short_url);
-        $this->assertNotNull($participant->fresh()->nfc_short_url);
+        $this->assertNotNull($patient->fresh()->qr_short_url);
+        $this->assertNotNull($patient->fresh()->nfc_short_url);
     }
 }

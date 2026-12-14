@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Medixa Phase 1 completion:
- * - organisations (provider accounts) with members holding a level on all the organisation's participants;
+ * - organisations (provider accounts) with members holding a level on all the organisation's patients;
  * - template-wide section settings (enabled + default permission matrix), editable in admin;
  * - alert subscriptions and web-push subscriptions (mobile app / watch-ready alerts);
  * - ID product orders (QR cards, NFC wristbands) with Stripe or invoice payment.
@@ -34,18 +34,18 @@ return new class extends Migration
             $table->unique(['organisation_id', 'user_id']);
         });
 
-        Schema::table('medixa_participants', function (Blueprint $table) {
+        Schema::table('medixa_patients', function (Blueprint $table) {
             $table->foreignId('organisation_id')->nullable()->after('owner_user_id')
                 ->constrained('medixa_organisations')->nullOnDelete();
         });
 
-        // Invitations can be to one participant OR to a whole organisation (team).
+        // Invitations can be to one patient OR to a whole organisation (team).
         Schema::table('medixa_invitations', function (Blueprint $table) {
-            $table->foreignId('organisation_id')->nullable()->after('participant_id')
+            $table->foreignId('organisation_id')->nullable()->after('patient_id')
                 ->constrained('medixa_organisations')->cascadeOnDelete();
         });
         Schema::table('medixa_invitations', function (Blueprint $table) {
-            $table->unsignedBigInteger('participant_id')->nullable()->change();
+            $table->unsignedBigInteger('patient_id')->nullable()->change();
         });
 
         Schema::create('medixa_template_sections', function (Blueprint $table) {
@@ -60,7 +60,7 @@ return new class extends Migration
 
         Schema::create('medixa_alert_subscriptions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('participant_id')->constrained('medixa_participants')->cascadeOnDelete();
+            $table->foreignId('patient_id')->constrained('medixa_patients')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->boolean('on_scan')->default(false);           // a logged-in user scanned the ID
             $table->boolean('on_emergency')->default(true);       // public emergency view / "alert carers"
@@ -68,7 +68,7 @@ return new class extends Migration
             $table->boolean('via_email')->default(true);
             $table->boolean('via_push')->default(true);
             $table->timestamps();
-            $table->unique(['participant_id', 'user_id']);
+            $table->unique(['patient_id', 'user_id']);
         });
 
         Schema::create('medixa_push_subscriptions', function (Blueprint $table) {
@@ -111,7 +111,7 @@ return new class extends Migration
         Schema::create('medixa_order_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')->constrained('medixa_orders')->cascadeOnDelete();
-            $table->foreignId('participant_id')->nullable()->constrained('medixa_participants')->nullOnDelete();
+            $table->foreignId('patient_id')->nullable()->constrained('medixa_patients')->nullOnDelete();
             $table->string('product', 32); // keys of config('medixa.products')
             $table->unsignedSmallInteger('quantity')->default(1);
             $table->unsignedInteger('unit_cents');
@@ -130,7 +130,7 @@ return new class extends Migration
         Schema::table('medixa_invitations', function (Blueprint $table) {
             $table->dropConstrainedForeignId('organisation_id');
         });
-        Schema::table('medixa_participants', function (Blueprint $table) {
+        Schema::table('medixa_patients', function (Blueprint $table) {
             $table->dropConstrainedForeignId('organisation_id');
         });
         Schema::dropIfExists('medixa_organisation_members');

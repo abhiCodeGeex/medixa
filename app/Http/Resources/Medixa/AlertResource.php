@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
- * A database notification (Medixa ParticipantAlert or any other) as an alert.
+ * A database notification (Medixa PatientAlert or any other) as an alert.
  *
  * @mixin DatabaseNotification
  */
@@ -22,8 +22,7 @@ class AlertResource extends JsonResource
             'type' => $data['alert_type'] ?? class_basename((string) $this->type),
             'title' => $data['title'] ?? 'Alert',
             'body' => $data['body'] ?? null,
-            'patient_id' => isset($data['participant_id']) ? (int) $data['participant_id'] : null,
-            'participant_id' => isset($data['participant_id']) ? (int) $data['participant_id'] : null,
+            'patient_id' => isset($data['patient_id']) ? (int) $data['patient_id'] : null,
             'url' => $data['url'] ?? null,
             'map_url' => $data['map_url'] ?? null,
             'read' => $this->read_at !== null,

@@ -69,7 +69,7 @@ class InvitationController extends Controller
         $request->session()->regenerate();
 
         return $invitation->kind === Invitation::KIND_USER
-            ? redirect()->route('medixa.participants.index')->with('status', 'Welcome! These are the patients assigned to you.')
+            ? redirect()->route('medixa.patients.index')->with('status', 'Welcome! These are the patients assigned to you.')
             : redirect()->route('medixa.dashboard')->with('status', 'Welcome! Your owner account is ready.');
     }
 

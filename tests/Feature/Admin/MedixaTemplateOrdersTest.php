@@ -3,14 +3,14 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\AdminRole;
-use App\Filament\Pages\Medixa\ParticipantTemplate;
+use App\Filament\Pages\Medixa\PatientTemplate;
 use App\Filament\Resources\Medixa\Orders\OrderResource;
 use App\Filament\Resources\Medixa\Orders\Pages\ListOrders;
 use App\Filament\Resources\Medixa\Orders\Pages\ViewOrder;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\Order;
 use App\Models\Medixa\OrderItem;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\Medixa\TemplateSection;
 use App\Models\User;
 use App\Services\Medixa\SectionPermissions;
@@ -49,7 +49,7 @@ class MedixaTemplateOrdersTest extends TestCase
         ]);
         OrderItem::query()->create([
             'order_id' => $order->id,
-            'participant_id' => Participant::factory()->create()->id,
+            'patient_id' => Patient::factory()->create()->id,
             'product' => 'nfc_wristband',
             'quantity' => 1,
             'unit_cents' => 2900,
@@ -82,7 +82,7 @@ class MedixaTemplateOrdersTest extends TestCase
         $sortsBefore = TemplateSection::query()->pluck('sort', 'section_key')->all();
         $this->assertSame('high_risk', $orderBefore[0]);
 
-        Livewire::test(ParticipantTemplate::class)
+        Livewire::test(PatientTemplate::class)
             ->assertSet('data.sections.allergies.visibility.show', true)
             ->assertSet('data.sections.allergies.visibility.public', false)
             ->assertSet('data.sections.allergies.visibility.doctor', true)
@@ -108,13 +108,13 @@ class MedixaTemplateOrdersTest extends TestCase
         $this->assertNotNull($row->updated_by);
         // Untouched sections keep the config defaults (nothing stored).
         $this->assertNull(TemplateSection::query()->where('section_key', 'medications')->value('visibility'));
-        $this->assertDatabaseHas('medixa_access_logs', ['action' => 'template_changed', 'participant_id' => null]);
+        $this->assertDatabaseHas('medixa_access_logs', ['action' => 'template_changed', 'patient_id' => null]);
 
         // A patient without its own ticks follows the template.
-        $patient = Participant::factory()->create();
+        $patient = Patient::factory()->create();
         $this->assertTrue(app(SectionPermissions::class)->visibilityFor($patient, 'allergies')['public']);
 
-        $this->assertFalse(method_exists(ParticipantTemplate::class, 'resetSection'));
+        $this->assertFalse(method_exists(PatientTemplate::class, 'resetSection'));
     }
 
     public function test_support_and_portal_users_cannot_open_template_or_orders(): void
@@ -189,6 +189,6 @@ class MedixaTemplateOrdersTest extends TestCase
         Livewire::test(ListOrders::class)->callTableAction('cancelOrder', $other);
         $this->assertSame('cancelled', $other->fresh()->status);
 
-        $this->assertSame(4, AccessLog::query()->where('action', 'order_status')->whereNull('participant_id')->count());
+        $this->assertSame(4, AccessLog::query()->where('action', 'order_status')->whereNull('patient_id')->count());
     }
 }

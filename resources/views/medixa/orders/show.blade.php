@@ -92,7 +92,7 @@
         @foreach ($order->items as $item)
             <tr>
                 <td>{{ $item->productName() }}</td>
-                <td>{{ $item->participant?->full_name ?? '-' }}</td>
+                <td>{{ $item->patient?->full_name ?? '-' }}</td>
                 <td>{{ $item->quantity }}</td>
                 <td>{{ $money($item->unit_cents) }}</td>
                 <td>{{ $money($item->line_cents) }}</td>

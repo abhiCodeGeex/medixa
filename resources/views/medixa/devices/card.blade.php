@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
-    <title>ID card · {{ $participant->full_name }} · {{ config('medixa.brand.name') }}</title>
+    <title>ID card · {{ $patient->full_name }} · {{ config('medixa.brand.name') }}</title>
     <link rel="icon" href="{{ config('medixa.brand.icon') }}" type="image/svg+xml">
     @include('medixa.layouts.partials.styles')
     <style>
@@ -41,21 +41,21 @@
 <div class="mx-card-sheet">
     <div class="mx-card-toolbar mx-no-print">
         <button type="button" class="mx-btn mx-btn-primary" onclick="window.print()">Print ID card</button>
-        <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.qr', ['participant' => $participant, 'download' => 1]) }}">Download QR (SVG)</a>
+        <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.qr', ['patient' => $patient, 'download' => 1]) }}">Download QR (SVG)</a>
         <a class="mx-btn mx-btn-soft" href="{{ route('medixa.devices.index') }}">Back to devices</a>
     </div>
 
-    @unless ($participant->id_active)
+    @unless ($patient->id_active)
         <div class="mx-card mx-no-print" style="border-left:4px solid #b42318;margin-bottom:16px">This ID is deactivated - scanning this card shows "This ID is not active" until you reactivate it.</div>
     @endunless
 
     <div class="mx-id-cards">
         <div class="mx-id mx-id-front">
             <div class="mx-id-brand">MEDIXA <span>ID</span></div>
-            @if ($participant->photoUrl())
-                <div class="mx-id-photo"><img src="{{ $participant->photoUrl() }}" alt="Photo of {{ $participant->full_name }}"></div>
+            @if ($patient->photoUrl())
+                <div class="mx-id-photo"><img src="{{ $patient->photoUrl() }}" alt="Photo of {{ $patient->full_name }}"></div>
             @endif
-            <div class="mx-id-name">{{ $participant->full_name }}</div>
+            <div class="mx-id-name">{{ $patient->full_name }}</div>
             <div class="mx-id-role">Patient</div>
             <div class="mx-id-qr">{!! $qrSvg !!}</div>
             <div class="mx-id-site">medixa.com.au</div>
@@ -71,13 +71,13 @@
         <h2 style="margin-top:0;font-size:18px">NFC wristband</h2>
         <p>Write this link to an NTAG213/215 tag: <code>{{ $nfcLink }}</code></p>
         <div data-nfc-supported hidden>
-            <button type="button" class="mx-btn mx-btn-primary" data-nfc-write="{{ $nfcLink }}" data-nfc-name="{{ $participant->full_name }}">Write to NFC tag</button>
+            <button type="button" class="mx-btn mx-btn-primary" data-nfc-write="{{ $nfcLink }}" data-nfc-name="{{ $patient->full_name }}">Write to NFC tag</button>
             <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mx-nfc-lock"> Lock tag (permanent)</label>
             <div id="mx-nfc-status" role="status" aria-live="polite" hidden style="margin-top:12px;padding:10px;border-left:4px solid #0B52CC;background:#f4f7fa;border-radius:6px"></div>
         </div>
         <p class="mx-muted" data-nfc-unsupported>Use any NFC writer app and add a single URL / URI record (or open this page in Chrome on Android to write it from the browser). The QR code on the card opens: {{ $qrLink }}</p>
         @if (Route::has('medixa.orders.create') && config('medixa.features.orders', false))
-            <p style="margin-bottom:0"><a class="mx-btn mx-btn-soft" href="{{ route('medixa.orders.create', ['participant' => $participant->id]) }}">Order card / wristband</a></p>
+            <p style="margin-bottom:0"><a class="mx-btn mx-btn-soft" href="{{ route('medixa.orders.create', ['patient' => $patient->id]) }}">Order card / wristband</a></p>
         @endif
     </div>
 </div>

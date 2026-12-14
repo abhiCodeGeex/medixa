@@ -5,7 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CareNoteController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\Middleware\EnsureApiAccountReady;
-use App\Http\Controllers\Api\V1\ParticipantController;
+use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\ScanController;
 use Illuminate\Support\Facades\Route;
@@ -22,16 +22,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
 
-        // Patients (docs/owners-patients-spec.md, section 8). /participants/... are kept as aliases.
-        foreach (['patients' => 'patients', 'participants' => 'participants'] as $uri => $name) {
-            Route::get("/{$uri}", [ParticipantController::class, 'index'])->name("{$name}.index");
-            Route::get("/{$uri}/{participant}", [ParticipantController::class, 'show'])->whereNumber('participant')->name("{$name}.show");
-            Route::get("/{$uri}/{participant}/photo", [ParticipantController::class, 'photo'])->whereNumber('participant')->name("{$name}.photo");
-            Route::get("/{$uri}/{participant}/care-notes", [CareNoteController::class, 'index'])->whereNumber('participant')
-                ->name($uri === 'patients' ? 'patients.care-notes.index' : 'care-notes.index');
-            Route::post("/{$uri}/{participant}/care-notes", [CareNoteController::class, 'store'])->whereNumber('participant')
-                ->name($uri === 'patients' ? 'patients.care-notes.store' : 'care-notes.store');
-        }
+        // Patients (docs/owners-patients-spec.md, section 8).
+        Route::get('/patients', [PatientController::class, 'index'])->name('patients.index');
+        Route::get('/patients/{patient}', [PatientController::class, 'show'])->whereNumber('patient')->name('patients.show');
+        Route::get('/patients/{patient}/photo', [PatientController::class, 'photo'])->whereNumber('patient')->name('patients.photo');
+        Route::get('/patients/{patient}/care-notes', [CareNoteController::class, 'index'])->whereNumber('patient')->name('patients.care-notes.index');
+        Route::post('/patients/{patient}/care-notes', [CareNoteController::class, 'store'])->whereNumber('patient')->name('patients.care-notes.store');
 
         Route::post('/scan', [ScanController::class, 'resolve'])->middleware('throttle:30,1')->name('scan');
 

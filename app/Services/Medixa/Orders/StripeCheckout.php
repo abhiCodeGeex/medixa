@@ -28,8 +28,8 @@ class StripeCheckout
 
         foreach ($order->items as $item) {
             $name = $item->productName();
-            if ($item->participant) {
-                $name .= ' - '.$item->participant->full_name;
+            if ($item->patient) {
+                $name .= ' - '.$item->patient->full_name;
             }
 
             $lineItems[] = [

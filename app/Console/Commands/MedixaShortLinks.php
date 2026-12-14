@@ -2,13 +2,13 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Medixa\Participant;
-use App\Services\Medixa\ParticipantLinks;
+use App\Models\Medixa\Patient;
+use App\Services\Medixa\PatientLinks;
 use App\Services\ShortUrlClient;
 use Illuminate\Console\Command;
 
 /**
- * Makes QR and wristband short links for participants that don't have them yet
+ * Makes QR and wristband short links for patients that don't have them yet
  * (e.g. created before the TinyURL service was connected). Safe to re-run.
  */
 class MedixaShortLinks extends Command
@@ -17,7 +17,7 @@ class MedixaShortLinks extends Command
 
     protected $description = 'Create TinyURL short links for Medixa patient QR codes and NFC wristbands';
 
-    public function handle(ShortUrlClient $client, ParticipantLinks $links): int
+    public function handle(ShortUrlClient $client, PatientLinks $links): int
     {
         if (! $client->isConfigured()) {
             $this->error('No shortener configured. Set TINYURL_SERVICE_URL and TINYURL_SERVICE_KEY (or SCANLINK_SHORT_URL_API_TOKEN), then run `php artisan config:clear`.');
@@ -25,18 +25,18 @@ class MedixaShortLinks extends Command
             return self::FAILURE;
         }
 
-        $query = Participant::query();
+        $query = Patient::query();
         if ($this->option('force')) {
-            Participant::query()->update(['qr_short_url' => null, 'nfc_short_url' => null]);
+            Patient::query()->update(['qr_short_url' => null, 'nfc_short_url' => null]);
         } else {
             $query->where(fn ($q) => $q->whereNull('qr_short_url')->orWhereNull('nfc_short_url'));
         }
 
         $done = 0;
         $failed = 0;
-        $query->orderBy('id')->chunkById(100, function ($participants) use ($links, &$done, &$failed): void {
-            foreach ($participants as $participant) {
-                $links->ensure($participant, force: true) ? $done++ : $failed++;
+        $query->orderBy('id')->chunkById(100, function ($patients) use ($links, &$done, &$failed): void {
+            foreach ($patients as $patient) {
+                $links->ensure($patient, force: true) ? $done++ : $failed++;
             }
         });
 

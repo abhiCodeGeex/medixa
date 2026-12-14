@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
@@ -13,25 +13,25 @@ use Illuminate\View\View;
 /** Per patient: Show toggle and the Public / Family / Carer / Doctor ticks of every section (owner only). */
 class SectionSettingsController extends Controller
 {
-    public function edit(Request $request, Participant $participant): View
+    public function edit(Request $request, Patient $patient): View
     {
-        $perms = $this->authorizeManage($request, $participant);
-        $participant->load('sections');
+        $perms = $this->authorizeManage($request, $patient);
+        $patient->load('sections');
 
         $rows = [];
         foreach (SectionPermissions::sectionKeys() as $key) {
-            $section = $participant->sections->firstWhere('section_key', $key);
+            $section = $patient->sections->firstWhere('section_key', $key);
             $rows[$key] = [
                 'label' => config('medixa.sections.'.$key.'.label', $key),
                 'description' => config('medixa.sections.'.$key.'.description'),
-                'ticks' => $perms->visibilityFor($participant, $key, $section),
+                'ticks' => $perms->visibilityFor($patient, $key, $section),
                 'defaults' => SectionPermissions::defaultsFor($key),
-                'customised' => $perms->isCustomised($participant, $key, $section),
+                'customised' => $perms->isCustomised($patient, $key, $section),
             ];
         }
 
-        return view('medixa.participants.settings', [
-            'participant' => $participant,
+        return view('medixa.patients.settings', [
+            'patient' => $patient,
             'rows' => $rows,
             'audiences' => self::audienceLabels(),
         ]);
@@ -41,9 +41,9 @@ class SectionSettingsController extends Controller
      * Payload: rows[section]=1 (the row was on the form, so unticked boxes mean "off"),
      * ticks[section][show|public|family|carer|doctor]=1, reset[section]=1 (back to the template).
      */
-    public function update(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
+    public function update(Request $request, Patient $patient, AccessLogger $logger): RedirectResponse
     {
-        $perms = $this->authorizeManage($request, $participant);
+        $perms = $this->authorizeManage($request, $patient);
 
         $request->validate([
             'rows' => ['nullable', 'array'],
@@ -62,45 +62,45 @@ class SectionSettingsController extends Controller
                 continue; // not on the form
             }
 
-            $section = $participant->section($key);
+            $section = $patient->section($key);
             $defaults = SectionPermissions::defaultsFor($key);
-            $before = $perms->visibilityFor($participant, $key, $section);
+            $before = $perms->visibilityFor($patient, $key, $section);
 
             $after = ! empty($resetInput[$key])
                 ? $defaults
                 : SectionPermissions::normalise(array_map(fn ($v) => (bool) $v, (array) ($ticksInput[$key] ?? [])) + array_fill_keys(SectionPermissions::VISIBILITY, false));
 
             if ($after[SectionPermissions::SHOW] !== $before[SectionPermissions::SHOW]) {
-                $logger->log($participant, 'toggle_section', $key, 'portal', $after[SectionPermissions::SHOW] ? 'Shown' : 'Hidden');
+                $logger->log($patient, 'toggle_section', $key, 'portal', $after[SectionPermissions::SHOW] ? 'Shown' : 'Hidden');
             }
             if (array_diff_key($after, [SectionPermissions::SHOW => 1]) != array_diff_key($before, [SectionPermissions::SHOW => 1])) {
-                $logger->log($participant, 'visibility_changed', $key, 'portal', self::describe($after));
+                $logger->log($patient, 'visibility_changed', $key, 'portal', self::describe($after));
             }
 
             // Only the ticks that differ from the template are stored, so template changes still apply.
             $section->update(['visibility' => SectionPermissions::overrides($after, $defaults)]);
         }
 
-        return redirect()->route('medixa.participants.settings', $participant)->with('status', 'Section settings saved.');
+        return redirect()->route('medixa.patients.settings', $patient)->with('status', 'Section settings saved.');
     }
 
     /** Quick Show / Hide button on the profile. */
-    public function toggle(Request $request, Participant $participant, string $section, AccessLogger $logger): RedirectResponse
+    public function toggle(Request $request, Patient $patient, string $section, AccessLogger $logger): RedirectResponse
     {
-        $perms = $this->authorizeManage($request, $participant);
+        $perms = $this->authorizeManage($request, $patient);
         abort_unless(in_array($section, SectionPermissions::sectionKeys(), true), 404);
 
-        $row = $participant->section($section);
-        $ticks = $perms->visibilityFor($participant, $section, $row);
+        $row = $patient->section($section);
+        $ticks = $perms->visibilityFor($patient, $section, $row);
         $ticks[SectionPermissions::SHOW] = ! $ticks[SectionPermissions::SHOW];
         $row->update(['visibility' => SectionPermissions::overrides($ticks, SectionPermissions::defaultsFor($section))]);
 
         $visible = $ticks[SectionPermissions::SHOW];
-        $logger->log($participant, 'toggle_section', $section, 'portal', $visible ? 'Shown' : 'Hidden');
+        $logger->log($patient, 'toggle_section', $section, 'portal', $visible ? 'Shown' : 'Hidden');
 
         $label = config('medixa.sections.'.$section.'.label', $section);
 
-        return back(fallback: route('medixa.participants.show', $participant))
+        return back(fallback: route('medixa.patients.show', $patient))
             ->with('status', $label.($visible ? ' is now shown.' : ' is now hidden from all users.'));
     }
 
@@ -123,10 +123,10 @@ class SectionSettingsController extends Controller
         return ($on === [] ? 'Owner only' : implode(', ', $on)).(empty($ticks[SectionPermissions::SHOW]) ? ' (hidden)' : '');
     }
 
-    private function authorizeManage(Request $request, Participant $participant): SectionPermissions
+    private function authorizeManage(Request $request, Patient $patient): SectionPermissions
     {
         $perms = app(SectionPermissions::class);
-        abort_unless($perms->canManage($request->user(), $participant), 403);
+        abort_unless($perms->canManage($request->user(), $patient), 403);
 
         return $perms;
     }

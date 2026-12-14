@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Medixa\DeviceController;
-use App\Http\Controllers\Medixa\ParticipantPhotoController;
+use App\Http\Controllers\Medixa\PatientPhotoController;
 use App\Http\Controllers\Medixa\ScanController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,15 +21,15 @@ Route::post('/m/{token}/alert', [ScanController::class, 'alert'])
     ->name('medixa.scan.alert');
 
 // Photo for the guest emergency view (only while the ID is active and the public view is on).
-Route::get('/m/{token}/photo', [ParticipantPhotoController::class, 'scan'])
+Route::get('/m/{token}/photo', [PatientPhotoController::class, 'scan'])
     ->middleware('throttle:30,1')
     ->where('token', '[A-Za-z0-9]{10,100}')
     ->name('medixa.scan.photo');
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/care/devices', [DeviceController::class, 'index'])->name('medixa.devices.index');
-    Route::get('/care/patients/{participant}/qr.svg', [DeviceController::class, 'qr'])->name('medixa.devices.qr');
-    Route::get('/care/patients/{participant}/id-card', [DeviceController::class, 'card'])->name('medixa.devices.card');
-    Route::patch('/care/patients/{participant}/device', [DeviceController::class, 'update'])->name('medixa.devices.update');
-    Route::post('/care/patients/{participant}/device/replace', [DeviceController::class, 'replace'])->name('medixa.devices.replace');
+    Route::get('/care/patients/{patient}/qr.svg', [DeviceController::class, 'qr'])->name('medixa.devices.qr');
+    Route::get('/care/patients/{patient}/id-card', [DeviceController::class, 'card'])->name('medixa.devices.card');
+    Route::patch('/care/patients/{patient}/device', [DeviceController::class, 'update'])->name('medixa.devices.update');
+    Route::post('/care/patients/{patient}/device/replace', [DeviceController::class, 'replace'])->name('medixa.devices.replace');
 });

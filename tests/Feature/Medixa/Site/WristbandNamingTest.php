@@ -16,9 +16,9 @@ class WristbandNamingTest extends TestCase
         $this->assertArrayNotHasKey('bracelet', config('medixa.id_types'));
         $this->assertSame(['qr', 'nfc', 'qr_nfc'], array_keys(config('medixa.id_types')));
 
-        $participant = $this->participantFor();
-        $this->actingAs($participant->owner)
-            ->patch(route('medixa.devices.update', $participant), ['id_type' => 'bracelet'])
+        $patient = $this->patientFor();
+        $this->actingAs($patient->owner)
+            ->patch(route('medixa.devices.update', $patient), ['id_type' => 'bracelet'])
             ->assertSessionHasErrors('id_type');
     }
 

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\AlertSubscription;
-use App\Models\Medixa\Participant;
-use App\Notifications\Medixa\ParticipantAlert;
+use App\Models\Medixa\Patient;
+use App\Notifications\Medixa\PatientAlert;
 use App\Services\Medixa\AlertDispatcher;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\View\View;
 
-/** Alerts inbox (database notifications) + per-participant alert preferences. */
+/** Alerts inbox (database notifications) + per-patient alert preferences. */
 class AlertController extends Controller
 {
     public function index(Request $request, AlertDispatcher $alerts): View
@@ -21,29 +21,29 @@ class AlertController extends Controller
         $user = $request->user();
 
         $notifications = $user->notifications()
-            ->where('type', ParticipantAlert::class)
+            ->where('type', PatientAlert::class)
             ->latest()
             ->paginate(25);
 
-        $participants = Participant::query()->accessibleBy($user)
+        $patients = Patient::query()->accessibleBy($user)
             ->orderBy('first_name')->orderBy('last_name')->get();
         $subscriptions = AlertSubscription::query()->where('user_id', $user->id)
-            ->whereIn('participant_id', $participants->pluck('id'))->get()->keyBy('participant_id');
+            ->whereIn('patient_id', $patients->pluck('id'))->get()->keyBy('patient_id');
 
-        $preferences = $participants->map(fn (Participant $p) => [
-            'participant' => $p,
+        $preferences = $patients->map(fn (Patient $p) => [
+            'patient' => $p,
             'settings' => $alerts->settingsFor($user, $p, $subscriptions->get($p->id)),
             'custom' => $subscriptions->has($p->id),
         ]);
 
         return view('medixa.alerts.index', [
             'notifications' => $notifications,
-            'unread' => $user->unreadNotifications()->where('type', ParticipantAlert::class)->count(),
+            'unread' => $user->unreadNotifications()->where('type', PatientAlert::class)->count(),
             'preferences' => $preferences,
         ]);
     }
 
-    /** Mark as read and go to the participant (or the inbox when there is no link). */
+    /** Mark as read and go to the patient (or the inbox when there is no link). */
     public function open(Request $request, string $notification): RedirectResponse
     {
         $row = $this->find($request, $notification);
@@ -61,7 +61,7 @@ class AlertController extends Controller
 
     public function markAllRead(Request $request): RedirectResponse
     {
-        $request->user()->unreadNotifications()->where('type', ParticipantAlert::class)->update(['read_at' => now()]);
+        $request->user()->unreadNotifications()->where('type', PatientAlert::class)->update(['read_at' => now()]);
 
         return redirect()->route('medixa.alerts.index')->with('status', 'All alerts marked as read.');
     }
@@ -77,20 +77,20 @@ class AlertController extends Controller
         $user = $request->user();
         $rows = [];
 
-        foreach ($validated['prefs'] as $participantId => $values) {
-            $participant = Participant::query()->find((int) $participantId);
-            abort_unless($participant && $perms->hasAccess($user, $participant), 403);
+        foreach ($validated['prefs'] as $patientId => $values) {
+            $patient = Patient::query()->find((int) $patientId);
+            abort_unless($patient && $perms->hasAccess($user, $patient), 403);
 
             $settings = [];
             foreach (AlertDispatcher::SETTINGS as $key) {
                 $settings[$key] = filter_var($values[$key] ?? false, FILTER_VALIDATE_BOOLEAN);
             }
-            $rows[$participant->id] = $settings;
+            $rows[$patient->id] = $settings;
         }
 
-        foreach ($rows as $participantId => $settings) {
+        foreach ($rows as $patientId => $settings) {
             AlertSubscription::query()->updateOrCreate(
-                ['participant_id' => $participantId, 'user_id' => $user->id],
+                ['patient_id' => $patientId, 'user_id' => $user->id],
                 $settings,
             );
         }

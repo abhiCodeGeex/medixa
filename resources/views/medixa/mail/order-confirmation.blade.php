@@ -14,7 +14,7 @@
         <table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:14px;">
             @foreach ($order->items as $item)
                 <tr style="border-bottom:1px solid #e6edf3;">
-                    <td>{{ $item->quantity }} x {{ $item->productName() }}@if ($item->participant)<br><span style="color:#5b7083;">for {{ $item->participant->full_name }}</span>@endif</td>
+                    <td>{{ $item->quantity }} x {{ $item->productName() }}@if ($item->patient)<br><span style="color:#5b7083;">for {{ $item->patient->full_name }}</span>@endif</td>
                     <td align="right">{{ $money($item->line_cents) }}</td>
                 </tr>
             @endforeach

@@ -2,7 +2,7 @@
 
 namespace App\Services\Medixa;
 
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Notifications\Medixa\SectionAlertUpdated;
 use Illuminate\Support\Collection;
@@ -40,31 +40,31 @@ class SectionChangeNotifier
      *
      * @return Collection<int, User>
      */
-    public function sectionSaved(Participant $participant, string $sectionKey, User $editor, ?array $old, ?array $new): Collection
+    public function sectionSaved(Patient $patient, string $sectionKey, User $editor, ?array $old, ?array $new): Collection
     {
         if (! self::watches($sectionKey) || ! self::changed($old, $new)) {
             return collect();
         }
 
-        $recipients = $this->recipients($participant, $sectionKey, $editor);
+        $recipients = $this->recipients($patient, $sectionKey, $editor);
         if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, SectionAlertUpdated::make($participant, $sectionKey, $editor, self::lines($sectionKey, (array) $new)));
+            Notification::send($recipients, SectionAlertUpdated::make($patient, $sectionKey, $editor, self::lines($sectionKey, (array) $new)));
         }
 
         return $recipients;
     }
 
     /** Owner + assigned users who can view the section, minus the editor. @return Collection<int, User> */
-    public function recipients(Participant $participant, string $sectionKey, User $editor): Collection
+    public function recipients(Patient $patient, string $sectionKey, User $editor): Collection
     {
-        $participant->loadMissing('owner');
+        $patient->loadMissing('owner');
 
-        return collect([$participant->owner])
-            ->merge($participant->users()->get())
+        return collect([$patient->owner])
+            ->merge($patient->users()->get())
             ->filter()
             ->unique('id')
             ->reject(fn (User $user): bool => (int) $user->id === (int) $editor->id || $user->care_disabled_at !== null)
-            ->filter(fn (User $user): bool => $this->perms->canView($user, $participant, $sectionKey))
+            ->filter(fn (User $user): bool => $this->perms->canView($user, $patient, $sectionKey))
             ->values();
     }
 

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Notifications\Medixa\ParticipantAlert;
+use App\Notifications\Medixa\PatientAlert;
 use App\Notifications\Medixa\SectionAlertUpdated;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +19,7 @@ use Illuminate\View\View;
 class NotificationController extends Controller
 {
     /** Notification classes shown under the bell (other database notifications, e.g. admin panel ones, are not). */
-    public const TYPES = [SectionAlertUpdated::class, ParticipantAlert::class];
+    public const TYPES = [SectionAlertUpdated::class, PatientAlert::class];
 
     /** How many the bell's panel lists. */
     public const PANEL_SIZE = 8;

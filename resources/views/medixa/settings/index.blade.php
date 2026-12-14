@@ -70,7 +70,7 @@
                 <tbody>
                     @foreach ($patients as $patient)
                         <tr>
-                            <td><a href="{{ route('medixa.participants.show', $patient) }}">{{ $patient->full_name }}</a></td>
+                            <td><a href="{{ route('medixa.patients.show', $patient) }}">{{ $patient->full_name }}</a></td>
                             <td><span class="mx-badge">{{ \App\Services\Medixa\SectionPermissions::roleLabel(app(\App\Services\Medixa\SectionPermissions::class)->roleFor($user, $patient)) }}</span>@if (! $user->isCareOwner() && app(\App\Services\Medixa\SectionPermissions::class)->canEditProfile($user, $patient)) <span class="mx-badge mx-badge-ok">Edit Profile</span>@endif</td>
                         </tr>
                     @endforeach

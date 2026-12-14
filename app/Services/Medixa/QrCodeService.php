@@ -7,7 +7,7 @@ use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 
-/** SVG QR codes for participant scan URLs (no ImageMagick / GD needed). */
+/** SVG QR codes for patient scan URLs (no ImageMagick / GD needed). */
 class QrCodeService
 {
     public function svg(string $url, int $size = 240): string

@@ -4,9 +4,9 @@ namespace App\Services\Medixa;
 
 use App\Models\Medixa\AlertSubscription;
 use App\Models\Medixa\CareNote;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
-use App\Notifications\Medixa\ParticipantAlert;
+use App\Notifications\Medixa\PatientAlert;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -56,21 +56,21 @@ class AlertDispatcher
     }
 
     /** Effective settings of a person on a patient (subscription row, else defaults). */
-    public function settingsFor(User $user, Participant $participant, ?AlertSubscription $subscription = null): array
+    public function settingsFor(User $user, Patient $patient, ?AlertSubscription $subscription = null): array
     {
         $subscription ??= AlertSubscription::query()
-            ->where('participant_id', $participant->id)->where('user_id', $user->id)->first();
+            ->where('patient_id', $patient->id)->where('user_id', $user->id)->first();
 
         if ($subscription) {
             return array_map('boolval', $subscription->only(self::SETTINGS));
         }
 
-        return self::defaults($this->perms->roleFor($user, $participant));
+        return self::defaults($this->perms->roleFor($user, $patient));
     }
 
     // ------------------------------------------------------------------ events
 
-    public function scanned(Participant $participant, ?User $actor, string $method = 'qr'): int
+    public function scanned(Patient $patient, ?User $actor, string $method = 'qr'): int
     {
         $who = $actor?->name ?: 'Someone';
         $how = match ($method) {
@@ -80,30 +80,30 @@ class AlertDispatcher
         };
 
         return $this->send(
-            $participant, 'scan',
-            "{$who} scanned {$participant->full_name}'s ID",
+            $patient, 'scan',
+            "{$who} scanned {$patient->full_name}'s ID",
             'Scanned by '.$how.' at '.now()->format('j M Y g:ia').'.',
             $actor,
         );
     }
 
-    public function emergencyViewed(Participant $participant, string $method = 'qr'): int
+    public function emergencyViewed(Patient $patient, string $method = 'qr'): int
     {
         // One alert per patient per 10 minutes, however often the page is opened.
-        $key = 'medixa:alerts:emergency_view:'.$participant->id;
+        $key = 'medixa:alerts:emergency_view:'.$patient->id;
         if (! Cache::add($key, 1, now()->addMinutes(self::EMERGENCY_VIEW_THROTTLE_MINUTES))) {
             return 0;
         }
 
         return $this->send(
-            $participant, 'emergency_view',
-            "Someone opened {$participant->first_name}'s emergency information",
+            $patient, 'emergency_view',
+            "Someone opened {$patient->first_name}'s emergency information",
             'The public emergency view was opened ('.($method === 'nfc' ? 'NFC tap' : 'QR scan').') at '.now()->format('j M Y g:ia').'.',
             null,
         );
     }
 
-    public function emergencyAlert(Participant $participant, ?string $message, ?float $latitude, ?float $longitude): int
+    public function emergencyAlert(Patient $patient, ?string $message, ?float $latitude, ?float $longitude): int
     {
         $mapUrl = ($latitude !== null && $longitude !== null)
             ? 'https://www.google.com/maps?q='.round($latitude, 6).','.round($longitude, 6)
@@ -116,8 +116,8 @@ class AlertDispatcher
         ];
 
         return $this->send(
-            $participant, 'emergency_alert',
-            "URGENT: a responder needs {$participant->full_name}'s carers",
+            $patient, 'emergency_alert',
+            "URGENT: a responder needs {$patient->full_name}'s carers",
             implode("\n", $lines),
             null,
             ['map_url' => $mapUrl],
@@ -130,16 +130,16 @@ class AlertDispatcher
             return 0;
         }
 
-        $participant = $note->participant;
-        if (! $participant) {
+        $patient = $note->patient;
+        if (! $patient) {
             return 0;
         }
 
         $author = $note->author;
 
         return $this->send(
-            $participant, 'incident_note',
-            ($author?->name ?: 'Someone')." logged an incident for {$participant->full_name}",
+            $patient, 'incident_note',
+            ($author?->name ?: 'Someone')." logged an incident for {$patient->full_name}",
             'Category: '.ucfirst((string) $note->category).'. Log in to read the note.',
             $author,
         );
@@ -152,41 +152,41 @@ class AlertDispatcher
      *
      * @return array<int, User> keyed by user id
      */
-    public function usersWithAccess(Participant $participant): array
+    public function usersWithAccess(Patient $patient): array
     {
         return User::query()
             ->whereNull('care_disabled_at')
-            ->where(fn ($q) => $q->where('id', $participant->owner_user_id)
+            ->where(fn ($q) => $q->where('id', $patient->owner_user_id)
                 ->orWhere(fn ($u) => $u->where('care_account', User::CARE_USER)
-                    ->where('owner_id', $participant->owner_user_id)
-                    ->whereExists(fn ($e) => $e->from('medixa_participant_user')
-                        ->whereColumn('medixa_participant_user.user_id', 'users.id')
-                        ->where('medixa_participant_user.participant_id', $participant->id))))
+                    ->where('owner_id', $patient->owner_user_id)
+                    ->whereExists(fn ($e) => $e->from('medixa_patient_user')
+                        ->whereColumn('medixa_patient_user.user_id', 'users.id')
+                        ->where('medixa_patient_user.patient_id', $patient->id))))
             ->get()->keyBy('id')->all();
     }
 
     /** @return int number of users alerted */
-    public function send(Participant $participant, string $type, string $title, string $body, ?User $actor, array $extra = []): int
+    public function send(Patient $patient, string $type, string $title, string $body, ?User $actor, array $extra = []): int
     {
         $flag = self::FLAG_FOR[$type];
-        $subscriptions = AlertSubscription::query()->where('participant_id', $participant->id)->get()->keyBy('user_id');
-        $url = Route::has('medixa.participants.show')
-            ? route('medixa.participants.show', $participant->id)
-            : url('/care/patients/'.$participant->id);
+        $subscriptions = AlertSubscription::query()->where('patient_id', $patient->id)->get()->keyBy('user_id');
+        $url = Route::has('medixa.patients.show')
+            ? route('medixa.patients.show', $patient->id)
+            : url('/care/patients/'.$patient->id);
 
         $count = 0;
-        foreach ($this->usersWithAccess($participant) as $user) {
+        foreach ($this->usersWithAccess($patient) as $user) {
             if ($actor && (int) $actor->id === (int) $user->id) {
                 continue; // never alert people about their own action
             }
 
-            $settings = $this->settingsFor($user, $participant, $subscriptions->get($user->id));
+            $settings = $this->settingsFor($user, $patient, $subscriptions->get($user->id));
             if (! ($settings[$flag] ?? false)) {
                 continue;
             }
 
             try {
-                $user->notify(new ParticipantAlert($type, $title, $body, (int) $participant->id, $url, (bool) $settings['via_email'], $extra));
+                $user->notify(new PatientAlert($type, $title, $body, (int) $patient->id, $url, (bool) $settings['via_email'], $extra));
             } catch (\Throwable $e) {
                 Log::warning('Medixa alert notification failed', ['user' => $user->id, 'type' => $type, 'error' => $e->getMessage()]);
             }
@@ -198,7 +198,7 @@ class AlertDispatcher
                         $title,
                         mb_substr(str_replace("\n", ' ', $body), 0, 180),
                         $url,
-                        'medixa-'.$type.'-'.$participant->id,
+                        'medixa-'.$type.'-'.$patient->id,
                     );
                 } catch (\Throwable $e) {
                     Log::warning('Medixa alert push failed', ['user' => $user->id, 'type' => $type, 'error' => $e->getMessage()]);

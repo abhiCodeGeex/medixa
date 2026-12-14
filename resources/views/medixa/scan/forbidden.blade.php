@@ -12,9 +12,9 @@
     </div>
 
     @if ($public)
-        <h2 style="margin:24px 0 0">Emergency information &middot; {{ $participant->first_name }} {{ mb_strtoupper(mb_substr((string) $participant->last_name, 0, 1)) }}.</h2>
+        <h2 style="margin:24px 0 0">Emergency information &middot; {{ $patient->first_name }} {{ mb_strtoupper(mb_substr((string) $patient->last_name, 0, 1)) }}.</h2>
         @include('medixa.scan.partials.emergency', ['cards' => $cards])
-        @include('medixa.scan.partials.alert-carers', ['participant' => $participant])
+        @include('medixa.scan.partials.alert-carers', ['patient' => $patient])
     @endif
 </div>
 @endsection

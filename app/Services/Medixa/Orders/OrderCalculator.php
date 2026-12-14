@@ -17,8 +17,8 @@ class OrderCalculator
     }
 
     /**
-     * @param  array<int, array{product: string, quantity: int|string, participant_id?: int|string|null}>  $lines
-     * @return array{lines: array<int, array{participant_id: ?int, product: string, quantity: int, unit_cents: int, line_cents: int}>, subtotal_cents: int, shipping_cents: int, gst_cents: int, total_cents: int, currency: string}
+     * @param  array<int, array{product: string, quantity: int|string, patient_id?: int|string|null}>  $lines
+     * @return array{lines: array<int, array{patient_id: ?int, product: string, quantity: int, unit_cents: int, line_cents: int}>, subtotal_cents: int, shipping_cents: int, gst_cents: int, total_cents: int, currency: string}
      */
     public function calculate(array $lines): array
     {
@@ -38,7 +38,7 @@ class OrderCalculator
             $subtotal += $lineCents;
 
             $priced[] = [
-                'participant_id' => isset($line['participant_id']) ? (int) $line['participant_id'] : null,
+                'patient_id' => isset($line['patient_id']) ? (int) $line['patient_id'] : null,
                 'product' => $key,
                 'quantity' => $quantity,
                 'unit_cents' => $unit,

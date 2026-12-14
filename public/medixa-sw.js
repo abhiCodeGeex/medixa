@@ -1,7 +1,7 @@
 /*
  * Medixa service worker (scope "/").
  * - Caches the mobile app shell (/care/app) so it opens offline / instantly. API calls and
- *   participant data are never cached.
+ *   patient data are never cached.
  * - Shows Web Push alerts sent by App\Services\Medixa\PushSender: payload {title, body, url, tag}.
  * - Opens / focuses the alert's url when the notification is tapped.
  */

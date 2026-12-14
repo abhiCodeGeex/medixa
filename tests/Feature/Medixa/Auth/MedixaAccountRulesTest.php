@@ -76,14 +76,14 @@ class MedixaAccountRulesTest extends TestCase
     public function test_resend_and_accepting_an_invitation_confirms_the_email(): void
     {
         Notification::fake();
-        $participant = $this->participantFor();
+        $patient = $this->patientFor();
         $user = $this->careUser(['email' => 'invitee@example.test', 'email_verified_at' => null]);
 
         $this->actingAs($user)->post('/care/verify-email/resend')->assertSessionHas('status');
         Notification::assertSentTo($user, VerifyEmailNotification::class);
 
-        $user->forceFill(['care_account' => 'user', 'owner_id' => $participant->owner_user_id, 'care_role' => 'carer'])->save();
-        $invitation = Invitation::query()->create(['kind' => 'user', 'user_id' => $user->id, 'owner_id' => $participant->owner_user_id, 'email' => 'invitee@example.test']);
+        $user->forceFill(['care_account' => 'user', 'owner_id' => $patient->owner_user_id, 'care_role' => 'carer'])->save();
+        $invitation = Invitation::query()->create(['kind' => 'user', 'user_id' => $user->id, 'owner_id' => $patient->owner_user_id, 'email' => 'invitee@example.test']);
         $this->actingAs($user)->post(route('medixa.invitations.accept', $invitation->token), ['name' => 'Invitee', 'password' => 'secret123', 'password_confirmation' => 'secret123'])->assertRedirect();
         $this->assertNotNull($user->fresh()->email_verified_at);
     }
@@ -93,14 +93,14 @@ class MedixaAccountRulesTest extends TestCase
     public function test_owners_and_edit_profile_users_must_turn_on_two_factor(): void
     {
         config(['medixa.two_factor_required_for' => ['owner', 'edit']]);
-        $participant = $this->participantFor();
-        $nurse = $this->userWithLevel($participant, 3);
-        $worker = $this->userWithLevel($participant, 2);
+        $patient = $this->patientFor();
+        $nurse = $this->userWithLevel($patient, 3);
+        $worker = $this->userWithLevel($patient, 2);
 
         $this->actingAs($nurse)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
-        $this->actingAs($nurse)->get('/care/patients/'.$participant->id)->assertRedirect(route('medixa.settings.two-factor'));
+        $this->actingAs($nurse)->get('/care/patients/'.$patient->id)->assertRedirect(route('medixa.settings.two-factor'));
         $this->actingAs($nurse)->get('/care/settings/two-factor')->assertOk();
-        $this->actingAs($participant->owner)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
+        $this->actingAs($patient->owner)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
 
         // A view-only user is not required.
         $this->actingAs($worker)->get('/care')->assertOk();
@@ -113,27 +113,27 @@ class MedixaAccountRulesTest extends TestCase
     public function test_every_user_can_be_required(): void
     {
         config(['medixa.two_factor_required_for' => ['user']]);
-        $participant = $this->participantFor();
-        $family = $this->userWithLevel($participant, 1);
+        $patient = $this->patientFor();
+        $family = $this->userWithLevel($patient, 1);
 
         $this->actingAs($family)->get('/care')->assertRedirect(route('medixa.settings.two-factor'));
-        $this->actingAs($participant->owner)->get('/care')->assertOk();
+        $this->actingAs($patient->owner)->get('/care')->assertOk();
     }
 
     public function test_requirement_can_be_switched_off(): void
     {
         config(['medixa.two_factor_required_for' => []]);
-        $participant = $this->participantFor();
+        $patient = $this->patientFor();
 
-        $this->actingAs($participant->owner)->get('/care')->assertOk();
+        $this->actingAs($patient->owner)->get('/care')->assertOk();
     }
 
     public function test_public_scan_pages_are_not_blocked_for_guests(): void
     {
         config(['medixa.two_factor_required_for' => ['owner', 'edit']]);
-        $participant = $this->participantFor();
+        $patient = $this->patientFor();
 
-        $this->get('/m/'.$participant->scan_token)->assertOk();
+        $this->get('/m/'.$patient->scan_token)->assertOk();
     }
 
     // ------------------------------------------------------------ ScanLink site switch

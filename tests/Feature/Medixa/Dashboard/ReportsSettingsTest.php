@@ -12,16 +12,16 @@ class ReportsSettingsTest extends TestCase
 {
     use MedixaTestHelpers, RefreshDatabase;
 
-    private function logFor(int $participantId, string $action, ?int $userId = null, string $ip = '10.0.0.1'): AccessLog
+    private function logFor(int $patientId, string $action, ?int $userId = null, string $ip = '10.0.0.1'): AccessLog
     {
-        return AccessLog::query()->create(['participant_id' => $participantId, 'user_id' => $userId, 'action' => $action, 'method' => 'qr', 'ip' => $ip]);
+        return AccessLog::query()->create(['patient_id' => $patientId, 'user_id' => $userId, 'action' => $action, 'method' => 'qr', 'ip' => $ip]);
     }
 
-    public function test_reports_only_show_managed_participants_and_export_csv(): void
+    public function test_reports_only_show_managed_patients_and_export_csv(): void
     {
         $manager = $this->careUser();
-        $mine = $this->participantFor($manager, ['first_name' => 'Mia', 'last_name' => 'Managed']);
-        $other = $this->participantFor(null, ['first_name' => 'Ola', 'last_name' => 'Other']);
+        $mine = $this->patientFor($manager, ['first_name' => 'Mia', 'last_name' => 'Managed']);
+        $other = $this->patientFor(null, ['first_name' => 'Ola', 'last_name' => 'Other']);
         $this->grant($manager, $other, 2); // access but not manager
 
         $this->logFor($mine->id, 'scan', null, '10.1.1.1');
@@ -42,16 +42,16 @@ class ReportsSettingsTest extends TestCase
         $this->assertStringContainsString('10.1.1.3', $csv);
         $this->assertStringNotContainsString('10.9.9.9', $csv);
 
-        // Filter for an unmanaged participant is ignored rather than leaking its rows.
-        $csv = $this->actingAs($manager)->get('/care/reports/export?participant='.$other->id)->streamedContent();
+        // Filter for an unmanaged patient is ignored rather than leaking its rows.
+        $csv = $this->actingAs($manager)->get('/care/reports/export?patient='.$other->id)->streamedContent();
         $this->assertStringNotContainsString('10.9.9.9', $csv);
     }
 
     public function test_non_manager_sees_no_logs(): void
     {
-        $participant = $this->participantFor();
-        $this->logFor($participant->id, 'scan', null, '10.5.5.5');
-        $worker = $this->userWithLevel($participant, 3);
+        $patient = $this->patientFor();
+        $this->logFor($patient->id, 'scan', null, '10.5.5.5');
+        $worker = $this->userWithLevel($patient, 3);
 
         $this->actingAs($worker)->get('/care/reports')->assertOk()->assertDontSee('10.5.5.5');
         $csv = $this->actingAs($worker)->get('/care/reports/export')->streamedContent();
@@ -61,8 +61,8 @@ class ReportsSettingsTest extends TestCase
     public function test_settings_shows_access_and_updates_profile(): void
     {
         $user = $this->careUser(['name' => 'Old Name']);
-        $participant = $this->participantFor(null, ['first_name' => 'Pat', 'last_name' => 'Person']);
-        $this->grant($user, $participant, 2);
+        $patient = $this->patientFor(null, ['first_name' => 'Pat', 'last_name' => 'Person']);
+        $this->grant($user, $patient, 2);
         $taken = $this->careUser(['email' => 'taken@example.com']);
 
         $this->actingAs($user)->get('/care/settings')->assertOk()

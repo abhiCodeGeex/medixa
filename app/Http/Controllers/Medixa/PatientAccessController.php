@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Services\Medixa\CareAccounts;
 use App\Services\Medixa\SectionPermissions;
@@ -23,9 +23,9 @@ class PatientAccessController extends Controller
     public function __construct(private readonly CareAccounts $accounts) {}
 
     /** Add an existing user (user_id) or invite a new one (name + email), with role and Edit Profile. */
-    public function store(Request $request, Participant $participant): RedirectResponse
+    public function store(Request $request, Patient $patient): RedirectResponse
     {
-        $owner = $this->owner($request, $participant);
+        $owner = $this->owner($request, $patient);
 
         $data = $request->validate([
             'user_id' => ['nullable', 'integer', 'required_without:email'],
@@ -38,9 +38,9 @@ class PatientAccessController extends Controller
 
         if (! empty($data['user_id'])) {
             $user = $this->user($owner, (int) $data['user_id']);
-            $this->accounts->assign($owner, $user, $participant, $data['role'], $canEdit);
+            $this->accounts->assign($owner, $user, $patient, $data['role'], $canEdit);
 
-            return $this->back($participant, "{$user->name} can now open {$participant->full_name}.");
+            return $this->back($patient, "{$user->name} can now open {$patient->full_name}.");
         }
 
         try {
@@ -49,21 +49,21 @@ class PatientAccessController extends Controller
                 'email' => (string) $data['email'],
                 'role' => $data['role'],
                 'can_edit' => $canEdit,
-                'patients' => [$participant->id],
+                'patients' => [$patient->id],
             ]);
         } catch (InvalidArgumentException $e) {
-            return redirect()->to(route('medixa.participants.show', $participant).'#access')
+            return redirect()->to(route('medixa.patients.show', $patient).'#access')
                 ->withInput()->withErrors(['email' => $e->getMessage()]);
         }
 
-        return $this->back($participant, $message);
+        return $this->back($patient, $message);
     }
 
-    public function update(Request $request, Participant $participant, int $user): RedirectResponse
+    public function update(Request $request, Patient $patient, int $user): RedirectResponse
     {
-        $owner = $this->owner($request, $participant);
+        $owner = $this->owner($request, $patient);
         $account = $this->user($owner, $user);
-        abort_unless($participant->accessGrants()->where('user_id', $account->id)->exists(), 404);
+        abort_unless($patient->accessGrants()->where('user_id', $account->id)->exists(), 404);
 
         $data = $request->validate([
             'role' => ['required', Rule::in(array_keys((array) config('medixa.roles')))],
@@ -72,22 +72,22 @@ class PatientAccessController extends Controller
 
         $this->accounts->setRole($owner, $account, $data['role'], $request->boolean('can_edit'));
 
-        return $this->back($participant, "{$account->name} updated (applies to all of their patients).");
+        return $this->back($patient, "{$account->name} updated (applies to all of their patients).");
     }
 
-    public function destroy(Request $request, Participant $participant, int $user): RedirectResponse
+    public function destroy(Request $request, Patient $patient, int $user): RedirectResponse
     {
-        $owner = $this->owner($request, $participant);
+        $owner = $this->owner($request, $patient);
         $account = $this->user($owner, $user);
 
-        $this->accounts->unassign($owner, $account, $participant);
+        $this->accounts->unassign($owner, $account, $patient);
 
-        return $this->back($participant, "{$account->name} no longer has access to {$participant->full_name}.");
+        return $this->back($patient, "{$account->name} no longer has access to {$patient->full_name}.");
     }
 
-    private function owner(Request $request, Participant $participant): User
+    private function owner(Request $request, Patient $patient): User
     {
-        abort_unless(app(SectionPermissions::class)->canManage($request->user(), $participant), 403);
+        abort_unless(app(SectionPermissions::class)->canManage($request->user(), $patient), 403);
 
         return $request->user();
     }
@@ -97,8 +97,8 @@ class PatientAccessController extends Controller
         return User::query()->where('care_account', User::CARE_USER)->where('owner_id', $owner->id)->findOrFail($id);
     }
 
-    private function back(Participant $participant, string $message): RedirectResponse
+    private function back(Patient $patient, string $message): RedirectResponse
     {
-        return redirect()->to(route('medixa.participants.show', $participant).'#access')->with('status', $message);
+        return redirect()->to(route('medixa.patients.show', $patient).'#access')->with('status', $message);
     }
 }

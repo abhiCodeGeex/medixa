@@ -86,13 +86,13 @@ Existing section data is moved into these sections (best effort); old sections N
 Medical conditions, Emergency information, Daily support, Documents are merged into the ones above
 (Documents files stay downloadable under Patient Details until a document repository exists).
 
-## 5. Wording: Participants → Patients
+## 5. Wording: Patients → Patients
 
-Everything a person reads says **Patient / Patients** instead of Participant(s): website, care app, admin
+Everything a person reads says **Patient / Patients** instead of Patient(s): website, care app, admin
 panel, emails, public scan page, error messages, the mobile app, docs. Care-app URLs change from
-`/care/participants/...` to `/care/patients/...` with permanent redirects from the old URLs (old QR/short
-links keep working: they use `/m/{token}`, unchanged). Internal code names (tables `medixa_participants`,
-models `Participant`, route names `medixa.participants.*`) stay as they are.
+`/care/patients/...` to `/care/patients/...` with permanent redirects from the old URLs (old QR/short
+links keep working: they use `/m/{token}`, unchanged). Internal code names (tables `medixa_patients`,
+models `Patient`, route names `medixa.patients.*`) stay as they are.
 
 ## 6. What this replaces
 
@@ -149,7 +149,7 @@ Demo login buttons: Owner, Doctor, Carer, Family (and Admin on the admin login).
 
 Same auth as today. Changes:
 - `GET /me` → `{"user": {id, name, email, email_verified, two_factor_enabled, account: "owner"|"user", role: "family"|"carer"|"doctor"|null, role_label, can_edit}, "patients": <count>, "owner": {id, name} | null}`
-- `GET /patients?q=` (and `/participants` kept as an alias) → list items:
+- `GET /patients?q=` → list items:
   `{id, name, first_name, last_name, initials, status, status_label, id_type, id_type_label, id_active, role, role_label, can_edit, last_accessed_at, photo_url}`
 - `GET /patients/{id}` → list fields + `date_of_birth, is_owner, web_url, sections: [{key, label, description, list: bool, can_edit: bool, fields: [{name,label,type,value,display}], items: [{...per item fields as {name,label,type,value,display} }], count}]`, plus `red_alerts: [string]`, `high_risk: [string]` (one line per item, for the header boxes). Only sections the user may see are returned (owner: all, hidden ones with `hidden: true`).
-- `GET/POST /patients/{id}/care-notes`, `POST /scan`, alerts, devices: unchanged except `participant` keys are also returned as `patient` (both present).
+- `GET/POST /patients/{id}/care-notes`, `POST /scan`, alerts, devices: responses use `patient` / `patient_id` keys.

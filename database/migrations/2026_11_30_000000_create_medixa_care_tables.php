@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Medixa care app: participants, their template sections, who may see them (levels 1-4),
+ * Medixa care app: patients, their template sections, who may see them (levels 1-4),
  * invitations, care notes and an audit/access log. Sensitive values are stored encrypted
  * by the models (encrypted casts), so the columns are plain text.
  */
@@ -13,7 +13,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('medixa_participants', function (Blueprint $table) {
+        Schema::create('medixa_patients', function (Blueprint $table) {
             $table->id();
             $table->foreignId('owner_user_id')->constrained('users')->cascadeOnDelete();
             $table->string('first_name');
@@ -30,31 +30,31 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('medixa_participant_sections', function (Blueprint $table) {
+        Schema::create('medixa_patient_sections', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('participant_id')->constrained('medixa_participants')->cascadeOnDelete();
+            $table->foreignId('patient_id')->constrained('medixa_patients')->cascadeOnDelete();
             $table->string('section_key', 64);
             $table->text('data')->nullable();            // encrypted JSON
             $table->boolean('is_visible')->default(true); // show / hide toggle
             $table->text('permissions')->nullable();      // JSON {level: none|view|edit}; null = defaults
             $table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
-            $table->unique(['participant_id', 'section_key']);
+            $table->unique(['patient_id', 'section_key']);
         });
 
-        Schema::create('medixa_participant_user', function (Blueprint $table) {
+        Schema::create('medixa_patient_user', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('participant_id')->constrained('medixa_participants')->cascadeOnDelete();
+            $table->foreignId('patient_id')->constrained('medixa_patients')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->unsignedTinyInteger('level');
             $table->foreignId('granted_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
-            $table->unique(['participant_id', 'user_id']);
+            $table->unique(['patient_id', 'user_id']);
         });
 
         Schema::create('medixa_invitations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('participant_id')->constrained('medixa_participants')->cascadeOnDelete();
+            $table->foreignId('patient_id')->constrained('medixa_patients')->cascadeOnDelete();
             $table->string('email');
             $table->unsignedTinyInteger('level');
             $table->string('token', 64)->unique();
@@ -66,7 +66,7 @@ return new class extends Migration
 
         Schema::create('medixa_care_notes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('participant_id')->constrained('medixa_participants')->cascadeOnDelete();
+            $table->foreignId('patient_id')->constrained('medixa_patients')->cascadeOnDelete();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('category', 32)->default('general');
             $table->text('body'); // encrypted
@@ -75,7 +75,7 @@ return new class extends Migration
 
         Schema::create('medixa_access_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('participant_id')->nullable()->constrained('medixa_participants')->cascadeOnDelete();
+            $table->foreignId('patient_id')->nullable()->constrained('medixa_patients')->cascadeOnDelete();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('action', 48);   // scan, view, edit_section, invite, access_changed, ...
             $table->string('method', 16)->nullable(); // qr, nfc, portal
@@ -84,7 +84,7 @@ return new class extends Migration
             $table->string('ip', 45)->nullable();
             $table->string('user_agent')->nullable();
             $table->timestamp('created_at')->useCurrent();
-            $table->index(['participant_id', 'created_at']);
+            $table->index(['patient_id', 'created_at']);
         });
     }
 
@@ -93,8 +93,8 @@ return new class extends Migration
         Schema::dropIfExists('medixa_access_logs');
         Schema::dropIfExists('medixa_care_notes');
         Schema::dropIfExists('medixa_invitations');
-        Schema::dropIfExists('medixa_participant_user');
-        Schema::dropIfExists('medixa_participant_sections');
-        Schema::dropIfExists('medixa_participants');
+        Schema::dropIfExists('medixa_patient_user');
+        Schema::dropIfExists('medixa_patient_sections');
+        Schema::dropIfExists('medixa_patients');
     }
 };

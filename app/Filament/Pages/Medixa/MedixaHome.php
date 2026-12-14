@@ -6,7 +6,7 @@ use App\Filament\Pages\AdminHome;
 use App\Filament\Resources\Medixa\AccessLogs\AccessLogResource;
 use App\Filament\Resources\Medixa\Orders\OrderResource;
 use App\Filament\Resources\Medixa\Owners\OwnerResource;
-use App\Filament\Resources\Medixa\Participants\ParticipantResource;
+use App\Filament\Resources\Medixa\Patients\PatientResource;
 use App\Filament\Widgets\Medixa\MedixaStatsOverview;
 
 /**
@@ -34,8 +34,8 @@ class MedixaHome extends AdminHome
     {
         $tiles = [
             ['label' => 'Owners', 'url' => OwnerResource::getUrl('index'), 'icon' => 'heroicon-o-building-office-2'],
-            ['label' => 'Patients', 'url' => ParticipantResource::getUrl('index'), 'icon' => 'heroicon-o-identification'],
-            ['label' => 'Template settings', 'url' => ParticipantTemplate::getUrl(), 'icon' => 'heroicon-o-rectangle-stack'],
+            ['label' => 'Patients', 'url' => PatientResource::getUrl('index'), 'icon' => 'heroicon-o-identification'],
+            ['label' => 'Template settings', 'url' => PatientTemplate::getUrl(), 'icon' => 'heroicon-o-rectangle-stack'],
             ['label' => 'Access log', 'url' => AccessLogResource::getUrl('index'), 'icon' => 'heroicon-o-clipboard-document-list'],
         ];
 

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Medixa;
 use App\Events\Medixa\CareNoteAdded;
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\CareNote;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
@@ -30,81 +30,81 @@ class CareNoteController extends Controller
 
     public function __construct(private readonly SectionPermissions $perms) {}
 
-    public function index(Request $request, Participant $participant): View
+    public function index(Request $request, Patient $patient): View
     {
         $user = $request->user();
-        abort_unless($this->perms->canReadNotes($user, $participant), 403);
+        abort_unless($this->perms->canReadNotes($user, $patient), 403);
 
-        $notes = $participant->careNotes()->with('author')->latest()->latest('id')->paginate(30);
+        $notes = $patient->careNotes()->with('author')->latest()->latest('id')->paginate(30);
 
-        return view('medixa.care-notes.participant', [
-            'participant' => $participant,
+        return view('medixa.care-notes.patient', [
+            'patient' => $patient,
             'notes' => $notes,
-            'canAdd' => $this->perms->canAddNotes($user, $participant),
-            'isOwner' => $this->perms->isOwner($user, $participant),
+            'canAdd' => $this->perms->canAddNotes($user, $patient),
+            'isOwner' => $this->perms->isOwner($user, $patient),
             'categories' => self::CATEGORIES,
         ]);
     }
 
-    public function store(Request $request, Participant $participant, AccessLogger $logger): RedirectResponse
+    public function store(Request $request, Patient $patient, AccessLogger $logger): RedirectResponse
     {
-        abort_unless($this->perms->canAddNotes($request->user(), $participant), 403);
+        abort_unless($this->perms->canAddNotes($request->user(), $patient), 403);
 
         $data = $this->validated($request);
 
         $note = CareNote::query()->create([
-            'participant_id' => $participant->id,
+            'patient_id' => $patient->id,
             'user_id' => $request->user()->id,
             'category' => $data['category'],
             'body' => $data['body'],
         ]);
 
-        $logger->log($participant, 'care_note_added', null, null, self::CATEGORIES[$data['category']].' note');
+        $logger->log($patient, 'care_note_added', null, null, self::CATEGORIES[$data['category']].' note');
         CareNoteAdded::dispatch($note);
 
-        return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note added.');
+        return redirect()->route('medixa.patients.notes.index', $patient)->with('status', 'Care note added.');
     }
 
-    public function edit(Request $request, Participant $participant, CareNote $note): View
+    public function edit(Request $request, Patient $patient, CareNote $note): View
     {
-        $this->authorizeNote($request, $participant, $note);
+        $this->authorizeNote($request, $patient, $note);
 
         return view('medixa.care-notes.edit', [
-            'participant' => $participant,
+            'patient' => $patient,
             'note' => $note,
             'categories' => self::CATEGORIES,
         ]);
     }
 
-    public function update(Request $request, Participant $participant, CareNote $note, AccessLogger $logger): RedirectResponse
+    public function update(Request $request, Patient $patient, CareNote $note, AccessLogger $logger): RedirectResponse
     {
-        $this->authorizeNote($request, $participant, $note);
+        $this->authorizeNote($request, $patient, $note);
 
         $data = $this->validated($request);
         $note->update(['category' => $data['category'], 'body' => $data['body']]);
 
-        $logger->log($participant, 'care_note_updated', null, null, self::CATEGORIES[$data['category']].' note #'.$note->id);
+        $logger->log($patient, 'care_note_updated', null, null, self::CATEGORIES[$data['category']].' note #'.$note->id);
 
-        return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note updated.');
+        return redirect()->route('medixa.patients.notes.index', $patient)->with('status', 'Care note updated.');
     }
 
-    public function destroy(Request $request, Participant $participant, CareNote $note, AccessLogger $logger): RedirectResponse
+    public function destroy(Request $request, Patient $patient, CareNote $note, AccessLogger $logger): RedirectResponse
     {
-        $this->authorizeNote($request, $participant, $note);
+        $this->authorizeNote($request, $patient, $note);
 
         $label = (self::CATEGORIES[$note->category] ?? ucfirst((string) $note->category)).' note #'.$note->id;
         $note->delete();
 
-        $logger->log($participant, 'care_note_deleted', null, null, $label);
+        $logger->log($patient, 'care_note_deleted', null, null, $label);
 
-        return redirect()->route('medixa.participants.notes.index', $participant)->with('status', 'Care note deleted.');
+        return redirect()->route('medixa.patients.notes.index', $patient)->with('status', 'Care note deleted.');
     }
 
     /** The note must belong to the patient (404); only its author or the owner may change it (403). */
-    private function authorizeNote(Request $request, Participant $participant, CareNote $note): void
+    private function authorizeNote(Request $request, Patient $patient, CareNote $note): void
     {
-        abort_unless((int) $note->participant_id === (int) $participant->id, 404);
-        abort_unless($this->perms->canModifyNote($request->user(), $participant, $note->user_id), 403);
+        abort_unless((int) $note->patient_id === (int) $patient->id, 404);
+        abort_unless($this->perms->canModifyNote($request->user(), $patient, $note->user_id), 403);
     }
 
     /** @return array{category: string, body: string} */
@@ -121,23 +121,23 @@ class CareNoteController extends Controller
     {
         $user = $request->user();
 
-        $participants = Participant::query()->accessibleBy($user)->orderBy('first_name')->orderBy('last_name')->get();
+        $patients = Patient::query()->accessibleBy($user)->orderBy('first_name')->orderBy('last_name')->get();
 
-        $ids = $participants->modelKeys();
-        $selected = $request->integer('participant') ?: null;
+        $ids = $patients->modelKeys();
+        $selected = $request->integer('patient') ?: null;
         if ($selected !== null && ! in_array($selected, $ids, true)) {
             $selected = null;
         }
 
         $notes = $ids === [] ? collect() : CareNote::query()
-            ->with(['author', 'participant'])
-            ->whereIn('participant_id', $selected !== null ? [$selected] : $ids)
+            ->with(['author', 'patient'])
+            ->whereIn('patient_id', $selected !== null ? [$selected] : $ids)
             ->latest()->latest('id')
             ->limit(50)
             ->get();
 
         return view('medixa.care-notes.index', [
-            'participants' => $participants,
+            'patients' => $patients,
             'notes' => $notes,
             'selected' => $selected,
             'categories' => self::CATEGORIES,

@@ -24,7 +24,7 @@
     $isOwner = auth()->check() && auth()->user()->isCareOwner();
     $nav = $isOwner ? [
         ['Dashboard', 'medixa.dashboard'],
-        ['Patients', 'medixa.participants.index'],
+        ['Patients', 'medixa.patients.index'],
         ['Users', 'medixa.users.index'],
         ['Care notes', 'medixa.care-notes.index'],
         ['Alerts', 'medixa.alerts.index'],
@@ -34,7 +34,7 @@
         ['Settings', 'medixa.settings'],
     ] : [
         ['Dashboard', 'medixa.dashboard'],
-        ['Patients', 'medixa.participants.index'],
+        ['Patients', 'medixa.patients.index'],
         ['Care notes', 'medixa.care-notes.index'],
         ['Alerts', 'medixa.alerts.index'],
         ['Settings', 'medixa.settings'],
@@ -61,14 +61,14 @@
             @if (Route::has($routeName))
                 @php
                     $base = \Illuminate\Support\Str::beforeLast($routeName, '.');
-                    // "medixa.participants.index" (Patients) also lights up for medixa.participants.*;
+                    // "medixa.patients.index" (Patients) also lights up for medixa.patients.*;
                     // single-page items (dashboard, settings) only for themselves and their sub-routes.
                     $active = request()->routeIs($routeName, $routeName.'.*')
                         || (str_ends_with($routeName, '.index') && request()->routeIs($base.'.*'));
                 @endphp
                 @php
                     $badge = $routeName === 'medixa.alerts.index' && auth()->check()
-                        ? auth()->user()->unreadNotifications()->where('type', \App\Notifications\Medixa\ParticipantAlert::class)->count()
+                        ? auth()->user()->unreadNotifications()->where('type', \App\Notifications\Medixa\PatientAlert::class)->count()
                         : 0;
                 @endphp
                 <a href="{{ route($routeName) }}" @class(['mx-nav-link', 'is-active' => $active])>{{ $label }}@if ($badge > 0) <span class="mx-nav-badge" aria-label="{{ $badge }} unread">{{ $badge > 99 ? '99+' : $badge }}</span>@endif</a>

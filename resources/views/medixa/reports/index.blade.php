@@ -5,7 +5,7 @@
 
 @section('header_actions')
     @if ($hasManaged)
-        <a href="{{ route('medixa.reports.export', request()->only(['participant', 'action', 'from', 'to'])) }}" class="mx-btn mx-btn-primary">Export CSV</a>
+        <a href="{{ route('medixa.reports.export', request()->only(['patient', 'action', 'from', 'to'])) }}" class="mx-btn mx-btn-primary">Export CSV</a>
     @endif
 @endsection
 
@@ -29,11 +29,11 @@
 
         <form method="get" action="{{ route('medixa.reports.index') }}" class="mx-card mx-filter">
             <div class="mx-field">
-                <label for="participant">Patient</label>
-                <select id="participant" name="participant">
+                <label for="patient">Patient</label>
+                <select id="patient" name="patient">
                     <option value="">All</option>
-                    @foreach ($participants as $p)
-                        <option value="{{ $p->id }}" @selected($filters['participant'] === $p->id)>{{ $p->full_name }}</option>
+                    @foreach ($patients as $p)
+                        <option value="{{ $p->id }}" @selected($filters['patient'] === $p->id)>{{ $p->full_name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -67,7 +67,7 @@
                     @forelse ($logs as $log)
                         <tr>
                             <td title="{{ $log->created_at?->toDateTimeString() }}">{{ $log->created_at?->format('j M Y, g:i a') }}</td>
-                            <td>{{ $log->participant?->full_name ?? '—' }}</td>
+                            <td>{{ $log->patient?->full_name ?? '—' }}</td>
                             <td>{{ $log->user?->name ?? 'Public scan' }}</td>
                             <td>{{ str_replace('_', ' ', ucfirst($log->action)) }}</td>
                             <td>{{ $log->method ?? '—' }}</td>

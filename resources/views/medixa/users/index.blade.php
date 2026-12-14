@@ -35,7 +35,7 @@
                     <td>
                         @forelse ($user->assignedPatients as $patient)
                             <div style="font-size:14px;white-space:nowrap">
-                                <a href="{{ route('medixa.participants.show', $patient) }}#access">{{ $patient->full_name }}</a>
+                                <a href="{{ route('medixa.patients.show', $patient) }}#access">{{ $patient->full_name }}</a>
                             </div>
                         @empty
                             <span class="mx-muted">None</span>

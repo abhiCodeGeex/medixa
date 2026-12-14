@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Api\V1\Middleware\EnsureApiAccountReady;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Medixa\UserResource;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Services\Medixa\TwoFactor;
 use Illuminate\Http\JsonResponse;
@@ -107,7 +107,7 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => (new UserResource($user))->resolve($request),
-            'patients' => Participant::query()->accessibleBy($user)->count(),
+            'patients' => Patient::query()->accessibleBy($user)->count(),
             'owner' => $owner ? ['id' => $owner->id, 'name' => $owner->name] : null,
         ]);
     }

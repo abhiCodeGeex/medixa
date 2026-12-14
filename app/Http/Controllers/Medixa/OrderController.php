@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Medixa;
 use App\Http\Controllers\Controller;
 use App\Mail\Medixa\OrderConfirmationMail;
 use App\Models\Medixa\Order;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\Orders\OrderCalculator;
@@ -33,7 +33,7 @@ class OrderController extends Controller
         $user = $request->user();
         $orders = Order::query()
             ->where('user_id', $user->id)
-            ->with(['items.participant', 'user'])
+            ->with(['items.patient', 'user'])
             ->latest('id')
             ->paginate(20);
 
@@ -45,9 +45,9 @@ class OrderController extends Controller
         $user = $request->user();
 
         return view('medixa.orders.create', [
-            'participants' => $this->managedParticipants($user),
+            'patients' => $this->managedPatients($user),
             'products' => $calculator->products(),
-            'preselect' => (int) $request->query('participant'),
+            'preselect' => (int) $request->query('patient'),
             'shippingCents' => (int) config('medixa.shipping_cents', 0),
             'freeFromCents' => (int) config('medixa.free_shipping_from_cents', 0),
             'gstRate' => (float) config('medixa.gst_rate', 0.10),
@@ -63,7 +63,7 @@ class OrderController extends Controller
 
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:20'],
-            'items.*.participant_id' => ['required', 'integer'],
+            'items.*.patient_id' => ['required', 'integer'],
             'items.*.product' => ['required', 'string', Rule::in(array_keys($products))],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10'],
             'ship_name' => ['required', 'string', 'max:255'],
@@ -71,7 +71,7 @@ class OrderController extends Controller
             'ship_phone' => ['required', 'string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ], [], [
-            'items.*.participant_id' => 'patient',
+            'items.*.patient_id' => 'patient',
             'items.*.product' => 'product',
             'items.*.quantity' => 'quantity',
             'ship_name' => 'name',
@@ -80,12 +80,12 @@ class OrderController extends Controller
         ]);
 
         // Only the owner's own patients may have ID products ordered.
-        $ids = collect($data['items'])->pluck('participant_id')->map(fn ($id) => (int) $id)->unique();
-        $participants = Participant::query()->whereIn('id', $ids)->get()->keyBy('id');
+        $ids = collect($data['items'])->pluck('patient_id')->map(fn ($id) => (int) $id)->unique();
+        $patients = Patient::query()->whereIn('id', $ids)->get()->keyBy('id');
         $permissions = app(SectionPermissions::class);
         foreach ($ids as $id) {
-            $participant = $participants->get($id);
-            abort_unless($participant && $permissions->canManage($user, $participant), 403);
+            $patient = $patients->get($id);
+            abort_unless($patient && $permissions->canManage($user, $patient), 403);
         }
 
         $totals = $calculator->calculate($data['items']);
@@ -110,12 +110,12 @@ class OrderController extends Controller
 
             return $order;
         });
-        $order->load('items.participant', 'user');
+        $order->load('items.patient', 'user');
 
         $logger = app(AccessLogger::class);
-        foreach ($order->items->groupBy('participant_id') as $participantId => $items) {
+        foreach ($order->items->groupBy('patient_id') as $patientId => $items) {
             $detail = 'Order '.$order->reference.': '.$items->map(fn ($i) => $i->quantity.' x '.$i->productName())->implode(', ');
-            $logger->log($participants->get((int) $participantId), 'order_placed', null, null, $detail);
+            $logger->log($patients->get((int) $patientId), 'order_placed', null, null, $detail);
         }
 
         try {
@@ -163,7 +163,7 @@ class OrderController extends Controller
             $processing = $order->status === 'pending_payment';
         }
 
-        $order->load('items.participant', 'user');
+        $order->load('items.patient', 'user');
 
         return view('medixa.orders.show', [
             'order' => $order,
@@ -180,7 +180,7 @@ class OrderController extends Controller
         abort_unless($order->status === 'pending_payment' && $order->payment_method === 'stripe' && $stripe->isConfigured(), 404);
 
         try {
-            $session = $stripe->createSession($order->load('items.participant', 'user'));
+            $session = $stripe->createSession($order->load('items.patient', 'user'));
         } catch (Throwable $e) {
             Log::error('Medixa Stripe checkout failed', ['order' => $order->reference, 'error' => $e->getMessage()]);
 
@@ -211,8 +211,8 @@ class OrderController extends Controller
 
         $order->forceFill(['status' => 'cancelled'])->save();
 
-        foreach ($order->items()->with('participant')->get()->pluck('participant')->filter()->unique('id') as $participant) {
-            app(AccessLogger::class)->log($participant, 'order_cancelled', null, null, 'Order '.$order->reference.' cancelled');
+        foreach ($order->items()->with('patient')->get()->pluck('patient')->filter()->unique('id') as $patient) {
+            app(AccessLogger::class)->log($patient, 'order_cancelled', null, null, 'Order '.$order->reference.' cancelled');
         }
 
         return redirect()->route('medixa.orders.show', $order)->with('status', 'Order '.$order->reference.' cancelled.');
@@ -223,10 +223,10 @@ class OrderController extends Controller
         abort_unless((int) $order->user_id === (int) $user->id, 403);
     }
 
-    /** @return Collection<int, Participant> */
-    private function managedParticipants(User $user): Collection
+    /** @return Collection<int, Patient> */
+    private function managedPatients(User $user): Collection
     {
-        return Participant::query()->managedBy($user)
+        return Patient::query()->managedBy($user)
             ->orderBy('first_name')->orderBy('last_name')
             ->get();
     }

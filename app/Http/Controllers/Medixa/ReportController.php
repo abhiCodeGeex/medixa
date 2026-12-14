@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\AccessLog;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -12,11 +12,11 @@ use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Audit log reports, limited to participants the user manages (level >= manage_level). */
+/** Audit log reports, limited to patients the user manages (level >= manage_level). */
 class ReportController extends Controller
 {
     /** Actions counted as "edits" in the 7-day summary (ASSUMPTION). */
-    public const EDIT_ACTIONS = ['edit_section', 'participant_updated', 'id_changed', 'care_note_added'];
+    public const EDIT_ACTIONS = ['edit_section', 'patient_updated', 'id_changed', 'care_note_added'];
 
     public function index(Request $request): View
     {
@@ -24,18 +24,18 @@ class ReportController extends Controller
         $filters = $this->filters($request, $managedIds);
 
         $logs = $this->query($managedIds, $filters)
-            ->with(['participant', 'user'])
+            ->with(['patient', 'user'])
             ->paginate(25)
             ->withQueryString();
 
         $since = now()->subDays(7);
-        $recent = fn () => AccessLog::query()->whereIn('participant_id', $managedIds)->where('created_at', '>=', $since);
+        $recent = fn () => AccessLog::query()->whereIn('patient_id', $managedIds)->where('created_at', '>=', $since);
 
         return view('medixa.reports.index', [
             'logs' => $logs,
             'filters' => $filters,
-            'participants' => Participant::query()->whereIn('id', $managedIds)->orderBy('first_name')->orderBy('last_name')->get(),
-            'actions' => AccessLog::query()->whereIn('participant_id', $managedIds)->distinct()->orderBy('action')->pluck('action'),
+            'patients' => Patient::query()->whereIn('id', $managedIds)->orderBy('first_name')->orderBy('last_name')->get(),
+            'actions' => AccessLog::query()->whereIn('patient_id', $managedIds)->distinct()->orderBy('action')->pluck('action'),
             'summary' => [
                 'scans' => $recent()->where('action', 'scan')->count(),
                 'emergency' => $recent()->where('action', 'emergency_view')->count(),
@@ -49,7 +49,7 @@ class ReportController extends Controller
     {
         $managedIds = $this->managedIds($request->user());
         $filters = $this->filters($request, $managedIds);
-        $query = $this->query($managedIds, $filters)->with(['participant', 'user']);
+        $query = $this->query($managedIds, $filters)->with(['patient', 'user']);
 
         return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
@@ -58,7 +58,7 @@ class ReportController extends Controller
                 foreach ($logs as $log) {
                     fputcsv($out, array_map([self::class, 'csvSafe'], [
                         $log->created_at?->toDateTimeString(),
-                        $log->participant?->full_name,
+                        $log->patient?->full_name,
                         $log->user?->name ?? 'Public scan',
                         $log->action,
                         $log->method,
@@ -83,7 +83,7 @@ class ReportController extends Controller
     /** @return list<int> */
     private function managedIds(User $user): array
     {
-        return Participant::query()
+        return Patient::query()
             ->managedBy($user)
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
@@ -93,7 +93,7 @@ class ReportController extends Controller
     /** @param list<int> $managedIds */
     private function filters(Request $request, array $managedIds): array
     {
-        $participant = $request->integer('participant') ?: null;
+        $patient = $request->integer('patient') ?: null;
         $date = function (string $key) use ($request): ?Carbon {
             $value = (string) $request->query($key, '');
             try {
@@ -104,7 +104,7 @@ class ReportController extends Controller
         };
 
         return [
-            'participant' => in_array($participant, $managedIds, true) ? $participant : null,
+            'patient' => in_array($patient, $managedIds, true) ? $patient : null,
             'action' => ($action = trim((string) $request->query('action', ''))) !== '' ? $action : null,
             'from' => $date('from')?->startOfDay(),
             'to' => $date('to')?->endOfDay(),
@@ -115,8 +115,8 @@ class ReportController extends Controller
     private function query(array $managedIds, array $filters): Builder
     {
         return AccessLog::query()
-            ->whereIn('participant_id', $managedIds)
-            ->when($filters['participant'], fn (Builder $q, int $id) => $q->where('participant_id', $id))
+            ->whereIn('patient_id', $managedIds)
+            ->when($filters['patient'], fn (Builder $q, int $id) => $q->where('patient_id', $id))
             ->when($filters['action'], fn (Builder $q, string $a) => $q->where('action', $a))
             ->when($filters['from'], fn (Builder $q, Carbon $d) => $q->where('created_at', '>=', $d))
             ->when($filters['to'], fn (Builder $q, Carbon $d) => $q->where('created_at', '<=', $d))

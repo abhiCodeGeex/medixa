@@ -1,14 +1,14 @@
 @extends('medixa.layouts.app')
 
 @section('title', 'Edit care note')
-@section('subheading', $participant->full_name)
+@section('subheading', $patient->full_name)
 
 @section('header_actions')
-    <a href="{{ route('medixa.participants.notes.index', $participant) }}" class="mx-btn mx-btn-soft">Back to care notes</a>
+    <a href="{{ route('medixa.patients.notes.index', $patient) }}" class="mx-btn mx-btn-soft">Back to care notes</a>
 @endsection
 
 @section('content')
-    <form method="post" action="{{ route('medixa.participants.notes.update', [$participant, $note]) }}" class="mx-card">
+    <form method="post" action="{{ route('medixa.patients.notes.update', [$patient, $note]) }}" class="mx-card">
         @csrf
         @method('PUT')
         <p class="mx-muted" style="font-size:13px;">

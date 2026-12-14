@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
  * users: care_account (owner | user), owner_id (a user's owner), care_role (family | carer |
  * doctor) and can_edit ("Edit Profile") for all of the user's patients, care_disabled_at (admin disabled the owner), and the
  * owner's business details (business_name, abn, phone: an owner is the organisation).
- * medixa_participant_user: now "patient assigned to user" (level no longer used).
+ * medixa_patient_user: now "patient assigned to user" (level no longer used).
  * medixa_invitations: owner and user invitations (kind, user_id, owner_id, role, can_edit).
  *
  * Existing accounts and grants are converted by AccountConversion (report in the log and output).
@@ -34,7 +34,7 @@ return new class extends Migration
             $table->string('phone', 40)->nullable();
         });
 
-        Schema::table('medixa_participant_user', function (Blueprint $table) {
+        Schema::table('medixa_patient_user', function (Blueprint $table) {
             $table->unsignedTinyInteger('level')->nullable()->change();
         });
 

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Medixa;
 
 use App\Http\Controllers\Controller;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionChangeNotifier;
 use App\Services\Medixa\SectionPermissions;
@@ -31,14 +31,14 @@ class SectionController extends Controller
 
     public function __construct(private readonly SectionPermissions $perms) {}
 
-    public function edit(Request $request, Participant $participant, string $section): View
+    public function edit(Request $request, Patient $patient, string $section): View
     {
         $def = $this->definition($section);
-        $this->authorizeEdit($request, $participant, $section);
-        $data = (array) ($participant->section($section)->data ?? []);
+        $this->authorizeEdit($request, $patient, $section);
+        $data = (array) ($patient->section($section)->data ?? []);
 
-        return view('medixa.participants.sections.edit', [
-            'participant' => $participant,
+        return view('medixa.patients.sections.edit', [
+            'patient' => $patient,
             'sectionKey' => $section,
             'def' => $def,
             'data' => $data,
@@ -47,11 +47,11 @@ class SectionController extends Controller
         ]);
     }
 
-    public function update(Request $request, Participant $participant, string $section, AccessLogger $logger, SectionChangeNotifier $notifier): RedirectResponse
+    public function update(Request $request, Patient $patient, string $section, AccessLogger $logger, SectionChangeNotifier $notifier): RedirectResponse
     {
         $def = $this->definition($section);
-        $this->authorizeEdit($request, $participant, $section);
-        $row = $participant->section($section);
+        $this->authorizeEdit($request, $patient, $section);
+        $row = $patient->section($section);
         $old = (array) ($row->data ?? []);
 
         // Rows left completely empty are dropped (that is also how a row is removed without JS).
@@ -67,7 +67,7 @@ class SectionController extends Controller
             $type = $field['type'] ?? 'text';
 
             if ($type === 'files') {
-                $data[$name] = $this->files($request, $participant, $name, (array) ($old[$name] ?? []));
+                $data[$name] = $this->files($request, $patient, $name, (array) ($old[$name] ?? []));
             } else {
                 $data[$name] = self::value($type, $request->input($name), $request->has($name));
             }
@@ -85,20 +85,20 @@ class SectionController extends Controller
         }
 
         $row->update(['data' => $data, 'updated_by' => $request->user()->id]);
-        $logger->log($participant, 'edit_section', $section, 'portal', self::hasData($old) ? null : 'Created');
-        $notifier->sectionSaved($participant, $section, $request->user(), $old, $data);
+        $logger->log($patient, 'edit_section', $section, 'portal', self::hasData($old) ? null : 'Created');
+        $notifier->sectionSaved($patient, $section, $request->user(), $old, $data);
 
-        return redirect()->route('medixa.participants.show', $participant)
+        return redirect()->route('medixa.patients.show', $patient)
             ->with('status', ($def['label'] ?? $section).' saved.');
     }
 
     /** Clear the section: wipe its data and delete its stored files. */
-    public function destroy(Request $request, Participant $participant, string $section, AccessLogger $logger, SectionChangeNotifier $notifier): RedirectResponse
+    public function destroy(Request $request, Patient $patient, string $section, AccessLogger $logger, SectionChangeNotifier $notifier): RedirectResponse
     {
         $def = $this->definition($section);
-        $this->authorizeEdit($request, $participant, $section);
+        $this->authorizeEdit($request, $patient, $section);
 
-        $row = $participant->section($section);
+        $row = $patient->section($section);
         $old = (array) ($row->data ?? []);
 
         foreach ($def['fields'] as $field) {
@@ -112,20 +112,20 @@ class SectionController extends Controller
         }
 
         $row->update(['data' => null, 'updated_by' => $request->user()->id]);
-        $logger->log($participant, 'edit_section', $section, 'portal', 'Cleared');
-        $notifier->sectionSaved($participant, $section, $request->user(), $old, null);
+        $logger->log($patient, 'edit_section', $section, 'portal', 'Cleared');
+        $notifier->sectionSaved($patient, $section, $request->user(), $old, null);
 
-        return redirect()->route('medixa.participants.show', $participant)
+        return redirect()->route('medixa.patients.show', $patient)
             ->with('status', ($def['label'] ?? $section).' cleared.');
     }
 
-    public function download(Request $request, Participant $participant, string $section, string $field, int $index): StreamedResponse
+    public function download(Request $request, Patient $patient, string $section, string $field, int $index): StreamedResponse
     {
         $def = $this->definition($section);
-        abort_unless($this->perms->canView($request->user(), $participant, $section), 403);
+        abort_unless($this->perms->canView($request->user(), $patient, $section), 403);
         abort_unless(collect($def['fields'])->contains(fn ($f) => $f['name'] === $field && ($f['type'] ?? '') === 'files'), 404);
 
-        $file = ((array) ($participant->section($section)->data[$field] ?? []))[$index] ?? null;
+        $file = ((array) ($patient->section($section)->data[$field] ?? []))[$index] ?? null;
         abort_if(! $file || ! Storage::disk('local')->exists($file['path']), 404);
 
         return Storage::disk('local')->download($file['path'], $file['name']);
@@ -177,9 +177,9 @@ class SectionController extends Controller
         return $out;
     }
 
-    private function authorizeEdit(Request $request, Participant $participant, string $section): void
+    private function authorizeEdit(Request $request, Patient $patient, string $section): void
     {
-        abort_unless($this->perms->canEdit($request->user(), $participant, $section), 403);
+        abort_unless($this->perms->canEdit($request->user(), $patient, $section), 403);
     }
 
     /** Section definition; 404 for unknown keys and record sections (care notes). */
@@ -266,7 +266,7 @@ class SectionController extends Controller
     }
 
     /** Existing files minus removed ones, plus new uploads. */
-    private function files(Request $request, Participant $participant, string $name, array $existing): array
+    private function files(Request $request, Patient $patient, string $name, array $existing): array
     {
         $remove = array_map('intval', (array) $request->input('remove_'.$name, []));
         $kept = [];
@@ -285,7 +285,7 @@ class SectionController extends Controller
             }
             $kept[] = [
                 'name' => $upload->getClientOriginalName(),
-                'path' => $upload->store('medixa/participants/'.$participant->id, 'local'),
+                'path' => $upload->store('medixa/patients/'.$patient->id, 'local'),
                 'size' => $upload->getSize(),
                 'uploaded_at' => now()->toIso8601String(),
             ];

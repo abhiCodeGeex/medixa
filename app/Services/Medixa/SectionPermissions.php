@@ -2,9 +2,9 @@
 
 namespace App\Services\Medixa;
 
-use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
-use App\Models\Medixa\ParticipantSection;
+use App\Models\Medixa\Patient;
+use App\Models\Medixa\PatientAccess;
+use App\Models\Medixa\PatientSection;
 use App\Models\Medixa\TemplateSection;
 use App\Models\User;
 
@@ -13,9 +13,9 @@ use App\Models\User;
  * (docs/owners-patients-spec.md).
  *
  * Access to a patient:
- *   - the patient's owner (participant.owner_user_id) sees and edits everything, hidden sections
+ *   - the patient's owner (patient.owner_user_id) sees and edits everything, hidden sections
  *     included, and manages the patient (details, users, section ticks, devices, orders, reports);
- *   - a user of that owner who is assigned the patient (medixa_participant_user) sees the sections
+ *   - a user of that owner who is assigned the patient (medixa_patient_user) sees the sections
  *     that are shown and ticked for their role (Family / Carer / Doctor, on the user: the same for
  *     all their patients); with "Edit Profile" they edit those sections and the photo.
  *
@@ -42,7 +42,7 @@ class SectionPermissions
 
     public const OWNER = 'owner';
 
-    /** @var array<string, ParticipantAccess|false> */
+    /** @var array<string, PatientAccess|false> */
     private array $assignedCache = [];
 
     /** Template rows cached per application instance (tests boot a fresh app each time). */
@@ -53,24 +53,24 @@ class SectionPermissions
 
     // ------------------------------------------------------------------ who
 
-    public function isOwner(?User $user, Participant $participant): bool
+    public function isOwner(?User $user, Patient $patient): bool
     {
         return $user !== null
             && $user->care_disabled_at === null
-            && (int) $participant->owner_user_id === (int) $user->id;
+            && (int) $patient->owner_user_id === (int) $user->id;
     }
 
     /** The user's assignment to the patient (role, can_edit), or null. */
-    public function assignment(?User $user, Participant $participant): ?ParticipantAccess
+    public function assignment(?User $user, Patient $patient): ?PatientAccess
     {
-        if (! $user || ! $user->isCareUser() || (int) $user->owner_id !== (int) $participant->owner_user_id) {
+        if (! $user || ! $user->isCareUser() || (int) $user->owner_id !== (int) $patient->owner_user_id) {
             return null;
         }
 
-        $key = $user->id.':'.$participant->id;
+        $key = $user->id.':'.$patient->id;
 
-        $this->assignedCache[$key] ??= ParticipantAccess::query()
-            ->where('participant_id', $participant->id)
+        $this->assignedCache[$key] ??= PatientAccess::query()
+            ->where('patient_id', $patient->id)
             ->where('user_id', $user->id)
             ->first() ?? false;
 
@@ -78,9 +78,9 @@ class SectionPermissions
     }
 
     /** A user of the patient's owner, assigned to the patient. */
-    public function isAssigned(?User $user, Participant $participant): bool
+    public function isAssigned(?User $user, Patient $patient): bool
     {
-        return $this->assignment($user, $participant) !== null;
+        return $this->assignment($user, $patient) !== null;
     }
 
     public function forget(): void
@@ -88,25 +88,25 @@ class SectionPermissions
         $this->assignedCache = [];
     }
 
-    public function hasAccess(?User $user, Participant $participant): bool
+    public function hasAccess(?User $user, Patient $patient): bool
     {
-        return $this->isOwner($user, $participant) || $this->isAssigned($user, $participant);
+        return $this->isOwner($user, $patient) || $this->isAssigned($user, $patient);
     }
 
     /** Owner: details, users, section ticks, devices, orders, reports, archive. */
-    public function canManage(?User $user, Participant $participant): bool
+    public function canManage(?User $user, Patient $patient): bool
     {
-        return $this->isOwner($user, $participant);
+        return $this->isOwner($user, $patient);
     }
 
     /** 'owner', the user's role (family | carer | doctor), or null without access. */
-    public function roleFor(?User $user, Participant $participant): ?string
+    public function roleFor(?User $user, Patient $patient): ?string
     {
-        if ($this->isOwner($user, $participant)) {
+        if ($this->isOwner($user, $patient)) {
             return self::OWNER;
         }
 
-        $assignment = $this->assignment($user, $participant);
+        $assignment = $this->assignment($user, $patient);
 
         return $assignment ? (string) ($user->care_role ?: 'family') : null;
     }
@@ -121,10 +121,10 @@ class SectionPermissions
     }
 
     /** Owner, or an assigned user with "Edit Profile": may change the profile (sections they see, photo). */
-    public function canEditProfile(?User $user, Participant $participant): bool
+    public function canEditProfile(?User $user, Patient $patient): bool
     {
-        return $this->isOwner($user, $participant)
-            || ($this->isAssigned($user, $participant) && (bool) $user->can_edit);
+        return $this->isOwner($user, $patient)
+            || ($this->isAssigned($user, $patient) && (bool) $user->can_edit);
     }
 
     // ------------------------------------------------------------------ template
@@ -227,76 +227,76 @@ class SectionPermissions
 
     // ------------------------------------------------------------------ patient sections
 
-    private function sectionRow(Participant $participant, string $sectionKey): ?ParticipantSection
+    private function sectionRow(Patient $patient, string $sectionKey): ?PatientSection
     {
-        return $participant->relationLoaded('sections')
-            ? $participant->sections->firstWhere('section_key', $sectionKey)
-            : $participant->sections()->where('section_key', $sectionKey)->first();
+        return $patient->relationLoaded('sections')
+            ? $patient->sections->firstWhere('section_key', $sectionKey)
+            : $patient->sections()->where('section_key', $sectionKey)->first();
     }
 
     /** Effective ticks of one section of one patient. @return array<string, bool> */
-    public function visibilityFor(Participant $participant, string $sectionKey, ?ParticipantSection $section = null): array
+    public function visibilityFor(Patient $patient, string $sectionKey, ?PatientSection $section = null): array
     {
-        $section ??= $this->sectionRow($participant, $sectionKey);
+        $section ??= $this->sectionRow($patient, $sectionKey);
 
         return self::normalise($section?->visibility, self::defaultsFor($sectionKey));
     }
 
     /** Has this patient's section its own ticks (differing from the template)? */
-    public function isCustomised(Participant $participant, string $sectionKey, ?ParticipantSection $section = null): bool
+    public function isCustomised(Patient $patient, string $sectionKey, ?PatientSection $section = null): bool
     {
-        $section ??= $this->sectionRow($participant, $sectionKey);
+        $section ??= $this->sectionRow($patient, $sectionKey);
 
-        return self::overrides($this->visibilityFor($participant, $sectionKey, $section), self::defaultsFor($sectionKey)) !== null;
+        return self::overrides($this->visibilityFor($patient, $sectionKey, $section), self::defaultsFor($sectionKey)) !== null;
     }
 
     /** Show toggle on. */
-    public function isShown(Participant $participant, string $sectionKey): bool
+    public function isShown(Patient $patient, string $sectionKey): bool
     {
-        return self::exists($sectionKey) && $this->visibilityFor($participant, $sectionKey)[self::SHOW];
+        return self::exists($sectionKey) && $this->visibilityFor($patient, $sectionKey)[self::SHOW];
     }
 
-    public function canView(?User $user, Participant $participant, string $sectionKey): bool
+    public function canView(?User $user, Patient $patient, string $sectionKey): bool
     {
         if (! self::exists($sectionKey)) {
             return false;
         }
 
-        if ($this->isOwner($user, $participant)) {
+        if ($this->isOwner($user, $patient)) {
             return true;
         }
 
-        $role = $this->roleFor($user, $participant);
+        $role = $this->roleFor($user, $patient);
         if ($role === null) {
             return false;
         }
 
-        $ticks = $this->visibilityFor($participant, $sectionKey);
+        $ticks = $this->visibilityFor($patient, $sectionKey);
 
         return $ticks[self::SHOW] && ($ticks[$role] ?? false);
     }
 
     /** Add, change and remove information in the section. */
-    public function canEdit(?User $user, Participant $participant, string $sectionKey): bool
+    public function canEdit(?User $user, Patient $patient, string $sectionKey): bool
     {
-        return $this->canEditProfile($user, $participant) && $this->canView($user, $participant, $sectionKey);
+        return $this->canEditProfile($user, $patient) && $this->canView($user, $patient, $sectionKey);
     }
 
     /** Section keys the user can view, in template order. @return list<string> */
-    public function viewableSections(?User $user, Participant $participant): array
+    public function viewableSections(?User $user, Patient $patient): array
     {
-        if (! $this->hasAccess($user, $participant)) {
+        if (! $this->hasAccess($user, $patient)) {
             return [];
         }
 
         return array_values(array_filter(
             self::sectionKeys(),
-            fn (string $key): bool => $this->canView($user, $participant, $key),
+            fn (string $key): bool => $this->canView($user, $patient, $key),
         ));
     }
 
     /** Sections on the public scan page: shown and ticked Public. @return list<string> */
-    public function publicSections(Participant $participant): array
+    public function publicSections(Patient $patient): array
     {
         if (! config('medixa.public_emergency_view', true)) {
             return [];
@@ -304,8 +304,8 @@ class SectionPermissions
 
         return array_values(array_filter(
             self::sectionKeys(),
-            function (string $key) use ($participant): bool {
-                $ticks = $this->visibilityFor($participant, $key);
+            function (string $key) use ($patient): bool {
+                $ticks = $this->visibilityFor($patient, $key);
 
                 return $ticks[self::SHOW] && $ticks[self::PUBLIC];
             },
@@ -315,24 +315,24 @@ class SectionPermissions
     // ------------------------------------------------------------------ care notes
 
     /** Every user with access reads care notes. */
-    public function canReadNotes(?User $user, Participant $participant): bool
+    public function canReadNotes(?User $user, Patient $patient): bool
     {
-        return $this->hasAccess($user, $participant);
+        return $this->hasAccess($user, $patient);
     }
 
     /** Every user with access adds care notes. */
-    public function canAddNotes(?User $user, Participant $participant): bool
+    public function canAddNotes(?User $user, Patient $patient): bool
     {
-        return $this->hasAccess($user, $participant);
+        return $this->hasAccess($user, $patient);
     }
 
     /** A note is changed / deleted by its author or the owner. */
-    public function canModifyNote(?User $user, Participant $participant, ?int $authorId): bool
+    public function canModifyNote(?User $user, Patient $patient, ?int $authorId): bool
     {
-        if (! $user || ! $this->hasAccess($user, $participant)) {
+        if (! $user || ! $this->hasAccess($user, $patient)) {
             return false;
         }
 
-        return $this->isOwner($user, $participant) || ($authorId !== null && (int) $authorId === (int) $user->id);
+        return $this->isOwner($user, $patient) || ($authorId !== null && (int) $authorId === (int) $user->id);
     }
 }

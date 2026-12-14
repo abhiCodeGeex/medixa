@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use App\Enums\UserType;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\CareNote;
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -67,23 +67,23 @@ class MedixaDemoSeeder extends Seeder
         ];
 
         foreach ($people as [$first, $last, $dob, $status, $idType, $assigned, $hoursAgo]) {
-            $participant = Participant::query()->firstOrCreate(
+            $patient = Patient::query()->firstOrCreate(
                 ['first_name' => $first, 'last_name' => $last, 'owner_user_id' => $owner->id],
                 ['date_of_birth' => $dob, 'status' => $status, 'id_type' => $idType, 'id_active' => true],
             );
-            $participant->forceFill(['last_accessed_at' => now()->subHours($hoursAgo)])->saveQuietly();
-            $participant->syncUsers(array_map(fn (string $key): int => $users[$key]->id, $assigned), $owner->id);
+            $patient->forceFill(['last_accessed_at' => now()->subHours($hoursAgo)])->saveQuietly();
+            $patient->syncUsers(array_map(fn (string $key): int => $users[$key]->id, $assigned), $owner->id);
 
-            $this->fillSections($participant, $first);
+            $this->fillSections($patient, $first);
 
-            if ($participant->careNotes()->count() === 0) {
+            if ($patient->careNotes()->count() === 0) {
                 foreach ([
                     ['general', 'Morning routine completed. In good spirits.', 'worker'],
                     ['medication', 'Morning medication given at 8:05am as charted.', 'worker'],
                     ['health', 'Blood pressure 122/78. No concerns.', 'nurse'],
                 ] as [$category, $body, $author]) {
                     CareNote::query()->create([
-                        'participant_id' => $participant->id,
+                        'patient_id' => $patient->id,
                         'user_id' => $users[$author]->id,
                         'category' => $category,
                         'body' => $body,
@@ -91,16 +91,16 @@ class MedixaDemoSeeder extends Seeder
                 }
             }
 
-            if ($participant->accessLogs()->count() === 0) {
+            if ($patient->accessLogs()->count() === 0) {
                 AccessLog::query()->create([
-                    'participant_id' => $participant->id, 'user_id' => $users['nurse']->id,
+                    'patient_id' => $patient->id, 'user_id' => $users['nurse']->id,
                     'action' => 'scan', 'method' => 'qr', 'ip' => '127.0.0.1',
                 ]);
             }
         }
     }
 
-    private function fillSections(Participant $participant, string $first): void
+    private function fillSections(Patient $patient, string $first): void
     {
         $data = [
             'details' => ['preferred_name' => $first, 'gender' => 'Prefer not to say', 'phone' => '0400 000 000', 'address' => '12 Example St, Sydney NSW 2000', 'language' => 'English', 'interpreter_needed' => false, 'ndis_number' => '430000000', 'medicare_number' => '0000 00000 0', 'gp_name' => 'Dr Jane Lee', 'gp_phone' => '02 9000 0000', 'preferred_hospital' => 'Royal Prince Alfred'],
@@ -126,7 +126,7 @@ class MedixaDemoSeeder extends Seeder
         ];
 
         foreach ($data as $key => $values) {
-            $section = $participant->section($key);
+            $section = $patient->section($key);
             if (empty($section->data)) {
                 $section->update(['data' => $values]);
             }

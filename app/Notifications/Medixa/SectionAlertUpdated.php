@@ -2,7 +2,7 @@
 
 namespace App\Notifications\Medixa;
 
-use App\Models\Medixa\Participant;
+use App\Models\Medixa\Patient;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -20,19 +20,19 @@ class SectionAlertUpdated extends Notification implements ShouldQueue
 
     /** @param  list<string>  $lines  the section's current content, one line per item / field */
     public function __construct(
-        public readonly int $participantId,
-        public readonly string $participantName,
+        public readonly int $patientId,
+        public readonly string $patientName,
         public readonly string $sectionKey,
         public readonly string $sectionLabel,
         public readonly string $editorName,
         public readonly array $lines,
     ) {}
 
-    public static function make(Participant $participant, string $sectionKey, User $editor, array $lines): self
+    public static function make(Patient $patient, string $sectionKey, User $editor, array $lines): self
     {
         return new self(
-            $participant->id,
-            $participant->full_name,
+            $patient->id,
+            $patient->full_name,
             $sectionKey,
             (string) config('medixa.sections.'.$sectionKey.'.label', $sectionKey),
             (string) $editor->name,
@@ -48,12 +48,12 @@ class SectionAlertUpdated extends Notification implements ShouldQueue
 
     public function title(): string
     {
-        return $this->editorName.' updated '.$this->sectionLabel.' for '.$this->participantName;
+        return $this->editorName.' updated '.$this->sectionLabel.' for '.$this->patientName;
     }
 
     public function url(): string
     {
-        return route('medixa.participants.show', $this->participantId);
+        return route('medixa.patients.show', $this->patientId);
     }
 
     public function toArray(object $notifiable): array
@@ -63,7 +63,7 @@ class SectionAlertUpdated extends Notification implements ShouldQueue
             'section' => $this->sectionKey,
             'title' => $this->title(),
             'body' => $this->lines === [] ? 'No items listed now.' : implode("\n", $this->lines),
-            'participant_id' => $this->participantId,
+            'patient_id' => $this->patientId,
             'url' => $this->url(),
             'editor' => $this->editorName,
         ];
@@ -77,7 +77,7 @@ class SectionAlertUpdated extends Notification implements ShouldQueue
             ->line($this->title().'.');
 
         if ($this->lines === []) {
-            $mail->line('There are no '.$this->sectionLabel.' listed for '.$this->participantName.' now.');
+            $mail->line('There are no '.$this->sectionLabel.' listed for '.$this->patientName.' now.');
         } else {
             $mail->line('Current '.$this->sectionLabel.':');
             foreach ($this->lines as $line) {

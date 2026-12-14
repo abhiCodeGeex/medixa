@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * Section visibility per audience replaces the per-level permission matrices
  * (docs/owners-patients-spec.md, section 4): each section has the ticks show / public / family /
  * carer / doctor, as template defaults (medixa_template_sections.visibility) and per-patient
- * overrides (medixa_participant_sections.visibility, only the ticks that differ).
+ * overrides (medixa_patient_sections.visibility, only the ticks that differ).
  *
  * The section layout changes too: existing data is moved into the new sections by
  * LegacySectionData (through the model, because the data is encrypted). A section hidden on a
@@ -22,7 +22,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        foreach (['medixa_participant_sections', 'medixa_template_sections'] as $table) {
+        foreach (['medixa_patient_sections', 'medixa_template_sections'] as $table) {
             if (! Schema::hasColumn($table, 'visibility')) {
                 Schema::table($table, function (Blueprint $t) {
                     $t->text('visibility')->nullable(); // JSON {show, public, family, carer, doctor}
@@ -31,8 +31,8 @@ return new class extends Migration
         }
 
         // Hidden sections that keep their key stay hidden.
-        if (Schema::hasColumn('medixa_participant_sections', 'is_visible')) {
-            DB::table('medixa_participant_sections')
+        if (Schema::hasColumn('medixa_patient_sections', 'is_visible')) {
+            DB::table('medixa_patient_sections')
                 ->where('is_visible', false)
                 ->whereIn('section_key', array_keys((array) config('medixa.sections', [])))
                 ->update(['visibility' => json_encode([SectionPermissions::SHOW => false])]);
@@ -51,14 +51,14 @@ return new class extends Migration
         }
         DB::table('medixa_template_sections')->update(['sort' => 0]);
 
-        $this->dropColumns('medixa_participant_sections', ['is_visible', 'permissions']);
+        $this->dropColumns('medixa_patient_sections', ['is_visible', 'permissions']);
         $this->dropColumns('medixa_template_sections', ['is_enabled', 'permissions']);
         SectionPermissions::flushTemplateCache();
     }
 
     public function down(): void
     {
-        Schema::table('medixa_participant_sections', function (Blueprint $t) {
+        Schema::table('medixa_patient_sections', function (Blueprint $t) {
             $t->boolean('is_visible')->default(true);
             $t->text('permissions')->nullable();
         });
@@ -67,7 +67,7 @@ return new class extends Migration
             $t->text('permissions')->nullable();
         });
         // Moved data is not moved back; the legacy_* rows still hold the former values.
-        $this->dropColumns('medixa_participant_sections', ['visibility']);
+        $this->dropColumns('medixa_patient_sections', ['visibility']);
         $this->dropColumns('medixa_template_sections', ['visibility']);
     }
 

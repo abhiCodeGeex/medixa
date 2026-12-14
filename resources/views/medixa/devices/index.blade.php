@@ -23,17 +23,17 @@
 @endpush
 
 @section('content')
-@if ($participants->isEmpty())
+@if ($patients->isEmpty())
     <div class="mx-card">
         <p class="mx-muted" style="margin:0">You don't have any patients yet. Devices appear here for the patients you own.</p>
     </div>
 @else
-    @foreach ($participants as $p)
+    @foreach ($patients as $p)
         <section class="mx-card mx-dev">
             <div class="mx-dev-head">
                 <div>
-                    @if (Route::has('medixa.participants.show'))
-                        <a class="mx-dev-name" href="{{ route('medixa.participants.show', $p) }}">{{ $p->full_name }}</a>
+                    @if (Route::has('medixa.patients.show'))
+                        <a class="mx-dev-name" href="{{ route('medixa.patients.show', $p) }}">{{ $p->full_name }}</a>
                     @else
                         <span class="mx-dev-name">{{ $p->full_name }}</span>
                     @endif
@@ -49,11 +49,11 @@
                 </div>
                 <div class="mx-dev-actions">
                     <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.devices.card', $p) }}" target="_blank">ID card</a>
-                    <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.devices.qr', ['participant' => $p, 'download' => 1]) }}">Download QR</a>
+                    <a class="mx-btn mx-btn-soft mx-btn-sm" href="{{ route('medixa.devices.qr', ['patient' => $p, 'download' => 1]) }}">Download QR</a>
                     <button type="button" class="mx-btn mx-btn-soft mx-btn-sm" data-nfc-supported hidden
                             data-nfc-write="{{ $p->nfcLink() }}" data-nfc-name="{{ $p->full_name }}">Write to NFC tag</button>
                     @if (Route::has('medixa.orders.create') && config('medixa.features.orders', false))
-                        <a class="mx-btn mx-btn-primary mx-btn-sm" href="{{ route('medixa.orders.create', ['participant' => $p->id]) }}">Order card / wristband</a>
+                        <a class="mx-btn mx-btn-primary mx-btn-sm" href="{{ route('medixa.orders.create', ['patient' => $p->id]) }}">Order card / wristband</a>
                     @endif
                 </div>
             </div>

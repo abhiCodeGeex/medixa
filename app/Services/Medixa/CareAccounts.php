@@ -5,8 +5,8 @@ namespace App\Services\Medixa;
 use App\Enums\UserType;
 use App\Mail\Medixa\InvitationMail;
 use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
+use App\Models\Medixa\Patient;
+use App\Models\Medixa\PatientAccess;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -193,7 +193,7 @@ class CareAccounts
             $ids[] = (int) (is_array($value) ? $key : $value);
         }
 
-        $allowed = Participant::query()->where('owner_user_id', $owner->id)
+        $allowed = Patient::query()->where('owner_user_id', $owner->id)
             ->whereIn('id', $ids)->pluck('id')->all();
 
         $user->assignedPatients()->syncWithPivotValues($allowed, ['granted_by' => $owner->id], true);
@@ -204,15 +204,15 @@ class CareAccounts
      * Assign one patient to one of the owner's users (no-op if already assigned). When $role /
      * $canEdit are given they change the USER's role / Edit Profile, for all their patients.
      */
-    public function assign(User $owner, User $user, Participant $patient, ?string $role = null, ?bool $canEdit = null): ParticipantAccess
+    public function assign(User $owner, User $user, Patient $patient, ?string $role = null, ?bool $canEdit = null): PatientAccess
     {
         $this->assertOwns($owner, $user);
         abort_unless((int) $patient->owner_user_id === (int) $owner->id, 404);
 
         $this->setRole($owner, $user, $role, $canEdit);
 
-        $access = ParticipantAccess::query()->firstOrCreate(
-            ['participant_id' => $patient->id, 'user_id' => $user->id],
+        $access = PatientAccess::query()->firstOrCreate(
+            ['patient_id' => $patient->id, 'user_id' => $user->id],
             ['granted_by' => $owner->id],
         );
         $this->perms->forget();
@@ -247,13 +247,13 @@ class CareAccounts
     }
 
     /** Remove this patient from the user (the user stays). */
-    public function unassign(User $owner, User $user, Participant $patient): void
+    public function unassign(User $owner, User $user, Patient $patient): void
     {
         $this->assertOwns($owner, $user);
         abort_unless((int) $patient->owner_user_id === (int) $owner->id, 404);
 
-        ParticipantAccess::query()->where('participant_id', $patient->id)->where('user_id', $user->id)->delete();
-        \App\Models\Medixa\AlertSubscription::query()->where('participant_id', $patient->id)->where('user_id', $user->id)->delete();
+        PatientAccess::query()->where('patient_id', $patient->id)->where('user_id', $user->id)->delete();
+        \App\Models\Medixa\AlertSubscription::query()->where('patient_id', $patient->id)->where('user_id', $user->id)->delete();
         $this->perms->forget();
 
         app(AccessLogger::class)->log($patient, 'access_removed', null, 'web', $user->email);

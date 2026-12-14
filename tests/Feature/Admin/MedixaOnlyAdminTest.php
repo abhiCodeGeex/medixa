@@ -10,12 +10,12 @@ use App\Filament\Resources\Medixa\Owners\Pages\ListOwners;
 use App\Filament\Resources\Medixa\Owners\Pages\ViewOwner;
 use App\Filament\Resources\Medixa\Owners\RelationManagers\PatientsRelationManager;
 use App\Filament\Resources\Medixa\Owners\RelationManagers\UsersRelationManager;
-use App\Filament\Resources\Medixa\Participants\Pages\ListParticipants;
+use App\Filament\Resources\Medixa\Patients\Pages\ListPatients;
 use App\Filament\Widgets\Medixa\MedixaStatsOverview;
 use App\Mail\Medixa\InvitationMail;
 use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Participant;
-use App\Models\Medixa\ParticipantAccess;
+use App\Models\Medixa\Patient;
+use App\Models\Medixa\PatientAccess;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,7 +50,6 @@ class MedixaOnlyAdminTest extends TestCase
             ->assertDontSee('/admin/medixa/orders', false)
             ->assertDontSee('Organisations')
             ->assertDontSee('Care users')
-            ->assertDontSee('Participant')
             ->assertDontSee('Add Client')
             ->assertDontSee('Reseller Codes')
             ->assertDontSee('Code Pricing');
@@ -60,14 +59,14 @@ class MedixaOnlyAdminTest extends TestCase
         $this->get('/admin/code-pricing')->assertNotFound();
         // Medixa areas still work.
         $this->get('/admin/medixa/owners')->assertSuccessful();
-        $this->get('/admin/medixa/participants')->assertSuccessful();
+        $this->get('/admin/medixa/patients')->assertSuccessful();
         $this->get('/admin/medixa/template')->assertSuccessful();
         $this->get('/admin/medixa/orders')->assertForbidden();
 
         // The stats tiles are on the home page only, without the orders tile while orders are off.
         $this->assertSame([MedixaStatsOverview::class], Livewire::test(MedixaHome::class)->instance()->getVisibleHeaderWidgets());
         $this->assertSame([], Livewire::test(ListOwners::class)->instance()->getVisibleHeaderWidgets());
-        $this->assertSame([], Livewire::test(ListParticipants::class)->instance()->getVisibleHeaderWidgets());
+        $this->assertSame([], Livewire::test(ListPatients::class)->instance()->getVisibleHeaderWidgets());
         Livewire::test(MedixaStatsOverview::class)
             ->assertSee(['Owners', 'Users', 'Patients', 'Active IDs', 'Scans (7 days)'])
             ->assertDontSee('Open orders');
@@ -135,8 +134,8 @@ class MedixaOnlyAdminTest extends TestCase
     public function test_owner_page_lists_users_and_patients_and_edits_business_details(): void
     {
         $owner = User::factory()->owner()->create(['name' => 'Sarah Mitchell']);
-        $patient = Participant::factory()->create(['owner_user_id' => $owner->id, 'first_name' => 'Alex']);
-        $otherPatient = Participant::factory()->create();
+        $patient = Patient::factory()->create(['owner_user_id' => $owner->id, 'first_name' => 'Alex']);
+        $otherPatient = Patient::factory()->create();
         $doctor = User::factory()->careUser($owner, 'doctor', true)->create(['name' => 'Priya Patel']);
         $doctor->assignedPatients()->attach($patient->id);
         $this->actingAs($this->admin());
@@ -165,8 +164,8 @@ class MedixaOnlyAdminTest extends TestCase
     {
         Mail::fake();
         $owner = User::factory()->owner()->create();
-        [$alex, $jane] = Participant::factory()->count(2)->create(['owner_user_id' => $owner->id])->all();
-        $foreign = Participant::factory()->create();
+        [$alex, $jane] = Patient::factory()->count(2)->create(['owner_user_id' => $owner->id])->all();
+        $foreign = Patient::factory()->create();
         $this->actingAs($this->admin());
 
         $manager = fn () => Livewire::test(UsersRelationManager::class, ['ownerRecord' => $owner, 'pageClass' => ViewOwner::class]);
@@ -184,14 +183,14 @@ class MedixaOnlyAdminTest extends TestCase
         $this->assertSame($owner->id, (int) $tom->owner_id);
         $this->assertSame('carer', $tom->care_role);
         $this->assertFalse($tom->can_edit);
-        $this->assertSame([$alex->id], $tom->assignedPatients()->pluck('medixa_participants.id')->all());
+        $this->assertSame([$alex->id], $tom->assignedPatients()->pluck('medixa_patients.id')->all());
         $this->assertSame(Invitation::KIND_USER, Invitation::query()->where('user_id', $tom->id)->value('kind'));
         Mail::assertSent(InvitationMail::class, fn (InvitationMail $mail) => $mail->hasTo('tom@example.com') && ! $mail->isOwner());
 
         // Another owner's patient cannot be picked.
         $manager()->callAction(TestAction::make('editUser')->table($tom), ['role' => 'carer', 'patients' => [$foreign->id]])
             ->assertHasActionErrors(['patients.0']);
-        $this->assertSame([$alex->id], $tom->assignedPatients()->pluck('medixa_participants.id')->all());
+        $this->assertSame([$alex->id], $tom->assignedPatients()->pluck('medixa_patients.id')->all());
 
         $manager()->callAction(TestAction::make('editUser')->table($tom), [
             'role' => 'doctor',
@@ -201,11 +200,11 @@ class MedixaOnlyAdminTest extends TestCase
         $tom->refresh();
         $this->assertSame('doctor', $tom->care_role);
         $this->assertTrue($tom->can_edit);
-        $this->assertEqualsCanonicalizing([$alex->id, $jane->id], $tom->assignedPatients()->pluck('medixa_participants.id')->all());
+        $this->assertEqualsCanonicalizing([$alex->id, $jane->id], $tom->assignedPatients()->pluck('medixa_patients.id')->all());
 
         $manager()->callAction(TestAction::make('removeUser')->table($tom));
         $this->assertNull(User::query()->whereKey($tom->id)->where('care_account', User::CARE_USER)->first());
-        $this->assertSame(0, ParticipantAccess::query()->where('user_id', $tom->id)->count());
+        $this->assertSame(0, PatientAccess::query()->where('user_id', $tom->id)->count());
     }
 
     public function test_admin_disables_and_enables_an_owner(): void
