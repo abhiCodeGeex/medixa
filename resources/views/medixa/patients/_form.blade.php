@@ -13,6 +13,10 @@
         <input type="date" id="date_of_birth" name="date_of_birth" value="{{ old('date_of_birth', $patient->date_of_birth?->format('Y-m-d')) }}">
     </div>
     <div class="mx-field">
+        <label for="photo_expires_at">Photo expiry</label>
+        <input type="date" id="photo_expires_at" name="photo_expires_at" value="{{ old('photo_expires_at', $patient->photo_expires_at?->format('Y-m-d')) }}">
+    </div>
+    <div class="mx-field">
         <label for="status">Status</label>
         <select id="status" name="status">
             @foreach (config('medixa.statuses') as $value => $label)

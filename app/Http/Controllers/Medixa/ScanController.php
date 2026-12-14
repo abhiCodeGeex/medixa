@@ -43,6 +43,11 @@ class ScanController extends Controller
             return $this->noStore(redirect()->to($target));
         }
 
+        // Scan-page PIN (PatientPinController): nothing about the patient until it is entered.
+        if (! PatientPinController::unlocked($request, $patient)) {
+            return $this->noStore(response()->view('medixa.scan.pin', ['token' => $token]));
+        }
+
         $public = (bool) config('medixa.public_emergency_view', true);
         $cards = $public ? $this->publicCards($patient) : [];
 
@@ -78,6 +83,10 @@ class ScanController extends Controller
         $patient = Patient::query()->where('scan_token', $token)->first();
 
         abort_if(! $patient || ! $patient->id_active || ! config('medixa.public_emergency_view', true), 404);
+
+        if (! PatientPinController::unlocked($request, $patient)) {
+            return $this->noStore(redirect()->route('medixa.scan.show', $token));
+        }
 
         $data = $request->validate([
             'message' => ['nullable', 'string', 'max:500'],

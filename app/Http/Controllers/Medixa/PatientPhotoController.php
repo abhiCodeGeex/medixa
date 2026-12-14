@@ -31,11 +31,12 @@ class PatientPhotoController extends Controller
     }
 
     /** GET /m/{token}/photo - photo for the guest emergency view. */
-    public function scan(string $token): Response
+    public function scan(Request $request, string $token): Response
     {
         $patient = Patient::query()->where('scan_token', $token)->first();
 
         abort_if(! $patient || ! $patient->id_active || ! config('medixa.public_emergency_view', true), 404);
+        abort_unless(PatientPinController::unlocked($request, $patient), 404);
 
         return $this->serve($patient);
     }
@@ -51,7 +52,10 @@ class PatientPhotoController extends Controller
         $old = $patient->photo_path;
         $path = $this->store($request->file('photo'), $patient);
 
-        $patient->update(['photo_path' => $path]);
+        $patient->update([
+            'photo_path' => $path,
+            'photo_expires_at' => today()->addMonthsNoOverflow((int) config('medixa.photo_valid_months', 12)),
+        ]);
 
         if ($old && $old !== $path) {
             Storage::disk('local')->delete($old);
@@ -68,7 +72,7 @@ class PatientPhotoController extends Controller
 
         if ($patient->photo_path) {
             Storage::disk('local')->delete($patient->photo_path);
-            $patient->update(['photo_path' => null]);
+            $patient->update(['photo_path' => null, 'photo_expires_at' => null]);
             $logger->log($patient, 'patient_updated', null, 'portal', 'Photo removed');
         }
 

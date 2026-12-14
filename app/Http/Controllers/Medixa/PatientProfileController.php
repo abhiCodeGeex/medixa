@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Medixa;
 use App\Http\Controllers\Controller;
 use App\Models\Medixa\Patient;
 use App\Services\Medixa\AccessLogger;
+use App\Services\Medixa\PatientDocuments;
 use App\Services\Medixa\SectionPermissions;
 use App\Services\Medixa\SectionPresenter;
 use Illuminate\Http\Request;
@@ -12,9 +13,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 /**
- * Full profile view (owner of the patient only): photo, alerts, QR / scan link, every action in
- * one bar, all sections with their Show / Public / Family / Carer / Doctor ticks inline, the
- * Access & Permissions panel, documents and recent care notes.
+ * The owner's patient profile (client mock): photo, alerts, QR / scan link, every action in one
+ * bar, all sections with their Show / Public / Family / Carer / Doctor ticks inline, Access &
+ * Permissions, the document repository, care notes, incident reports and "Send to".
  */
 class PatientProfileController extends Controller
 {
@@ -41,36 +42,24 @@ class PatientProfileController extends Controller
             ];
         }
 
-        $documents = [];
-        foreach ($sections as $key => $s) {
-            foreach ((array) ($s['def']['fields'] ?? []) as $field) {
-                if (($field['type'] ?? null) !== 'files') {
-                    continue;
-                }
-                foreach (array_values((array) ($s['data'][$field['name']] ?? [])) as $i => $file) {
-                    if (! is_array($file)) {
-                        continue;
-                    }
-                    $documents[] = [
-                        'name' => (string) ($file['name'] ?? 'File '.($i + 1)),
-                        'size' => (int) ($file['size'] ?? 0),
-                        'section' => (string) ($s['def']['label'] ?? $key),
-                        'url' => route('medixa.patients.sections.download', [$patient, $key, $field['name'], $i]),
-                    ];
-                }
-            }
-        }
-
-        $logger->log($patient, 'view', null, 'portal');
+        // Opened from a QR / NFC scan (owner signed in) or from the portal.
+        $via = in_array($request->query('via'), ['qr', 'nfc'], true) ? $request->query('via') : 'portal';
+        $logger->log($patient, 'view', null, $via);
 
         return view('medixa.patients.full', [
             'patient' => $patient,
             'sections' => $sections,
             'alerts' => $alerts,
             'address' => trim((string) ($sections['details']['data']['address'] ?? '')),
-            'documents' => $documents,
-            'notes' => $patient->careNotes()->with('author')->latest()->limit(3)->get(),
+            'documents' => app(PatientDocuments::class)->list($patient),
+            'canUpload' => Route::has('medixa.patients.documents.store'),
+            // Care Notes card: the latest notes; Incident Reports card: the latest incidents.
+            'notes' => $patient->careNotes()->with('author')->where('category', '!=', 'incident')->latest()->limit(2)->get(),
+            'incidents' => $patient->careNotes()->with('author')->where('category', 'incident')->latest()->limit(2)->get(),
             'notesCount' => $patient->careNotes()->count(),
+            'displayId' => self::displayId($patient),
+            'recipients' => Route::has('medixa.patients.send') ? PatientSendController::recipients($patient) : collect(),
+            'hasPin' => Route::has('medixa.patients.pin.edit'),
             'noteCategories' => CareNoteController::CATEGORIES,
             'qrLink' => $patient->qrLink(),
             'hasIdCard' => Route::has('medixa.devices.card'),
@@ -81,5 +70,11 @@ class PatientProfileController extends Controller
             'available' => $owner->careUsers()->whereNotIn('id', $patient->accessGrants()->select('user_id'))->orderBy('name')->get(),
             'roles' => (array) config('medixa.roles'),
         ]);
+    }
+
+    /** The patient's ID as shown on the profile and searched for: MX-00012. */
+    public static function displayId(Patient $patient): string
+    {
+        return 'MX-'.str_pad((string) $patient->id, 5, '0', STR_PAD_LEFT);
     }
 }

@@ -31,6 +31,12 @@ class PatientController extends Controller
             ->with('sections')
             ->when($user->isCareOwner(), fn ($query) => $query->withCount('users'))
             ->when($q !== '', function ($query) use ($q): void {
+                // A Patient ID ("MX-00012", "mx12") or number finds that patient.
+                if (preg_match('/^(?:mx-?)?0*(\d+)$/i', $q, $m)) {
+                    $query->whereKey((int) $m[1]);
+
+                    return;
+                }
                 // Every word must match the first or last name ("Jane Sm" finds Jane Smith).
                 foreach (preg_split('/\s+/', $q) as $word) {
                     $like = '%'.addcslashes($word, '%_\\').'%';
@@ -100,8 +106,13 @@ class PatientController extends Controller
         $user = $request->user();
         abort_unless($perms->hasAccess($user, $patient), 403);
 
-        $patient->load('sections');
         $isOwner = $perms->isOwner($user, $patient);
+        // The owner gets the full profile (client design); users get the patient page.
+        if ($isOwner) {
+            return app(PatientProfileController::class)->show($request, $patient, $logger);
+        }
+
+        $patient->load('sections');
         $sections = self::sectionsFor($user, $patient);
 
         $via = in_array($request->query('via'), ['qr', 'nfc'], true) ? $request->query('via') : 'portal';
@@ -242,6 +253,7 @@ class PatientController extends Controller
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
+            'photo_expires_at' => ['nullable', 'date'],
             'status' => ['required', Rule::in(array_keys((array) config('medixa.statuses')))],
             'id_type' => ['required', Rule::in(array_keys((array) config('medixa.id_types')))],
             'users' => ['nullable', 'array'],

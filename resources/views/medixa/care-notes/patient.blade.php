@@ -13,14 +13,14 @@
 
 @section('content')
     @if ($canAdd)
-        <form method="post" action="{{ route('medixa.patients.notes.store', $patient) }}" class="mx-card">
+        <form method="post" action="{{ route('medixa.patients.notes.store', $patient) }}" class="mx-card" id="add">
             @csrf
             <h2>Add a note</h2>
             <div class="mx-field">
                 <label for="category">Category</label>
                 <select id="category" name="category" required>
                     @foreach ($categories as $value => $label)
-                        <option value="{{ $value }}" @selected(old('category', 'general') === $value)>{{ $label }}</option>
+                        <option value="{{ $value }}" @selected(old('category', in_array(request('category'), array_keys($categories), true) ? request('category') : 'general') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>

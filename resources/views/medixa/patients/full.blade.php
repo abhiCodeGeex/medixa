@@ -1,342 +1,315 @@
+{{--
+    The owner's patient profile (client mock, owner panel). Left: jump list. Middle: photo, ID,
+    alerts, QR, every action in one bar, all sections with their Show / Public / Family / Carer /
+    Doctor ticks (saved as soon as they change). Right: Access & Permissions, Document Repository,
+    Care Notes, Incident Reports and "Send to". Data: PatientProfileController::show().
+--}}
 @extends('medixa.layouts.app')
 
 @section('title', $patient->full_name)
-@section('subheading', 'Full profile view')
-
-@section('header_actions')
-    <a href="{{ route('medixa.patients.show', $patient) }}" class="mx-btn mx-btn-soft">Back to patient page</a>
-@endsection
 
 @include('medixa.patients._styles')
 
 @php
-    $svg = fn (string $paths, int $size = 16, int $stroke = 2) => '<svg width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'.$stroke.'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$paths.'</svg>';
-    $icons = [
-        'edit' => $svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
-        'sliders' => $svg('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
-        'link' => $svg('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
-        'print' => $svg('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>'),
-        'notes' => $svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>'),
-        'camera' => $svg('<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>', 14),
-        'red' => $svg('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
-        'orange' => $svg('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'),
-        'chev' => $svg('<path d="m9 18 6-6-6-6"/>', 12, 3),
+    $sectionIcons = [
+        'details' => 'i-user', 'communication' => 'i-chat', 'medications' => 'i-pill',
+        'emergency_contacts' => 'i-phone', 'allergies' => 'i-star', 'personal_care' => 'i-hands',
+        'diagnosis' => 'i-clip', 'red_alerts' => 'i-warn', 'high_risk' => 'i-heart',
     ];
+    $jump = [
+        ['details', 'Profile Details', 'i-info', ''],
+        ['red_alerts', 'Red Alerts', 'i-warn', 'ic-red'],
+        ['high_risk', 'High Risk Conditions', 'i-heart', 'ic-red'],
+        ['communication', 'Communication', 'i-chat', ''],
+        ['medications', 'Medications', 'i-pill', ''],
+        ['emergency_contacts', 'Emergency Contacts', 'i-phone', ''],
+        ['allergies', 'Allergies', 'i-star', ''],
+        ['personal_care', 'Personal Care', 'i-hands', ''],
+        ['diagnosis', 'Diagnosis', 'i-clip', ''],
+    ];
+    $dob = $patient->date_of_birth;
+    $photoExpires = $patient->photo_expires_at ?? null;
+    $photoExpired = $photoExpires && $photoExpires->isPast();
     $statusLabel = config('medixa.statuses.'.$patient->status, $patient->status);
-    $statusChip = $patient->status === 'active' ? 'mx-chip-green' : 'mx-chip-amber';
+    $notesUrl = route('medixa.patients.notes.index', $patient);
+    $sendErrors = $errors->getBag('send');
 @endphp
 
-@push('styles')
-<style>
-    /* ---------- page grid ---------- */
-    .mx-full { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
-    .mx-full-main, .mx-full-side { min-width: 0; display: grid; gap: 20px; }
-    .mx-full-main > .mx-card, .mx-full-side > .mx-card { margin: 0; }
-    @media (max-width: 1279px) {
-        .mx-full { grid-template-columns: minmax(0, 1fr); }
-        .mx-full-side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
-        .mx-full-side > #access { grid-column: 1 / -1; }
-    }
+@section('owner_page')
+<div class="mxo-profile">
+    {{-- Jump list --}}
+    <nav class="mxo-card mxo-snav" aria-label="Profile sections">
+        <a href="#profile" class="is-active"><span class="ic"><svg width="18" height="18" aria-hidden="true"><use href="#i-user"/></svg></span>Patient Profile</a>
+        @foreach ($jump as [$key, $label, $icon, $tone])
+            @if (isset($sections[$key]))
+                <a href="#sec-{{ $key }}" data-open-row="{{ $key }}"><span class="ic {{ $tone }}"><svg width="19" height="19" aria-hidden="true"><use href="#{{ $icon }}"/></svg></span>{{ $label }}</a>
+            @endif
+        @endforeach
+        <a href="#care-notes"><span class="ic"><svg width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg></span>Care Notes</a>
+        <a href="#incidents"><span class="ic ic-red"><svg width="19" height="19" aria-hidden="true"><use href="#i-warn"/></svg></span>Incident Reports</a>
+        <a href="#documents"><span class="ic"><svg width="19" height="19" aria-hidden="true"><use href="#i-folder"/></svg></span>Documents</a>
+        <a href="#access"><span class="ic"><svg width="20" height="20" aria-hidden="true"><use href="#i-users"/></svg></span>Access &amp; Permissions</a>
+        @if ($hasIdCard)
+            <a href="{{ route('medixa.devices.card', $patient) }}" target="_blank" rel="noopener"><span class="ic"><svg width="19" height="19" aria-hidden="true"><use href="#i-idcard"/></svg></span>ID Card / Print</a>
+        @endif
+    </nav>
 
-    /* ---------- hero ---------- */
-    .mx-hero { padding: 0; overflow: hidden; }
-    .mx-hero-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 24px; }
-    .mx-hero-photo { position: relative; width: 120px; }
-    .mx-hero-photo .mx-avatar { box-shadow: 0 0 0 4px #fff, 0 0 0 5px var(--mx-line); }
-    .mx-hero-photo form { margin: 0; }
-    .mx-hero-photo input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-    .mx-photo-btn { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
-        background: #fff; color: var(--mx-blue); border: 1px solid var(--mx-line); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(16, 42, 67, .12); }
-    .mx-photo-btn:hover { background: #F2F7FD; }
-    .mx-hero-photo input[type=file]:focus-visible + .mx-photo-btn { outline: 3px solid rgba(11, 82, 204, .45); outline-offset: 2px; }
-    .mx-hero-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
-    .mx-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #EEF4FB; color: #1d4e89; }
-    .mx-chip-green { background: #E7F6EE; color: #146c43; }
-    .mx-chip-amber { background: #FFF4E0; color: #93590b; }
-    .mx-chip-grey { background: #EEF1F4; color: #55636f; }
-    .mx-hero-meta { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; }
-    .mx-hero-meta div { min-width: 0; }
-    .mx-hero-meta dt { font-size: 12px; font-weight: 600; color: var(--mx-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
-    .mx-hero-meta dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-    .mx-hero-qr { width: 150px; text-align: center; }
-    .mx-hero-qr img { width: 124px; height: 124px; display: block; margin: 0 auto 8px; border: 1px solid var(--mx-line); border-radius: 12px; background: #fff; padding: 6px; }
-    .mx-hero-qr-link { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .mx-hero-alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; padding: 0 24px 24px; }
-    .mx-abox { border-radius: 12px; padding: 14px 16px; border: 1px solid; border-left-width: 5px; min-width: 0; }
-    .mx-abox h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
-    .mx-abox h3 svg { flex: none; }
-    .mx-abox ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-    .mx-abox li { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-    .mx-abox li small { display: block; font-size: 13px; font-weight: 400; opacity: .9; }
-    .mx-abox-red { background: #FEF3F2; border-color: #F7C7C3; border-left-color: #D92D20; color: #7a271a; }
-    .mx-abox-red h3 { color: #b42318; }
-    .mx-abox-orange { background: #FFF6ED; border-color: #F9D3A8; border-left-color: #E8730C; color: #6b3a0b; }
-    .mx-abox-orange h3 { color: #b45309; }
-    .mx-abox-empty { margin: 0; font-size: 14px; opacity: .75; }
-
-    .mx-actionbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 14px 24px; border-top: 1px solid var(--mx-line); background: #F8FBFD; }
-    .mx-actionbar .mx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; font-size: 13px; flex: 1 1 auto; }
-    .mx-actionbar .mx-btn svg { flex: none; }
-    .mx-actionbar-status { font-size: 13px; color: var(--mx-muted); }
-
-    /* ---------- sections ---------- */
-    .mx-secs { container-type: inline-size; }
-    .mx-secs-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
-    .mx-secs-head h2 { margin: 0 0 2px; }
-    .mx-secs-head p { margin: 0; font-size: 13px; }
-    .mx-secs-head-btns { display: flex; gap: 8px; }
-    .mx-sgrid { display: grid; grid-template-columns: minmax(0, 1fr) 64px repeat(4, 62px); align-items: center; column-gap: 4px; }
-    .mx-scols { padding: 0 14px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mx-muted); }
-    .mx-scols span { text-align: center; }
-    .mx-scols span:first-child { text-align: left; }
-    .mx-srow { border: 1px solid var(--mx-line); border-radius: 12px; margin-bottom: 8px; background: #fff; transition: border-color .15s, box-shadow .15s; }
-    .mx-srow:hover { border-color: #C9D8E3; }
-    .mx-srow.is-hidden { background: #F7F9FB; }
-    .mx-srow.is-hidden .mx-srow-toggle strong { color: var(--mx-muted); }
-    .mx-srow-head { padding: 10px 14px; }
-    .mx-srow-head form { display: contents; }
-    .mx-srow-toggle { min-width: 0; display: flex; gap: 10px; align-items: flex-start; text-align: left; background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; }
-    .mx-srow-toggle:focus-visible { outline: 3px solid rgba(11, 82, 204, .45); outline-offset: 2px; border-radius: 6px; }
-    .mx-srow-toggle strong { font-size: 15px; }
-    .mx-srow-toggle small { display: block; color: var(--mx-muted); font-size: 13px; font-weight: 400; margin-top: 1px; }
-    .mx-srow-chev { flex: none; width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: #EEF4FB; color: var(--mx-blue); transition: transform .15s; margin-top: 1px; }
-    .mx-srow-toggle[aria-expanded="true"] .mx-srow-chev { transform: rotate(90deg); }
-    .mx-srow-red .mx-srow-toggle strong { color: #b42318; }
-    .mx-srow-orange .mx-srow-toggle strong { color: #b45309; }
-    .mx-srow-status { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 600; color: #146c43; }
-    .mx-srow-status.is-error { color: var(--mx-danger); }
-    .mx-cell { display: flex; justify-content: center; align-items: center; }
-    .mx-tick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin: 0; cursor: pointer; }
-    .mx-tick input { width: 18px; height: 18px; accent-color: var(--mx-blue); cursor: pointer; margin: 0; }
-    .mx-tick-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .js [data-ticks-save] { display: none; }
-    .mx-srow-body { border-top: 1px solid var(--mx-line); padding: 16px; }
-    .mx-srow-body-foot { margin-top: 12px; display: flex; justify-content: flex-end; }
-    .mx-switch { position: relative; display: inline-block; width: 40px; height: 22px; margin: 0; flex: none; }
-    .mx-switch input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
-    .mx-switch span { position: absolute; inset: 0; border-radius: 999px; background: #C9D8E3; transition: background .15s; }
-    .mx-switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
-    .mx-switch input:checked + span { background: var(--mx-blue); }
-    .mx-switch input:checked + span::after { transform: translateX(18px); }
-    .mx-switch input:focus-visible + span { outline: 3px solid rgba(11, 82, 204, .45); outline-offset: 2px; }
-
-    @container (max-width: 600px) {
-        .mx-scols { display: none; }
-        .mx-sgrid.mx-srow-head { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 10px; }
-        .mx-srow-toggle { grid-column: 1 / -1; padding-bottom: 10px; border-bottom: 1px dashed var(--mx-line); }
-        .mx-cell { flex-direction: column; gap: 4px; }
-        .mx-cell .mx-tick { flex-direction: column; gap: 4px; }
-        .mx-tick-text { position: static; width: auto; height: auto; clip: auto; overflow: visible; font-size: 11px !important; font-weight: 600; color: var(--mx-muted); }
-    }
-
-    /* ---------- side ---------- */
-    .mx-side-list { list-style: none; margin: 0; padding: 0; }
-    .mx-side-list li { padding: 12px 0; border-bottom: 1px solid #EEF3F7; min-width: 0; overflow-wrap: anywhere; }
-    .mx-side-list li:first-child { padding-top: 0; }
-    .mx-side-list li:last-child { border-bottom: 0; }
-    .mx-side-list small { color: var(--mx-muted); }
-    .mx-note-body { white-space: pre-line; font-size: 14px; margin-top: 4px; }
-    .mx-side-foot { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 600; }
-
-    /* ---------- hero responsive ---------- */
-    @media (max-width: 760px) {
-        .mx-hero-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "photo qr" "info info"; gap: 18px; padding: 18px; }
-        .mx-hero-photo { grid-area: photo; }
-        .mx-hero-info { grid-area: info; }
-        .mx-hero-qr { grid-area: qr; justify-self: end; width: 128px; }
-        .mx-hero-qr img { width: 104px; height: 104px; }
-        .mx-hero-alerts { padding: 0 18px 18px; }
-        .mx-actionbar { padding: 12px 18px; }
-        .mx-actionbar .mx-btn { flex: 1 1 calc(50% - 8px); justify-content: center; }
-    }
-
-    @media (max-width: 420px) {
-        .mx-hero-photo { width: 96px; }
-        .mx-hero-photo .mx-avatar { width: 96px !important; height: 96px !important; font-size: 34px !important; }
-        .mx-hero-qr { width: 104px; }
-        .mx-hero-qr img { width: 88px; height: 88px; }
-    }
-</style>
-@endpush
-
-@section('content')
-<div class="mx-full">
-    <div class="mx-full-main">
-        {{-- Profile, alerts and all actions --}}
-        <div class="mx-card mx-hero">
-            <div class="mx-hero-top">
-                <div class="mx-hero-photo">
-                    @include('medixa.patients._avatar', ['patient' => $patient, 'size' => 120])
+    <div class="mxo-main">
+        {{-- Photo, ID, facts, alerts, QR and actions --}}
+        <section class="mxo-card mxo-hero" id="profile" aria-label="{{ $patient->full_name }}">
+            <div class="mxo-hero-top">
+                <div class="mxo-photo">
+                    @include('medixa.patients._avatar', ['patient' => $patient, 'size' => 156])
                     <form method="post" action="{{ route('medixa.patients.photo.update', $patient) }}" enctype="multipart/form-data" data-photo-form>
                         @csrf
-                        <input type="file" id="pf-photo" name="photo" accept="image/jpeg,image/png,image/webp" required>
-                        <label for="pf-photo" class="mx-photo-btn">{!! $icons['camera'] !!}{{ $patient->photo_path ? 'Update photo' : 'Add photo' }}</label>
-                        <noscript><button type="submit" class="mx-btn mx-btn-soft mx-btn-sm" style="margin-top:14px">Upload</button></noscript>
+                        <label><svg width="14" height="14" aria-hidden="true"><use href="#i-camfill"/></svg>{{ $patient->photo_path ? 'Update Photo' : 'Add Photo' }}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
+                        <noscript><button type="submit" class="mxo-btn" style="position:absolute;top:6px;left:6px">Upload</button></noscript>
                     </form>
                 </div>
 
-                <div class="mx-hero-info">
-                    <div class="mx-hero-chips">
-                        <span class="mx-chip {{ $statusChip }}">{{ $statusLabel }}</span>
-                        <span class="mx-chip">{{ config('medixa.id_types.'.$patient->id_type, $patient->id_type) }}</span>
-                        @unless ($patient->id_active)<span class="mx-chip mx-chip-grey">ID inactive</span>@endunless
-                    </div>
-                    <dl class="mx-hero-meta">
-                        <div>
-                            <dt>Date of birth</dt>
-                            <dd>{{ $patient->date_of_birth ? $patient->date_of_birth->format('j M Y').' (age '.$patient->date_of_birth->age.')' : 'Not set' }}</dd>
-                        </div>
-                        @if ($address !== '')
-                            <div>
-                                <dt>Address</dt>
-                                <dd>{{ $address }}</dd>
-                            </div>
-                        @endif
-                    </dl>
-                </div>
-
-                <div class="mx-hero-qr">
-                    @if ($hasQr)
-                        <img src="{{ route('medixa.devices.qr', [$patient, 'size' => 280]) }}" alt="QR code for {{ $patient->full_name }}'s scan page" width="124" height="124">
+                <div class="mxo-ident">
+                    <h1>{{ $patient->full_name }}</h1>
+                    <span class="mxo-idchip">Patient ID: <b>{{ $displayId }}</b></span>
+                    @if ($patient->status !== 'active' || ! $patient->id_active)
+                        <span class="mxo-statchip">{{ $patient->id_active ? $statusLabel : 'ID inactive' }}</span>
                     @endif
-                    <a href="{{ $qrLink }}" class="mx-hero-qr-link" target="_blank" rel="noopener" title="{{ $qrLink }}">{{ preg_replace('#^https?://#', '', $qrLink) }}</a>
+                    <ul class="mxo-facts">
+                        <li><svg width="18" height="18" aria-hidden="true"><use href="#i-cal"/></svg><span><b>DOB:</b> {{ $dob ? $dob->format('j M Y').' ('.$dob->age.' years)' : 'Not set' }}</span></li>
+                        <li><svg width="18" height="18" aria-hidden="true"><use href="#i-pin"/></svg><span><b>Address:</b> {{ $address !== '' ? $address : 'Not set' }}</span></li>
+                        <li><svg width="18" height="18" aria-hidden="true"><use href="#i-camera"/></svg><span><b>Photo Expiry:</b>
+                            @if ($photoExpires)
+                                <span @class(['is-warn' => $photoExpired])>{{ $photoExpires->format('j M Y') }}{{ $photoExpired ? ' (expired)' : '' }}</span>
+                            @else
+                                {{ $patient->photo_path ? 'Not set' : 'No photo' }}
+                            @endif
+                        </span></li>
+                    </ul>
                 </div>
-            </div>
 
-            <div class="mx-hero-alerts">
-                @foreach ($alerts as $key => $box)
-                    <section class="mx-abox mx-abox-{{ $box['tone'] }}" aria-label="{{ $box['label'] }}">
-                        <h3>{!! $icons[$box['tone']] ?? '' !!}{{ $box['label'] }}</h3>
-                        @if ($box['items'] === [] && $box['fields'] === [])
-                            <p class="mx-abox-empty">None recorded.</p>
-                        @else
-                            <ul>
-                                @foreach ($box['items'] as $item)
-                                    <li><strong>{{ $item['title'] }}</strong>
-                                        @foreach ($item['rest'] as $value)<small>{{ $value['label'] }}: {{ $value['value'] }}</small>@endforeach
-                                    </li>
-                                @endforeach
-                                @foreach ($box['fields'] as $value)
-                                    <li>{{ $value['label'] }}: <strong>{{ $value['value'] }}</strong></li>
-                                @endforeach
-                            </ul>
-                        @endif
-                    </section>
-                @endforeach
-            </div>
-
-            <div class="mx-actionbar" role="toolbar" aria-label="Patient actions">
-                <a href="{{ route('medixa.patients.edit', $patient) }}" class="mx-btn mx-btn-primary">{!! $icons['edit'] !!}Edit profile</a>
-                <a href="{{ route('medixa.patients.settings', $patient) }}" class="mx-btn mx-btn-soft">{!! $icons['sliders'] !!}Section settings</a>
-                <button type="button" class="mx-btn mx-btn-soft" data-copy-link="{{ $qrLink }}">{!! $icons['link'] !!}Copy patient link</button>
-                @if ($hasIdCard)
-                    <a href="{{ route('medixa.devices.card', $patient) }}" class="mx-btn mx-btn-soft" target="_blank" rel="noopener">{!! $icons['print'] !!}Print ID card</a>
-                @endif
-                <a href="{{ route('medixa.patients.notes.index', $patient) }}" class="mx-btn mx-btn-soft">{!! $icons['notes'] !!}Care notes</a>
-                <span class="mx-actionbar-status" role="status" aria-live="polite" data-copy-status></span>
-            </div>
-        </div>
-
-        {{-- Sections --}}
-        <div class="mx-card mx-secs">
-            <div class="mx-secs-head">
-                <div>
-                    <h2>Profile sections</h2>
-                    <p class="mx-muted">Show and the ticks save straight away. Open a section to see its information.</p>
-                </div>
-                <div class="mx-secs-head-btns">
-                    <button type="button" class="mx-btn mx-btn-soft mx-btn-sm" data-expand-all>Expand all</button>
-                    <button type="button" class="mx-btn mx-btn-soft mx-btn-sm" data-collapse-all>Collapse all</button>
-                </div>
-            </div>
-
-            <div class="mx-sgrid mx-scols" aria-hidden="true">
-                <span>Section</span><span>Show</span>
-                @foreach ($audiences as $audience)<span>{{ $audience }}</span>@endforeach
-            </div>
-
-            @foreach ($sections as $key => $s)
-                @php $tone = \App\Services\Medixa\SectionPresenter::ALERT_SECTIONS[$key] ?? null; $label = $s['def']['label'] ?? $key; @endphp
-                <div @class(['mx-srow', 'is-hidden' => ! $s['visible'], 'mx-srow-'.$tone => $tone]) data-srow="{{ $key }}">
-                    <div class="mx-sgrid mx-srow-head">
-                        <button type="button" class="mx-srow-toggle" aria-expanded="false" aria-controls="srow-body-{{ $key }}">
-                            <span class="mx-srow-chev">{!! $icons['chev'] !!}</span>
-                            <span>
-                                <strong>{{ $label }}</strong>@if ($s['is_list'])<span class="mx-sec-count"> ({{ count($s['items']) }})</span>@endif
-                                <span class="mx-badge mx-badge-muted" data-hidden-badge @if ($s['visible']) hidden @endif>Hidden</span>
-                                <span class="mx-srow-status" role="status" aria-live="polite"></span>
-                                @if (! empty($s['def']['description']))<small>{{ $s['def']['description'] }}</small>@endif
-                            </span>
-                        </button>
-                        <form method="post" action="{{ route('medixa.patients.settings.update', $patient) }}" data-ticks-form>
-                            @csrf
-                            @method('PUT')
-                            <input type="hidden" name="rows[{{ $key }}]" value="1">
-                            <div class="mx-cell mx-cell-show">
-                                <label class="mx-switch" title="Show (off = hidden from all users)">
-                                    <input type="checkbox" name="ticks[{{ $key }}][show]" value="1" @checked($s['ticks']['show']) aria-label="Show {{ $label }}" data-show-tick><span></span>
-                                </label>
-                                <span class="mx-tick-text" aria-hidden="true">Show</span>
+                <div class="mxo-alerts">
+                    @foreach ($alerts as $key => $box)
+                        @php
+                            $lines = array_merge(
+                                array_map(fn ($item) => $item['title'], $box['items']),
+                                array_map(fn ($value) => $value['label'].': '.$value['value'], $box['fields']),
+                            );
+                        @endphp
+                        <a href="#sec-{{ $key }}" data-open-row="{{ $key }}" class="mxo-abox mxo-abox-{{ $box['tone'] }}">
+                            <svg width="28" height="28" aria-hidden="true" style="color:{{ $box['tone'] === 'red' ? '#D3272F' : '#F2A21D' }}"><use href="#{{ $box['tone'] === 'red' ? 'i-warn' : 'i-heart' }}"/></svg>
+                            <div>
+                                <h3>{{ $box['label'] }}</h3>
+                                @if ($lines === [])
+                                    <p>None recorded.</p>
+                                @else
+                                    <ul>
+                                        @foreach (array_slice($lines, 0, 2) as $line)<li title="{{ $line }}">{{ $line }}</li>@endforeach
+                                        @if (count($lines) > 2)<li class="mxo-more">+ {{ count($lines) - 2 }} more</li>@endif
+                                    </ul>
+                                @endif
                             </div>
-                            @foreach ($audiences as $tick => $audience)
-                                <div class="mx-cell">
-                                    <label class="mx-tick">
-                                        <input type="checkbox" name="ticks[{{ $key }}][{{ $tick }}]" value="1" @checked($s['ticks'][$tick]) aria-label="{{ $label }}: {{ $audience }}">
-                                        <span class="mx-tick-text" aria-hidden="true">{{ $audience }}</span>
-                                    </label>
-                                </div>
-                            @endforeach
-                            <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm" data-ticks-save>Save</button>
-                        </form>
+                            <svg class="chev" width="12" height="12" aria-hidden="true"><use href="#i-right"/></svg>
+                        </a>
+                    @endforeach
+                </div>
+
+                <div class="mxo-qr">
+                    @if ($hasQr)
+                        <img src="{{ route('medixa.devices.qr', [$patient, 'size' => 280]) }}" alt="QR code for {{ $patient->full_name }}'s scan page" width="92" height="92">
+                    @endif
+                    <a href="{{ $qrLink }}" class="mxo-qr-link" target="_blank" rel="noopener" title="{{ $qrLink }}"><svg width="20" height="20" aria-hidden="true"><use href="#i-link"/></svg>{{ preg_replace('#^https?://#', '', $qrLink) }}</a>
+                </div>
+            </div>
+
+            <div class="mxo-actions" role="toolbar" aria-label="Patient actions">
+                <a href="{{ route('medixa.patients.edit', $patient) }}" class="mxo-btn mxo-btn-primary"><svg width="15" height="15" aria-hidden="true"><use href="#i-edit"/></svg>Edit Profile</a>
+                @if ($hasIdCard)
+                    <a href="{{ route('medixa.devices.card', $patient) }}" class="mxo-btn" target="_blank" rel="noopener"><svg width="16" height="16" aria-hidden="true"><use href="#i-print"/></svg>Print ID Card (Duplex)</a>
+                @endif
+                <button type="button" class="mxo-btn" data-copy-link="{{ $qrLink }}"><svg width="15" height="15" aria-hidden="true"><use href="#i-link"/></svg>Copy Patient Link</button>
+                @if ($hasPin)
+                    <a href="{{ route('medixa.patients.pin.edit', $patient) }}" class="mxo-btn"><svg width="15" height="15" aria-hidden="true"><use href="#i-lock"/></svg>PIN Settings</a>
+                @endif
+                <span class="mxo-actions-status" role="status" aria-live="polite" data-copy-status></span>
+                <button type="button" class="mxo-btn mxo-push" data-expand-all><svg width="13" height="13" aria-hidden="true"><use href="#i-down"/></svg>Expand All</button>
+                <button type="button" class="mxo-btn" data-collapse-all><svg width="13" height="13" aria-hidden="true"><use href="#i-up"/></svg>Collapse All</button>
+            </div>
+        </section>
+
+        {{-- Sections with their ticks --}}
+        <section class="mxo-card mxo-secs" aria-label="Profile sections">
+            @foreach ($sections as $key => $s)
+                @php
+                    $tone = \App\Services\Medixa\SectionPresenter::ALERT_SECTIONS[$key] ?? null;
+                    $label = $s['def']['label'] ?? $key;
+                @endphp
+                <div @class(['mxo-srow', 'is-hidden' => ! $s['visible']]) id="sec-{{ $key }}" data-srow="{{ $key }}">
+                    <div class="mxo-srow-head">
+                        <span class="mxo-srow-ic {{ $tone ? 'ic-'.$tone : '' }}"><svg width="24" height="24" aria-hidden="true"><use href="#{{ $sectionIcons[$key] ?? 'i-clip' }}"/></svg></span>
+                        <button type="button" class="mxo-srow-title" data-row-toggle aria-expanded="false" aria-controls="srow-body-{{ $key }}">
+                            <strong>{{ $label }}@if ($s['is_list'])<span class="mxo-count"> ({{ count($s['items']) }})</span>@endif @if ($tone) <em>(Edit)</em>@endif<span class="mxo-hidden-note" data-hidden-badge @if ($s['visible']) hidden @endif> · Hidden</span></strong>
+                            @if (! empty($s['def']['description']))<small>{{ $s['def']['description'] }}</small>@endif
+                        </button>
+                        <div class="mxo-srow-ticks">
+                            <form method="post" action="{{ route('medixa.patients.settings.update', $patient) }}" data-ticks-form>
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="rows[{{ $key }}]" value="1">
+                                <span class="mxo-row-status" role="status" aria-live="polite"></span>
+                                <label class="mxo-showlbl">Show
+                                    <span class="mxo-switch"><input type="checkbox" name="ticks[{{ $key }}][show]" value="1" @checked($s['ticks']['show']) aria-label="Show {{ $label }} (off = hidden from all users)" data-show-tick><span></span></span>
+                                </label>
+                                <span class="mxo-sep" aria-hidden="true"></span>
+                                @foreach ($audiences as $tick => $audience)
+                                    <label class="mxo-tick"><input type="checkbox" name="ticks[{{ $key }}][{{ $tick }}]" value="1" @checked($s['ticks'][$tick]) aria-label="{{ $label }}: {{ $audience }}">{{ $audience }}</label>
+                                @endforeach
+                                <button type="submit" class="mxo-btn" data-nojs-save style="height:24px">Save</button>
+                            </form>
+                            <button type="button" class="mxo-chev" data-row-toggle aria-expanded="false" aria-controls="srow-body-{{ $key }}" aria-label="Open {{ $label }}"><svg width="16" height="16" aria-hidden="true"><use href="#i-down"/></svg></button>
+                        </div>
                     </div>
-                    <div class="mx-srow-body" id="srow-body-{{ $key }}" hidden>
+                    <div class="mxo-srow-body" id="srow-body-{{ $key }}" hidden>
                         @include('medixa.patients._section_body', ['key' => $key, 's' => $s])
                         <div class="mx-srow-body-foot">
-                            <a href="{{ route('medixa.patients.sections.edit', [$patient, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">{{ $s['has_data'] ? 'Edit' : 'Add' }} {{ strtolower($label) }}</a>
+                            <a href="{{ route('medixa.patients.sections.edit', [$patient, $key]) }}" class="mxo-btn mxo-btn-primary">{{ $s['has_data'] ? 'Edit' : 'Add' }} {{ strtolower($label) }}</a>
+                            @if ($s['has_data'])
+                                <form method="post" action="{{ route('medixa.patients.sections.destroy', [$patient, $key]) }}" style="display:inline" onsubmit="return confirm('Clear all of {{ e($label) }}? Its information and files are deleted.')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="mxo-btn">Clear</button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </div>
             @endforeach
-        </div>
+        </section>
     </div>
 
-    <aside class="mx-full-side">
-        @include('medixa.patients._access')
+    <aside class="mxo-side">
+        @include('medixa.patients._access_panel')
 
-        <div class="mx-card" id="documents">
-            <div class="mx-sec-head"><h2>Documents</h2></div>
-            @if ($documents === [])
-                <p class="mx-muted" style="margin:0">No documents uploaded.</p>
-            @else
-                <ul class="mx-side-list">
-                    @foreach ($documents as $doc)
-                        <li><a href="{{ $doc['url'] }}">{{ $doc['name'] }}</a><br>
-                            <small>{{ $doc['section'] }} · {{ number_format($doc['size'] / 1024, 0) }} KB</small></li>
-                    @endforeach
-                </ul>
-            @endif
-        </div>
-
-        <div class="mx-card" id="care-notes">
-            <div class="mx-sec-head">
-                <h2>Care notes <span class="mx-sec-count">({{ $notesCount }})</span></h2>
-                <a href="{{ route('medixa.patients.notes.index', $patient) }}#add" class="mx-btn mx-btn-primary mx-btn-sm">Add note</a>
+        {{-- Document Repository --}}
+        <section class="mxo-panel" id="documents" aria-labelledby="documents-title">
+            <div class="mxo-panel-head">
+                <svg width="22" height="22" aria-hidden="true"><use href="#i-folder"/></svg>
+                <h2 id="documents-title">Document Repository <span>(Authenticated Users Only)</span></h2>
             </div>
-            @if ($notes->isEmpty())
-                <p class="mx-muted" style="margin:0">No care notes yet.</p>
+            @if ($documents === [])
+                <p class="mxo-empty">No documents uploaded yet.</p>
             @else
-                <ul class="mx-side-list">
-                    @foreach ($notes as $note)
-                        <li>
-                            <small>{{ $noteCategories[$note->category] ?? ucfirst((string) $note->category) }} · {{ $note->author?->name ?? 'Former user' }} · {{ $note->created_at?->diffForHumans() }}</small>
-                            <div class="mx-note-body">{{ \Illuminate\Support\Str::limit((string) $note->body, 180) }}</div>
-                        </li>
+                <div class="mxo-ptable-wrap">
+                <table class="mxo-ptable">
+                    <thead><tr><th>Document Name</th><th>Upload Date</th><th>Uploaded By</th><th class="c">Actions</th></tr></thead>
+                    <tbody>
+                    @foreach ($documents as $doc)
+                        @php $isImage = str_starts_with((string) $doc['mime'], 'image/'); @endphp
+                        <tr>
+                            <td><span @class(['mxo-doc', 'img' => $isImage]) title="{{ $doc['name'] }} ({{ $doc['file_name'] }})"><svg width="18" height="18" aria-hidden="true"><use href="#{{ $isImage ? 'i-image' : 'i-pdf' }}"/></svg><span>{{ $doc['name'] }}</span></span></td>
+                            <td>{{ $doc['uploaded_at']?->format('d M Y') ?? '–' }}</td>
+                            <td class="ellip" style="max-width:90px">{{ $doc['uploaded_by'] ?? '–' }}</td>
+                            <td class="r">
+                                <a href="{{ $doc['url'] }}" class="mxo-iconbtn dl" aria-label="Download {{ $doc['name'] }}" title="Download"><svg width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg></a>
+                                @if ($canUpload)
+                                    <form method="post" action="{{ route('medixa.patients.documents.destroy', [$patient, $doc['index']]) }}" style="display:inline" onsubmit="return confirm('Delete {{ e($doc['name']) }}? This cannot be undone.')">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="mxo-iconbtn" aria-label="Delete {{ $doc['name'] }}" title="Delete"><svg width="16" height="16" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
                     @endforeach
-                </ul>
-                <a href="{{ route('medixa.patients.notes.index', $patient) }}" class="mx-side-foot">All care notes</a>
+                    </tbody>
+                </table>
+                </div>
             @endif
-        </div>
+            @if ($canUpload)
+                <form class="mxo-upload" method="post" action="{{ route('medixa.patients.documents.store', $patient) }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="mxo-file">
+                        <label>Choose File<input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt" data-file-input></label>
+                        <span data-file-name>No file chosen</span>
+                    </div>
+                    <div class="mxo-upload-row">
+                        <input type="text" name="name" maxlength="120" placeholder="Document Name" aria-label="Document name" value="{{ old('name') }}">
+                        <button type="submit" class="mxo-btn-blue"><svg width="15" height="15" aria-hidden="true"><use href="#i-upload"/></svg>Upload Document</button>
+                    </div>
+                </form>
+            @endif
+        </section>
+
+        {{-- Care Notes --}}
+        <section class="mxo-panel" id="care-notes" aria-labelledby="notes-title">
+            <div class="mxo-panel-head">
+                <svg width="20" height="20" aria-hidden="true"><use href="#i-cal"/></svg>
+                <h2 id="notes-title">Care Notes <span>(Authenticated Users Only)</span></h2>
+                <a class="mxo-headbtn" href="{{ $notesUrl }}#add"><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>Add Note</a>
+            </div>
+            @forelse ($notes as $note)
+                <a class="mxo-note" href="{{ $notesUrl }}">
+                    <div>
+                        <div class="mxo-note-meta">{{ $note->created_at?->format('d M Y g:i A') }}<i>|</i>{{ $note->author?->name ?? 'Former user' }}</div>
+                        <div class="mxo-note-body">{{ $note->body }}</div>
+                    </div>
+                    <svg class="mxo-note-chev" width="16" height="16" aria-hidden="true"><use href="#i-right"/></svg>
+                </a>
+            @empty
+                <p class="mxo-empty">No care notes yet.</p>
+            @endforelse
+        </section>
+
+        {{-- Incident Reports (care notes in the Incident category) --}}
+        <section class="mxo-panel" id="incidents" aria-labelledby="incidents-title">
+            <div class="mxo-panel-head">
+                <svg width="22" height="22" aria-hidden="true"><use href="#i-warn-o"/></svg>
+                <h2 id="incidents-title">Incident Reports <span>(Authenticated Users Only)</span></h2>
+                <a class="mxo-headbtn" href="{{ $notesUrl }}?category=incident#add"><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>New Incident</a>
+            </div>
+            @forelse ($incidents as $note)
+                <a class="mxo-note" href="{{ $notesUrl }}">
+                    <div>
+                        <div class="mxo-note-meta">{{ $note->created_at?->format('d M Y g:i A') }}<i>|</i>{{ $note->author?->name ?? 'Former user' }}</div>
+                        <div class="mxo-note-body">{{ $note->body }}</div>
+                    </div>
+                    <svg class="mxo-note-chev" width="16" height="16" aria-hidden="true"><use href="#i-right"/></svg>
+                </a>
+            @empty
+                <p class="mxo-empty">No incidents reported.</p>
+            @endforelse
+        </section>
+
+        {{-- Send to --}}
+        @if (Route::has('medixa.patients.send'))
+            <details class="mxo-send" id="send" @if ($sendErrors->any()) open @endif>
+                <summary class="mxo-sendbtn"><svg width="20" height="20" aria-hidden="true"><use href="#i-send"/></svg>Send to<svg width="16" height="16" aria-hidden="true"><use href="#i-down"/></svg></summary>
+                <form method="post" action="{{ route('medixa.patients.send', $patient) }}" class="mxo-panel mxo-send-form">
+                    @csrf
+                    <p class="mxo-hint" style="margin-top:0">Email a link to {{ $patient->first_name }}'s profile. Users get the full profile (after signing in); any other email address gets the public link, which shows only the sections ticked Public.</p>
+                    @if ($sendErrors->any())
+                        <div class="mx-errors" role="alert"><ul>@foreach ($sendErrors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+                    @endif
+                    @if ($recipients->isNotEmpty())
+                        <div class="mx-field">
+                            <label for="send-user">One of {{ $patient->first_name }}'s users</label>
+                            <select id="send-user" name="user_id" data-send-user>
+                                <option value="">Choose…</option>
+                                @foreach ($recipients as $r)
+                                    <option value="{{ $r['id'] }}" @selected((string) old('user_id') === (string) $r['id'])>{{ $r['name'] }} ({{ $r['role'] ?? 'User' }}) – {{ $r['email'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <p class="mxo-or"><span>or</span></p>
+                    @endif
+                    <div class="mx-field">
+                        <label for="send-email">Email address</label>
+                        <input type="email" id="send-email" name="email" value="{{ old('email') }}" maxlength="255" data-send-email>
+                    </div>
+                    <div class="mx-field">
+                        <label for="send-message">Message (optional)</label>
+                        <textarea id="send-message" name="message" maxlength="1000" rows="3">{{ old('message') }}</textarea>
+                    </div>
+                    <button type="submit" class="mxo-btn-blue"><svg width="15" height="15" aria-hidden="true"><use href="#i-send"/></svg>Send link</button>
+                </form>
+            </details>
+        @endif
     </aside>
 </div>
 @endsection
@@ -345,6 +318,7 @@
 <script>
     (function () {
         document.documentElement.classList.add('js');
+        document.querySelectorAll('[data-nojs-save]').forEach(function (b) { b.hidden = true; });
 
         // Photo: upload as soon as a file is chosen.
         var photoForm = document.querySelector('[data-photo-form]');
@@ -354,20 +328,61 @@
             });
         }
 
-        // Expand / collapse section rows.
-        var toggles = Array.prototype.slice.call(document.querySelectorAll('.mx-srow-toggle'));
-        function setOpen(btn, open) {
-            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            var body = document.getElementById(btn.getAttribute('aria-controls'));
+        // Document upload: show the chosen file name.
+        var fileInput = document.querySelector('[data-file-input]');
+        if (fileInput) {
+            fileInput.addEventListener('change', function () {
+                document.querySelector('[data-file-name]').textContent = this.files.length ? this.files[0].name : 'No file chosen';
+            });
+        }
+
+        // Section rows: open / close, Expand All, Collapse All, jump links open their row.
+        var rows = Array.prototype.slice.call(document.querySelectorAll('[data-srow]'));
+        function setOpen(row, open) {
+            row.classList.toggle('is-open', open);
+            row.querySelectorAll('[data-row-toggle]').forEach(function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+            var body = row.querySelector('.mxo-srow-body');
             if (body) { body.hidden = !open; }
         }
-        toggles.forEach(function (btn) {
-            btn.addEventListener('click', function () { setOpen(btn, btn.getAttribute('aria-expanded') !== 'true'); });
+        rows.forEach(function (row) {
+            row.querySelectorAll('[data-row-toggle]').forEach(function (b) {
+                b.addEventListener('click', function () { setOpen(row, !row.classList.contains('is-open')); });
+            });
         });
         var expand = document.querySelector('[data-expand-all]');
         var collapse = document.querySelector('[data-collapse-all]');
-        if (expand) { expand.addEventListener('click', function () { toggles.forEach(function (b) { setOpen(b, true); }); }); }
-        if (collapse) { collapse.addEventListener('click', function () { toggles.forEach(function (b) { setOpen(b, false); }); }); }
+        if (expand) { expand.addEventListener('click', function () { rows.forEach(function (r) { setOpen(r, true); }); }); }
+        if (collapse) { collapse.addEventListener('click', function () { rows.forEach(function (r) { setOpen(r, false); }); }); }
+        // A jump link (or an alert box) opens only its own section and closes the others.
+        function openOnly(key, scroll) {
+            var row = document.querySelector('[data-srow="' + key + '"]');
+            if (!row) { return; }
+            rows.forEach(function (r) { setOpen(r, r === row); });
+            if (scroll) { row.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        }
+        document.querySelectorAll('[data-open-row]').forEach(function (link) {
+            link.addEventListener('click', function (e) {
+                e.preventDefault();
+                var key = link.getAttribute('data-open-row');
+                history.replaceState(null, '', '#sec-' + key);
+                openOnly(key, true);
+            });
+        });
+        function openFromHash() {
+            var m = /^#sec-(.+)$/.exec(location.hash);
+            if (m) { openOnly(m[1], false); }
+        }
+        window.addEventListener('hashchange', openFromHash);
+        openFromHash();
+
+        // Jump list: highlight the item that was clicked.
+        var jump = document.querySelectorAll('.mxo-snav a[href^="#"]');
+        jump.forEach(function (a) {
+            a.addEventListener('click', function () {
+                jump.forEach(function (x) { x.classList.remove('is-active'); });
+                a.classList.add('is-active');
+            });
+        });
 
         // Copy patient link.
         var copy = document.querySelector('[data-copy-link]');
@@ -387,7 +402,7 @@
         // Section ticks: save each row as soon as a box changes (same request as Section settings).
         document.querySelectorAll('[data-ticks-form]').forEach(function (form) {
             var row = form.closest('[data-srow]');
-            var status = row.querySelector('.mx-srow-status');
+            var status = form.querySelector('.mxo-row-status');
             form.addEventListener('change', function () {
                 status.classList.remove('is-error');
                 status.textContent = 'Saving…';
@@ -399,6 +414,7 @@
                 }).then(function (res) {
                     if (!res.ok) { throw new Error(res.status); }
                     status.textContent = 'Saved';
+                    setTimeout(function () { if (status.textContent === 'Saved') { status.textContent = ''; } }, 2000);
                     var shown = form.querySelector('[data-show-tick]').checked;
                     row.classList.toggle('is-hidden', !shown);
                     var badge = row.querySelector('[data-hidden-badge]');
@@ -409,6 +425,31 @@
                 });
             });
         });
+
+        // Access & Permissions: role / Edit Profile save as soon as they change.
+        document.querySelectorAll('[data-autosave]').forEach(function (el) {
+            el.addEventListener('change', function () {
+                var form = document.getElementById(el.getAttribute('form'));
+                if (form) { form.requestSubmit ? form.requestSubmit() : form.submit(); }
+            });
+        });
+        var pick = document.querySelector('[data-access-pick]');
+        if (pick) {
+            pick.addEventListener('change', function () {
+                var option = pick.options[pick.selectedIndex];
+                if (!option || !option.value) { return; }
+                if (option.dataset.role) { document.getElementById('access-user-role').value = option.dataset.role; }
+                document.getElementById('access-user-edit').checked = option.dataset.edit === '1';
+            });
+        }
+
+        // Send to: choosing a user clears the email field and the other way round.
+        var sendUser = document.querySelector('[data-send-user]');
+        var sendEmail = document.querySelector('[data-send-email]');
+        if (sendUser && sendEmail) {
+            sendUser.addEventListener('change', function () { if (sendUser.value) { sendEmail.value = ''; } });
+            sendEmail.addEventListener('input', function () { if (sendEmail.value) { sendUser.value = ''; } });
+        }
     })();
 </script>
 @endpush

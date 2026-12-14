@@ -76,7 +76,7 @@ class PatientsTest extends TestCase
 
         $this->actingAs($patient->owner)
             ->get(route('medixa.patients.show', [$patient, 'via' => 'qr']))
-            ->assertOk()->assertSee('Section settings')->assertSee('Edit patient');
+            ->assertOk()->assertSee('PIN Settings')->assertSee('Edit Profile');
 
         $this->assertDatabaseHas('medixa_access_logs', ['patient_id' => $patient->id, 'action' => 'view', 'method' => 'qr']);
         $this->assertNotNull($patient->fresh()->last_accessed_at);

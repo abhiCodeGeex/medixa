@@ -27,12 +27,14 @@
 @endpush
 
 @section('content')
+@unless ($isOwner) {{-- owners use the Patient Search bar at the top --}}
 <form method="get" action="{{ route('medixa.patients.index') }}" class="mx-search" role="search">
     <div class="mx-field">
         <input type="search" name="q" value="{{ $q }}" placeholder="Search by name" aria-label="Search by name">
     </div>
     <button type="submit" class="mx-btn mx-btn-soft">Search</button>
 </form>
+@endunless
 
 @forelse ($patients as $patient)
     @php

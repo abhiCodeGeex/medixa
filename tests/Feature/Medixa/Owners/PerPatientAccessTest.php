@@ -55,7 +55,7 @@ class PerPatientAccessTest extends TestCase
         $user = $this->userOf($owner, 'family', false, [$other], ['name' => 'Fran Family', 'email' => 'fran@example.com']);
 
         $this->actingAs($owner)->get("/care/patients/{$patient->id}")->assertOk()
-            ->assertSee('Access &amp; Permissions', false)->assertSee('+ Add Authorised User')->assertSee('Fran Family');
+            ->assertSee('Access &amp; Permissions', false)->assertSee('Add Authorised User')->assertSee('Fran Family');
 
         $this->actingAs($owner)->post("/care/patients/{$patient->id}/access", ['user_id' => $user->id, 'role' => 'family'])->assertRedirect();
         $this->assertTrue(PatientAccess::query()->where('patient_id', $patient->id)->where('user_id', $user->id)->exists());

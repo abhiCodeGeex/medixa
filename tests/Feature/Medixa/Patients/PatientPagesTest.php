@@ -84,11 +84,11 @@ class PatientPagesTest extends TestCase
 
         $this->actingAs($owner)->get("/care/patients/{$patient->id}")->assertOk()
             ->assertDontSee('Your role:')
-            ->assertSee('data-section-filter', false)
-            ->assertSee('data-filter="all"', false)->assertSee('aria-pressed="true"', false)
-            ->assertSee('data-filter="red_alerts"', false)->assertSee('Red Alerts (2)')
-            ->assertSee('data-section="medications"', false)
-            ->assertSee('Full profile view')->assertSee(route('medixa.patients.full', $patient));
+            // The owner's page is the full profile: a jump list opens each section.
+            ->assertSee('aria-label="Profile sections"', false)
+            ->assertSee('href="#sec-red_alerts"', false)->assertSee('Red Alerts')
+            ->assertSee('id="sec-medications"', false)
+            ->assertSee('Patient ID: <b>MX-'.str_pad((string) $patient->id, 5, '0', STR_PAD_LEFT).'</b>', false);
     }
 
     public function test_users_see_read_only_access_panel(): void
@@ -108,7 +108,7 @@ class PatientPagesTest extends TestCase
 
         // The owner keeps the editable panel.
         $this->actingAs($owner)->get("/care/patients/{$patient->id}")->assertOk()
-            ->assertSee('+ Add Authorised User')->assertDontSee('data-access-readonly', false);
+            ->assertSee('Add Authorised User')->assertDontSee('data-access-readonly', false);
     }
 
     public function test_owner_sees_full_profile_view(): void
@@ -121,14 +121,14 @@ class PatientPagesTest extends TestCase
         $user = $this->userOf($owner, 'carer', false, [$patient], ['name' => 'Casey Carer']);
 
         $response = $this->actingAs($owner)->get("/care/patients/{$patient->id}/full")->assertOk()
-            ->assertSee('Full profile view')->assertSee('(age 30)')->assertSee('1 Test St, Sydney')
+            ->assertSee('(30 years)')->assertSee('1 Test St, Sydney')
             ->assertSee('Red Alerts')->assertSee('Seizure risk')->assertSee('High Risk Health Conditions')->assertSee('Epilepsy')
             ->assertSee('Blood type')
             ->assertSee($patient->qrLink())->assertSee(route('medixa.devices.qr', $patient), false)
-            ->assertSee('Edit profile')->assertSee('Section settings')->assertSee('Copy patient link')
-            ->assertSee('Print ID card')->assertSee('Care notes')->assertSee('Expand all')->assertSee('Collapse all')
-            ->assertSee('Had a good day')->assertSee('Add note')
-            ->assertSee('+ Add Authorised User')->assertSee('Casey Carer')
+            ->assertSee('Edit Profile')->assertSee('PIN Settings')->assertSee('Copy Patient Link')
+            ->assertSee('Print ID Card (Duplex)')->assertSee('Care Notes')->assertSee('Expand All')->assertSee('Collapse All')
+            ->assertSee('Had a good day')->assertSee('Add Note')->assertSee('Incident Reports')->assertSee('Send to')
+            ->assertSee('Add Authorised User')->assertSee($user->email)
             ->assertSee('Documents')
             ->assertSee(route('medixa.patients.settings.update', $patient))
             ->assertSee('name="rows[medications]"', false)

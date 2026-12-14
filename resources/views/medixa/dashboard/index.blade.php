@@ -40,10 +40,13 @@
         <div class="mx-stat"><strong>{{ $notesToday }}</strong><span>Notes today</span></div>
     </div>
 
+    {{-- Owners search from the Patient Search bar at the top of every page. --}}
+    @unless (auth()->user()->isCareOwner())
     <form method="get" action="{{ route('medixa.dashboard') }}" class="mx-card mx-search" role="search">
         <input type="search" name="q" value="{{ $search }}" placeholder="Search patients..." aria-label="Search patients">
         <button type="submit" class="mx-btn mx-btn-soft">Search</button>
     </form>
+    @endunless
 
     <div class="mx-list-head">
         <h2>Patients</h2>

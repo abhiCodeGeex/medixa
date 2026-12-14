@@ -1,6 +1,6 @@
 @extends('medixa.layouts.app')
 
-@section('title', 'Users')
+@section('title', 'Access & Permissions')
 @section('subheading', 'The people who look after your patients. Each user has one role (Family, Carer or Doctor) and Edit Profile for all the patients you assign to them.')
 
 @section('header_actions')

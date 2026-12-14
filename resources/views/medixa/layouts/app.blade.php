@@ -14,9 +14,13 @@
     <title>@yield('title', 'Dashboard') · {{ config('medixa.brand.name') }}</title>
     <link rel="icon" href="{{ config('medixa.brand.icon') }}" type="image/svg+xml">
     @include('medixa.layouts.partials.styles')
+    @php $ownerShell = auth()->check() && auth()->user()->isCareOwner(); @endphp
+    @if ($ownerShell)
+        @include('medixa.layouts.partials.owner-styles')
+    @endif
     @stack('styles')
 </head>
-<body class="mx-body">
+<body class="{{ $ownerShell ? 'mxo' : 'mx-body' }}">
 @php
     // Owners: their patients, users, devices, orders and reports. Users (Family / Carer / Doctor):
     // the patients assigned to them, care notes and their own settings. Orders and the Alerts page
@@ -50,6 +54,10 @@
     $bellUnread = $bellOn ? \App\Http\Controllers\Medixa\NotificationController::unreadCount(auth()->user()) : 0;
     $bellItems = $bellOn ? \App\Http\Controllers\Medixa\NotificationController::latest(auth()->user()) : collect();
 @endphp
+@if ($ownerShell)
+    {{-- Owners: the client's panel design (header, blue menu, patient search, footer). --}}
+    @include('medixa.layouts.partials.owner-shell')
+@else
 <input type="checkbox" id="mx-nav-toggle" class="mx-nav-toggle" aria-hidden="true">
 <aside class="mx-sidebar">
     <a href="{{ Route::has('medixa.dashboard') ? route('medixa.dashboard') : url('/care') }}" class="mx-brand">
@@ -101,17 +109,11 @@
         <div class="mx-head-actions">@yield('header_actions')</div>
     </div>
 
-    @if (session('status'))
-        <div class="mx-flash" role="status">{{ session('status') }}</div>
-    @endif
-    @if ($errors->any())
-        <div class="mx-errors" role="alert">
-            <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-        </div>
-    @endif
+    @include('medixa.layouts.partials.flash')
 
     @yield('content')
 </main>
+@endif
 @stack('scripts')
 </body>
 </html>

@@ -26,9 +26,10 @@ class Patient extends Model
     protected $fillable = [
         'owner_user_id', 'first_name', 'last_name', 'date_of_birth', 'photo_path',
         'status', 'id_type', 'scan_token', 'id_active', 'last_accessed_at',
+        'photo_expires_at',
     ];
 
-    protected $hidden = ['scan_token', 'qr_short_url', 'nfc_short_url'];
+    protected $hidden = ['scan_token', 'qr_short_url', 'nfc_short_url', 'scan_pin'];
 
     protected function casts(): array
     {
@@ -36,6 +37,8 @@ class Patient extends Model
             'date_of_birth' => 'date',
             'id_active' => 'boolean',
             'last_accessed_at' => 'datetime',
+            'scan_pin_enabled' => 'boolean',
+            'photo_expires_at' => 'date',
         ];
     }
 
@@ -203,6 +206,20 @@ class Patient extends Model
 
         // Cache-buster so a replaced photo shows straight away.
         return route('medixa.patients.photo.show', ['patient' => $this->id, 'v' => substr(md5((string) $this->photo_path), 0, 8)]);
+    }
+
+    /** The photo's renewal date has passed (false when no date is set). */
+    public function photoExpired(): bool
+    {
+        return $this->photo_expires_at !== null && $this->photo_expires_at->lt(today());
+    }
+
+    /** The photo is still valid but its renewal date is within $days days. */
+    public function photoExpiresSoon(int $days = 30): bool
+    {
+        return $this->photo_expires_at !== null
+            && ! $this->photoExpired()
+            && $this->photo_expires_at->lte(today()->addDays($days));
     }
 
     /** Up to two initials for the avatar placeholder. */
