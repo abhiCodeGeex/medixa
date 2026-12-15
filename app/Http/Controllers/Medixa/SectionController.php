@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Medixa\Patient;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionChangeNotifier;
+use App\Services\Medixa\SectionEntries;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class SectionController extends Controller
 {
     /** Most rows a list section holds. */
-    public const MAX_ITEMS = 50;
+    public const MAX_ITEMS = SectionEntries::MAX;
 
     public function __construct(private readonly SectionPermissions $perms) {}
 
@@ -35,7 +36,7 @@ class SectionController extends Controller
     {
         $def = $this->definition($section);
         $this->authorizeEdit($request, $patient, $section);
-        $data = (array) ($patient->section($section)->data ?? []);
+        $data = (array) (SectionEntries::ensure($patient->section($section))->data ?? []);
 
         return view('medixa.patients.sections.edit', [
             'patient' => $patient,
@@ -51,15 +52,16 @@ class SectionController extends Controller
     {
         $def = $this->definition($section);
         $this->authorizeEdit($request, $patient, $section);
-        $row = $patient->section($section);
+        $row = SectionEntries::ensure($patient->section($section));
         $old = (array) ($row->data ?? []);
+        $oldItems = collect((array) ($old['items'] ?? []))->filter(fn ($item): bool => is_array($item))->keyBy('_id')->all();
 
         // Rows left completely empty are dropped (that is also how a row is removed without JS).
         if (! empty($def['items'])) {
             $request->merge(['items' => self::nonEmptyItems((array) $request->input('items', []), $def['items']['fields'])]);
         }
 
-        $request->validate($this->rules($def['fields']) + $this->itemRules($def['items'] ?? null), [], $this->attributes($def));
+        $request->validate(self::fieldRules($def['fields']) + $this->itemRules($def['items'] ?? null), [], $this->attributes($def));
 
         $data = [];
         foreach ($def['fields'] as $field) {
@@ -80,6 +82,15 @@ class SectionController extends Controller
                 foreach ($def['items']['fields'] as $field) {
                     $item[$field['name']] = self::value($field['type'] ?? 'text', $input[$field['name']] ?? null, array_key_exists($field['name'], (array) $input));
                 }
+                // An existing row keeps its id and added time; a new row gets new ones.
+                $previous = $oldItems[(string) ($input['_id'] ?? '')] ?? null;
+                if ($previous !== null) {
+                    $meta = array_intersect_key($previous, array_flip(SectionEntries::META));
+                    $changed = array_diff_key($previous, $meta) != $item;
+                    $item += ['_updated_at' => $changed ? now()->toIso8601String() : ($meta['_updated_at'] ?? null)] + $meta;
+                } else {
+                    $item = SectionEntries::make($item, $request->user());
+                }
                 $data['items'][] = $item;
             }
         }
@@ -88,7 +99,7 @@ class SectionController extends Controller
         $logger->log($patient, 'edit_section', $section, 'portal', self::hasData($old) ? null : 'Created');
         $notifier->sectionSaved($patient, $section, $request->user(), $old, $data);
 
-        return redirect()->route('medixa.patients.show', $patient)
+        return redirect()->to(route('medixa.patients.show', $patient).'#sec-'.$section)
             ->with('status', ($def['label'] ?? $section).' saved.');
     }
 
@@ -115,7 +126,7 @@ class SectionController extends Controller
         $logger->log($patient, 'edit_section', $section, 'portal', 'Cleared');
         $notifier->sectionSaved($patient, $section, $request->user(), $old, null);
 
-        return redirect()->route('medixa.patients.show', $patient)
+        return redirect()->to(route('medixa.patients.show', $patient).'#sec-'.$section)
             ->with('status', ($def['label'] ?? $section).' cleared.');
     }
 
@@ -191,7 +202,7 @@ class SectionController extends Controller
         return $def + ['fields' => []];
     }
 
-    private static function value(string $type, mixed $value, bool $present): mixed
+    public static function value(string $type, mixed $value, bool $present): mixed
     {
         if ($type === 'boolean') {
             return $present && filter_var($value, FILTER_VALIDATE_BOOLEAN);
@@ -200,8 +211,8 @@ class SectionController extends Controller
         return is_string($value) ? trim($value) : $value;
     }
 
-    /** @return array<string, mixed> */
-    private function rules(array $fields, string $prefix = ''): array
+    /** Validation rules of config fields. @return array<string, mixed> */
+    public static function fieldRules(array $fields, string $prefix = ''): array
     {
         $rules = [];
         foreach ($fields as $field) {
@@ -248,7 +259,7 @@ class SectionController extends Controller
         }
 
         return ['items' => ['nullable', 'array', 'max:'.self::MAX_ITEMS]]
-            + $this->rules($itemDef['fields'], 'items.*.');
+            + self::fieldRules($itemDef['fields'], 'items.*.');
     }
 
     /** Readable names in error messages ("The Medicine field is required."). @return array<string, string> */

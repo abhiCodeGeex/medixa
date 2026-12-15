@@ -6,6 +6,7 @@ use App\Enums\UserType;
 use App\Models\Medixa\AccessLog;
 use App\Models\Medixa\CareNote;
 use App\Models\Medixa\Patient;
+use App\Services\Medixa\SectionEntries;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -128,7 +129,8 @@ class MedixaDemoSeeder extends Seeder
         foreach ($data as $key => $values) {
             $section = $patient->section($key);
             if (empty($section->data)) {
-                $section->update(['data' => $values]);
+                // Plain values of entry sections become an entry; entries get their id / added time.
+                $section->update(['data' => SectionEntries::normalize($key, $values)]);
             }
         }
     }

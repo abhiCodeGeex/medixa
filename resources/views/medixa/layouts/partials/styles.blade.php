@@ -74,7 +74,8 @@
     /* ---------- Design polish (shared by every care, auth and public page) ---------- */
     body { line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
     a { text-underline-offset: 2px; }
-    a:hover { color: var(--mx-blue-dark); }
+    /* Plain text links only: buttons and other styled links keep their own text colour on hover. */
+    a:not([class]):hover { color: var(--mx-blue-dark); }
     h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; }
     :focus-visible { outline: 3px solid rgba(11, 82, 204, .45); outline-offset: 2px; }
 

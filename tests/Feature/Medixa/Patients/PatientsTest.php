@@ -112,11 +112,11 @@ class PatientsTest extends TestCase
         $viewer = $this->userWithLevel($patient, 2);
         $editor = $this->userWithLevel($patient, 3);
 
-        $this->actingAs($viewer)->put(route('medixa.patients.sections.update', [$patient, 'diagnosis']), ['triggers' => 'Noise'])->assertForbidden();
-        $this->actingAs($editor)->put(route('medixa.patients.sections.update', [$patient, 'diagnosis']), ['triggers' => 'Noise'])
-            ->assertRedirect(route('medixa.patients.show', $patient));
+        $this->actingAs($viewer)->put(route('medixa.patients.sections.update', [$patient, 'diagnosis']), ['items' => [['triggers' => 'Noise']]])->assertForbidden();
+        $this->actingAs($editor)->put(route('medixa.patients.sections.update', [$patient, 'diagnosis']), ['items' => [['triggers' => 'Noise']]])
+            ->assertRedirect(route('medixa.patients.show', $patient).'#sec-diagnosis');
 
-        $this->assertSame('Noise', $patient->section('diagnosis')->data['triggers']);
+        $this->assertSame('Noise', $patient->section('diagnosis')->data['items'][0]['triggers']);
         $this->assertStringNotContainsString('Noise', (string) DB::table('medixa_patient_sections')->where('section_key', 'diagnosis')->value('data'));
         $this->assertDatabaseHas('medixa_access_logs', ['action' => 'edit_section', 'section_key' => 'diagnosis', 'user_id' => $editor->id]);
     }
@@ -194,7 +194,7 @@ class PatientsTest extends TestCase
         $this->actingAs($viewer)->delete(route('medixa.patients.sections.destroy', [$patient, 'details']))->assertForbidden();
 
         $this->actingAs($owner)->delete(route('medixa.patients.sections.destroy', [$patient, 'details']))
-            ->assertRedirect(route('medixa.patients.show', $patient));
+            ->assertRedirect(route('medixa.patients.show', $patient).'#sec-details');
         $this->assertNull($patient->section('details')->data);
         Storage::disk('local')->assertMissing($path);
         $this->assertDatabaseHas('medixa_access_logs', ['action' => 'edit_section', 'section_key' => 'details', 'detail' => 'Cleared']);

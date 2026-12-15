@@ -164,6 +164,7 @@
 .mxo-iconbtn:hover { background: #FBEAEA; }
 .mxo-iconbtn.dl { color: #22384E; }
 .mxo-iconbtn.dl:hover { background: #E8F0F8; }
+.mxo-panel-more { margin: 0; padding: 8px 12px 10px; text-align: right; border-top: 1px solid #E6EDF3; }
 .mxo-panel-foot { padding: 8px 10px 10px; display: flex; justify-content: center; }
 .mxo-btn-blue { height: 28px; padding: 0 22px; border-radius: 6px; border: 0; background: linear-gradient(180deg, #1A80C4, #0E64A6); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; text-decoration: none; }
 .mxo-upload { padding: 6px 10px 10px; display: grid; gap: 7px; }

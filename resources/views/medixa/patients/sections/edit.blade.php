@@ -60,6 +60,7 @@
                         <strong>{{ $itemDef['label'] ?? 'Item' }}</strong>
                         <button type="button" class="mx-btn mx-btn-soft mx-btn-sm" data-mx-remove>Remove</button>
                     </div>
+                    @if (! empty($row['_id']))<input type="hidden" name="items[{{ $i }}][_id]" value="{{ $row['_id'] }}">@endif
                     <div class="mx-row-grid">
                         @foreach ($itemDef['fields'] as $field)
                             <div @class(['mx-field', 'mx-field-wide' => ($field['type'] ?? 'text') === 'textarea'])>

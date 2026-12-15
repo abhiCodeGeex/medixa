@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Medixa\Patient;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\PatientDocuments;
+use App\Services\Medixa\SectionEntries;
 use App\Services\Medixa\SectionPermissions;
 use App\Services\Medixa\SectionPresenter;
 use Illuminate\Http\Request;
@@ -53,10 +54,11 @@ class PatientProfileController extends Controller
             'address' => trim((string) ($sections['details']['data']['address'] ?? '')),
             'documents' => app(PatientDocuments::class)->list($patient),
             'canUpload' => Route::has('medixa.patients.documents.store'),
-            // Care Notes card: the latest notes; Incident Reports card: the latest incidents.
-            'notes' => $patient->careNotes()->with('author')->where('category', '!=', 'incident')->latest()->limit(2)->get(),
-            'incidents' => $patient->careNotes()->with('author')->where('category', 'incident')->latest()->limit(2)->get(),
-            'notesCount' => $patient->careNotes()->count(),
+            // Care Notes / Incident Reports cards: the newest few, "+ N more" opens the filtered list.
+            'notes' => $patient->careNotes()->with('author')->where('category', '!=', 'incident')->latest()->latest('id')->limit(SectionEntries::PREVIEW)->get(),
+            'incidents' => $patient->careNotes()->with('author')->where('category', 'incident')->latest()->latest('id')->limit(SectionEntries::PREVIEW)->get(),
+            'notesTotal' => $patient->careNotes()->where('category', '!=', 'incident')->count(),
+            'incidentsTotal' => $patient->careNotes()->where('category', 'incident')->count(),
             'displayId' => self::displayId($patient),
             'recipients' => Route::has('medixa.patients.send') ? PatientSendController::recipients($patient) : collect(),
             'hasPin' => Route::has('medixa.patients.pin.edit'),
@@ -66,7 +68,8 @@ class PatientProfileController extends Controller
             'hasQr' => Route::has('medixa.devices.qr'),
             'audiences' => SectionSettingsController::audienceLabels(),
             // Access & Permissions panel (same partial as the patient page).
-            'users' => $patient->users()->orderBy('name')->get(),
+            // Newest access first; the card shows the first few, "+ N more" opens the users page.
+            'users' => $patient->users()->orderByDesc('medixa_patient_user.created_at')->orderBy('name')->get(),
             'available' => $owner->careUsers()->whereNotIn('id', $patient->accessGrants()->select('user_id'))->orderBy('name')->get(),
             'roles' => (array) config('medixa.roles'),
         ]);

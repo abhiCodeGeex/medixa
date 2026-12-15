@@ -10,6 +10,7 @@ use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -28,18 +29,60 @@ class CareNoteController extends Controller
         'behaviour' => 'Behaviour',
     ];
 
+    /** Notes a page on a patient's notes list. */
+    public const PER_PAGE = 10;
+
     public function __construct(private readonly SectionPermissions $perms) {}
 
-    public function index(Request $request, Patient $patient): View
+    private static function day(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) !== false ? $value : null;
+    }
+
+    public function index(Request $request, Patient $patient): View|RedirectResponse
     {
         $user = $request->user();
         abort_unless($this->perms->canReadNotes($user, $patient), 403);
 
-        $notes = $patient->careNotes()->with('author')->latest()->latest('id')->paginate(30);
+        // Filters: type (a category, or "notes" = every category but incidents), text, date added.
+        $types = ['notes' => 'All but incidents'] + self::CATEGORIES;
+        $filters = [
+            'type' => array_key_exists((string) $request->query('type'), $types) ? (string) $request->query('type') : '',
+            'q' => trim((string) $request->query('q', '')),
+            'from' => self::day($request->query('from')),
+            'to' => self::day($request->query('to')),
+        ];
+
+        $query = $patient->careNotes()->with('author')
+            ->when($filters['type'] === 'notes', fn ($q) => $q->where('category', '!=', 'incident'))
+            ->when($filters['type'] !== '' && $filters['type'] !== 'notes', fn ($q) => $q->where('category', $filters['type']))
+            ->when($filters['from'] !== null, fn ($q) => $q->where('created_at', '>=', $filters['from'].' 00:00:00'))
+            ->when($filters['to'] !== null, fn ($q) => $q->where('created_at', '<=', $filters['to'].' 23:59:59'))
+            ->latest()->latest('id');
+
+        if ($filters['q'] === '') {
+            $notes = $query->paginate(self::PER_PAGE)->withQueryString();
+        } else {
+            // Note text is encrypted: search it after decrypting.
+            $matches = $query->get()->filter(fn (CareNote $note): bool => mb_stripos((string) $note->body, $filters['q']) !== false)->values();
+            $page = max(1, $request->integer('page', 1));
+            $notes = new LengthAwarePaginator(
+                $matches->forPage($page, self::PER_PAGE)->values(), $matches->count(), self::PER_PAGE, $page,
+                ['path' => $request->url(), 'query' => $request->except('page')],
+            );
+        }
+
+        if ($notes->currentPage() > max(1, $notes->lastPage())) {
+            return redirect()->to($notes->url($notes->lastPage()));
+        }
 
         return view('medixa.care-notes.patient', [
             'patient' => $patient,
             'notes' => $notes,
+            'filters' => $filters,
+            'filtered' => $filters['type'] !== '' || $filters['q'] !== '' || $filters['from'] || $filters['to'],
+            'types' => $types,
+            'total' => $patient->careNotes()->count(),
             'canAdd' => $this->perms->canAddNotes($user, $patient),
             'isOwner' => $this->perms->isOwner($user, $patient),
             'categories' => self::CATEGORIES,

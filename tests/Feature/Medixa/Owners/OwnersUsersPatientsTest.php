@@ -238,12 +238,13 @@ class OwnersUsersPatientsTest extends TestCase
         $viewer = $this->userOf($owner, 'carer', false, [$patient]);
 
         $this->actingAs($viewer)->get("/care/patients/{$patient->id}/sections/communication")->assertForbidden();
-        $this->actingAs($viewer)->put("/care/patients/{$patient->id}/sections/communication", ['best_times' => 'Never'])->assertForbidden();
+        $this->actingAs($viewer)->put("/care/patients/{$patient->id}/sections/communication", ['items' => [['best_times' => 'Never']]])->assertForbidden();
 
         $this->actingAs($editor)->get("/care/patients/{$patient->id}/sections/communication")->assertOk();
-        $this->actingAs($editor)->put("/care/patients/{$patient->id}/sections/communication", ['best_times' => 'Mornings', 'contact_method' => 'SMS'])
-            ->assertRedirect("/care/patients/{$patient->id}");
-        $this->assertSame('Mornings', $patient->section('communication')->data['best_times']);
+        // Communication is a list of entries: each holds the preference fields.
+        $this->actingAs($editor)->put("/care/patients/{$patient->id}/sections/communication", ['items' => [['best_times' => 'Mornings', 'contact_method' => 'SMS']]])
+            ->assertRedirect("/care/patients/{$patient->id}#sec-communication");
+        $this->assertSame('Mornings', $patient->section('communication')->data['items'][0]['best_times']);
 
         // Not for sections their role can't see.
         $this->actingAs($owner)->put("/care/patients/{$patient->id}/settings", ['rows' => ['diagnosis' => 1], 'ticks' => ['diagnosis' => ['show' => 1, 'doctor' => 1]]]);

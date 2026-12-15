@@ -7,6 +7,7 @@ use App\Models\Medixa\Patient;
 use App\Models\User;
 use App\Services\Medixa\AccessLogger;
 use App\Services\Medixa\SectionPermissions;
+use App\Services\Medixa\SectionEntries;
 use App\Services\Medixa\SectionPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -144,12 +145,18 @@ class PatientController extends Controller
         $sections = [];
         foreach ($perms->viewableSections($user, $patient) as $key) {
             $row = $patient->sections->firstWhere('section_key', $key);
+            if ($row !== null) {
+                SectionEntries::ensure($row); // entries get their id / added time once
+            }
             $data = (array) ($row?->data ?? []);
             $ticks = $perms->visibilityFor($patient, $key, $row);
+            $entries = SectionEntries::sorted($key, $data);
             $sections[$key] = [
                 'def' => (array) config('medixa.sections.'.$key),
                 'data' => $data,
-                'items' => array_values(array_filter((array) ($data['items'] ?? []), 'is_array')),
+                // Entries newest first: values only ('items') and with id / dates ('entries').
+                'items' => array_column($entries, 'values'),
+                'entries' => $entries,
                 'is_list' => SectionPermissions::isList($key),
                 'ticks' => $ticks,
                 'visible' => $ticks[SectionPermissions::SHOW],

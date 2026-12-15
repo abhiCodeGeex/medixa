@@ -127,8 +127,9 @@ class AccountConversionTest extends TestCase
         $this->assertSame('O+', $get('high_risk')['blood_type']);
         $this->assertSame('Penicillin', $get('allergies')['items'][0]['allergen']);
         $this->assertCount(2, $get('medications')['items']);
-        $this->assertSame('Short sentences', $get('communication')['how_they_communicate']);
-        $this->assertSame('Noise', $get('diagnosis')['triggers']);
+        // Communication and Diagnosis are lists of entries: the old values become their first entry.
+        $this->assertSame('Short sentences', $get('communication')['items'][0]['how_they_communicate']);
+        $this->assertSame('Noise', $get('diagnosis')['items'][0]['triggers']);
         $this->assertSame('Independence', $get('legacy_ndis')['goals']); // kept
     }
 }

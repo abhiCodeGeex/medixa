@@ -9,6 +9,7 @@
 @section('title', $patient->full_name)
 
 @include('medixa.patients._styles')
+@include('medixa.patients.sections._assets')
 
 @php
     $sectionIcons = [
@@ -33,6 +34,7 @@
     $statusLabel = config('medixa.statuses.'.$patient->status, $patient->status);
     $notesUrl = route('medixa.patients.notes.index', $patient);
     $sendErrors = $errors->getBag('send');
+    $preview = \App\Services\Medixa\SectionEntries::PREVIEW;
 @endphp
 
 @section('owner_page')
@@ -168,13 +170,52 @@
                         </div>
                     </div>
                     <div class="mxo-srow-body" id="srow-body-{{ $key }}" hidden>
-                        @include('medixa.patients._section_body', ['key' => $key, 's' => $s])
-                        <div class="mx-srow-body-foot">
-                            <a href="{{ route('medixa.patients.sections.edit', [$patient, $key]) }}" class="mxo-btn mxo-btn-primary">{{ $s['has_data'] ? 'Edit' : 'Add' }} {{ strtolower($label) }}</a>
-                            @if ($s['has_data'])
-                                <form method="post" action="{{ route('medixa.patients.sections.destroy', [$patient, $key]) }}" style="display:inline" onsubmit="return confirm('Clear all of {{ e($label) }}? Its information and files are deleted.')">
+                        @php
+                            $entryFields = $s['def']['items']['fields'] ?? [];
+                            $ownFields = array_values(array_filter((array) ($s['def']['fields'] ?? []), fn ($f) => ($f['type'] ?? 'text') !== 'files'));
+                            $itemLabel = $s['def']['items']['label'] ?? 'Entry';
+                            $more = count($s['entries']) - \App\Services\Medixa\SectionEntries::PREVIEW;
+                        @endphp
+                        @if ($entryFields !== [])
+                            @if ($s['entries'] === [])
+                                <p class="mx-entries-empty">Nothing recorded yet.</p>
+                            @else
+                                <div class="mx-entries">
+                                    @foreach (array_slice($s['entries'], 0, \App\Services\Medixa\SectionEntries::PREVIEW) as $entry)
+                                        @include('medixa.patients.sections._entry', ['key' => $key, 'entry' => $entry, 'fields' => $entryFields, 'canEdit' => $s['can_edit'], 'returnTo' => '', 'itemLabel' => $itemLabel])
+                                    @endforeach
+                                </div>
+                            @endif
+                        @endif
+                        @if ($ownFields !== [])
+                            <div class="mx-section-fields">
+                                <dl>
+                                    @foreach ($ownFields as $field)
+                                        @php
+                                            $value = $s['data'][$field['name']] ?? null;
+                                            $type = $field['type'] ?? 'text';
+                                            $shown = $type === 'boolean' ? ($value === null ? null : ($value ? 'Yes' : 'No')) : \App\Services\Medixa\SectionPresenter::display($type, $value);
+                                        @endphp
+                                        <dt>{{ $field['label'] }}</dt>
+                                        <dd>{{ $shown ?? '—' }}</dd>
+                                    @endforeach
+                                </dl>
+                            </div>
+                        @endif
+                        <div class="mx-srow-foot">
+                            @if ($s['can_edit'] && $entryFields !== [])
+                                <a href="{{ route('medixa.patients.sections.edit', [$patient, $key]) }}" class="mxo-btn mxo-btn-primary" data-entry-add="{{ $key }}"><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>Add {{ strtolower($itemLabel) }}</a>
+                            @endif
+                            @if ($s['can_edit'] && $ownFields !== [])
+                                <a href="{{ route('medixa.patients.sections.edit', [$patient, $key]) }}" @class(['mxo-btn', 'mxo-btn-primary' => $entryFields === []]) data-fields-open="{{ $key }}"><svg width="13" height="13" aria-hidden="true"><use href="#i-edit"/></svg>{{ $entryFields === [] ? 'Edit '.strtolower($label) : 'Edit '.strtolower($label).' details' }}</a>
+                            @endif
+                            @if ($entryFields !== [] && $more > 0)
+                                <a href="{{ route('medixa.patients.sections.entries.index', [$patient, $key]) }}" class="mx-entries-more">+ {{ $more }} more</a>
+                            @endif
+                            @if ($s['can_edit'] && $s['has_data'])
+                                <form method="post" action="{{ route('medixa.patients.sections.destroy', [$patient, $key]) }}" data-confirm="Clear all of {{ $label }}? Every entry and value is deleted.">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="mxo-btn">Clear</button>
+                                    <button type="submit" class="mxo-btn">Clear all</button>
                                 </form>
                             @endif
                         </div>
@@ -183,6 +224,13 @@
             @endforeach
         </section>
     </div>
+
+    {{-- Add / edit pop-ups of every section --}}
+    @foreach ($sections as $key => $s)
+        @if ($s['can_edit'])
+            @include('medixa.patients.sections._modals', ['key' => $key, 'def' => $s['def'], 'data' => $s['data'], 'returnTo' => ''])
+        @endif
+    @endforeach
 
     <aside class="mxo-side">
         @include('medixa.patients._access_panel')
@@ -200,7 +248,7 @@
                 <table class="mxo-ptable">
                     <thead><tr><th>Document Name</th><th>Upload Date</th><th>Uploaded By</th><th class="c">Actions</th></tr></thead>
                     <tbody>
-                    @foreach ($documents as $doc)
+                    @foreach (array_slice($documents, 0, $preview) as $doc)
                         @php $isImage = str_starts_with((string) $doc['mime'], 'image/'); @endphp
                         <tr>
                             <td><span @class(['mxo-doc', 'img' => $isImage]) title="{{ $doc['name'] }} ({{ $doc['file_name'] }})"><svg width="18" height="18" aria-hidden="true"><use href="#{{ $isImage ? 'i-image' : 'i-pdf' }}"/></svg><span>{{ $doc['name'] }}</span></span></td>
@@ -220,6 +268,9 @@
                     </tbody>
                 </table>
                 </div>
+                @if (count($documents) > $preview)
+                    <p class="mxo-panel-more"><a href="{{ route('medixa.patients.documents.index', $patient) }}" class="mx-entries-more">+ {{ count($documents) - $preview }} more</a></p>
+                @endif
             @endif
             @if ($canUpload)
                 <form class="mxo-upload" method="post" action="{{ route('medixa.patients.documents.store', $patient) }}" enctype="multipart/form-data">
@@ -244,7 +295,7 @@
                 <a class="mxo-headbtn" href="{{ $notesUrl }}#add"><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>Add Note</a>
             </div>
             @forelse ($notes as $note)
-                <a class="mxo-note" href="{{ $notesUrl }}">
+                <a class="mxo-note" href="{{ $notesUrl }}?type=notes">
                     <div>
                         <div class="mxo-note-meta">{{ $note->created_at?->format('d M Y g:i A') }}<i>|</i>{{ $note->author?->name ?? 'Former user' }}</div>
                         <div class="mxo-note-body">{{ $note->body }}</div>
@@ -254,6 +305,9 @@
             @empty
                 <p class="mxo-empty">No care notes yet.</p>
             @endforelse
+            @if ($notesTotal > $notes->count())
+                <p class="mxo-panel-more"><a href="{{ $notesUrl }}?type=notes" class="mx-entries-more">+ {{ $notesTotal - $notes->count() }} more</a></p>
+            @endif
         </section>
 
         {{-- Incident Reports (care notes in the Incident category) --}}
@@ -264,7 +318,7 @@
                 <a class="mxo-headbtn" href="{{ $notesUrl }}?category=incident#add"><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>New Incident</a>
             </div>
             @forelse ($incidents as $note)
-                <a class="mxo-note" href="{{ $notesUrl }}">
+                <a class="mxo-note" href="{{ $notesUrl }}?type=incident">
                     <div>
                         <div class="mxo-note-meta">{{ $note->created_at?->format('d M Y g:i A') }}<i>|</i>{{ $note->author?->name ?? 'Former user' }}</div>
                         <div class="mxo-note-body">{{ $note->body }}</div>
@@ -274,6 +328,9 @@
             @empty
                 <p class="mxo-empty">No incidents reported.</p>
             @endforelse
+            @if ($incidentsTotal > $incidents->count())
+                <p class="mxo-panel-more"><a href="{{ $notesUrl }}?type=incident" class="mx-entries-more">+ {{ $incidentsTotal - $incidents->count() }} more</a></p>
+            @endif
         </section>
 
         {{-- Send to --}}
@@ -358,6 +415,12 @@
             var row = document.querySelector('[data-srow="' + key + '"]');
             if (!row) { return; }
             rows.forEach(function (r) { setOpen(r, r === row); });
+            // The jump list highlights the open section (also after a save returns with #sec-key).
+            var item = document.querySelector('.mxo-snav a[data-open-row="' + key + '"]');
+            if (item) {
+                document.querySelectorAll('.mxo-snav a').forEach(function (x) { x.classList.remove('is-active'); });
+                item.classList.add('is-active');
+            }
             if (scroll) { row.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         }
         document.querySelectorAll('[data-open-row]').forEach(function (link) {
@@ -370,7 +433,7 @@
         });
         function openFromHash() {
             var m = /^#sec-(.+)$/.exec(location.hash);
-            if (m) { openOnly(m[1], false); }
+            if (m) { openOnly(m[1], true); }
         }
         window.addEventListener('hashchange', openFromHash);
         openFromHash();

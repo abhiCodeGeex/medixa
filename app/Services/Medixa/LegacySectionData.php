@@ -177,7 +177,8 @@ class LegacySectionData
             }
         }
 
-        $row->data = $data;
+        // Values of sections that are entry lists now become an entry; every entry gets its id / date.
+        $row->data = SectionEntries::normalize($target, $data);
         if ($hidden) {
             $row->visibility = array_merge((array) ($row->visibility ?? []), [SectionPermissions::SHOW => false]);
         }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Medixa\PatientPhotoController;
 use App\Http\Controllers\Medixa\PatientProfileController;
 use App\Http\Controllers\Medixa\PatientAccessController;
 use App\Http\Controllers\Medixa\SectionController;
+use App\Http\Controllers\Medixa\SectionEntryController;
 use App\Http\Controllers\Medixa\SectionSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,13 @@ Route::middleware('auth')->prefix('/care/patients')->name('medixa.patients.')->g
     // Section ticks (Show / Public / Family / Carer / Doctor), owner only.
     Route::put('/{patient}/settings', [SectionSettingsController::class, 'update'])->name('settings.update');
 
+    // One entry at a time (list page with filters and pages; add / change / delete from a modal)
+    // and the section's own fields. Declared before {section} so "entries" is not read as a section.
+    Route::get('/{patient}/sections/{section}/entries', [SectionEntryController::class, 'index'])->name('sections.entries.index');
+    Route::post('/{patient}/sections/{section}/entries', [SectionEntryController::class, 'store'])->middleware('throttle:60,1')->name('sections.entries.store');
+    Route::put('/{patient}/sections/{section}/entries/{entry}', [SectionEntryController::class, 'update'])->where('entry', '[0-9a-z]{26}')->name('sections.entries.update');
+    Route::delete('/{patient}/sections/{section}/entries/{entry}', [SectionEntryController::class, 'destroy'])->where('entry', '[0-9a-z]{26}')->name('sections.entries.destroy');
+    Route::put('/{patient}/sections/{section}/fields', [SectionEntryController::class, 'updateFields'])->name('sections.fields.update');
     Route::get('/{patient}/sections/{section}', [SectionController::class, 'edit'])->name('sections.edit');
     Route::put('/{patient}/sections/{section}', [SectionController::class, 'update'])->name('sections.update');
     Route::delete('/{patient}/sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');

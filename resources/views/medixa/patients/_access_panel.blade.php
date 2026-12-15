@@ -16,7 +16,7 @@
         <table class="mxo-ptable">
             <thead><tr><th>User (Email)</th><th>Role</th><th class="c">Edit Profile</th><th class="c">Actions</th></tr></thead>
             <tbody>
-            @foreach ($users as $u)
+            @foreach ($users->take(\App\Services\Medixa\SectionEntries::PREVIEW) as $u)
                 @php $formId = 'access-'.$u->id; @endphp
                 <tr>
                     <td class="ellip" title="{{ $u->name }} – {{ $u->email }}">{{ $u->email }}</td>
@@ -47,6 +47,9 @@
             </tbody>
         </table>
         </div>
+        @if ($users->count() > \App\Services\Medixa\SectionEntries::PREVIEW && Route::has('medixa.users.index'))
+            <p class="mxo-panel-more"><a href="{{ route('medixa.users.index', ['patient' => $patient->full_name]) }}" class="mx-entries-more">+ {{ $users->count() - \App\Services\Medixa\SectionEntries::PREVIEW }} more</a></p>
+        @endif
     @endif
 
     <details class="mxo-add" @if ($errors->has('email') || $errors->has('user_id') || $errors->has('name')) open @endif>

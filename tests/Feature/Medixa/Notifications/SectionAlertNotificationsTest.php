@@ -60,7 +60,7 @@ class SectionAlertNotificationsTest extends TestCase
         Notification::fake();
 
         $this->saveRedAlerts($this->editor, [['alert' => 'Choking risk', 'what_to_do' => 'Cut food small']])
-            ->assertRedirect(route('medixa.patients.show', $this->patient));
+            ->assertRedirect(route('medixa.patients.show', $this->patient).'#sec-red_alerts');
 
         foreach ([$this->owner, $this->carer] as $user) {
             Notification::assertSentTo($user, SectionAlertUpdated::class, function (SectionAlertUpdated $n, array $channels) use ($user): bool {

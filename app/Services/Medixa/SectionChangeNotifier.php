@@ -123,6 +123,10 @@ class SectionChangeNotifier
         if (is_array($value)) {
             $out = [];
             foreach ($value as $key => $item) {
+                // Entry ids / added and edited times / author are bookkeeping, not content.
+                if (in_array($key, SectionEntries::META, true)) {
+                    continue;
+                }
                 $item = self::normalise($item);
                 if ($item !== null) {
                     $out[$key] = $item;

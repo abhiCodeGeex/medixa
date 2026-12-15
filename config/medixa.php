@@ -84,8 +84,9 @@ return [
     |
     | 'visibility' = default ticks: show (off = hidden from all users; the owner still sees it),
     | public (scan page, no login), family / carer / doctor (logged-in users with that role).
-    | 'fields' = plain fields. 'items' = repeatable rows (a list), stored in the section's encrypted
-    | data as data['items'] = [[field => value, ...], ...].
+    | 'fields' = plain fields (one value per section). 'items' = entries (a list), stored in the
+    | section's encrypted data as data['items'] = [[field => value, ..., '_id', '_created_at', ...], ...]
+    | (SectionEntries adds the '_' keys: id, created / updated time and who added it).
     | Field types: text, textarea, date, select (with 'options'), boolean, phone, email, files.
     */
     'sections' => [
@@ -113,11 +114,15 @@ return [
             'label' => 'Communication Preferences',
             'description' => 'Preferred contact method and details',
             'visibility' => ['show' => true, 'public' => false, 'family' => true, 'carer' => true, 'doctor' => true],
-            'fields' => [
-                ['name' => 'contact_method', 'label' => 'Preferred contact method', 'type' => 'select', 'options' => ['Phone', 'SMS', 'Email', 'In person']],
-                ['name' => 'how_they_communicate', 'label' => 'How they communicate', 'type' => 'textarea'],
-                ['name' => 'communication_aids', 'label' => 'Communication aids', 'type' => 'textarea'],
-                ['name' => 'best_times', 'label' => 'Best times to contact', 'type' => 'text'],
+            'fields' => [],
+            'items' => [
+                'label' => 'Preference',
+                'fields' => [
+                    ['name' => 'contact_method', 'label' => 'Preferred contact method', 'type' => 'select', 'options' => ['Phone', 'SMS', 'Email', 'In person']],
+                    ['name' => 'how_they_communicate', 'label' => 'How they communicate', 'type' => 'textarea'],
+                    ['name' => 'communication_aids', 'label' => 'Communication aids', 'type' => 'textarea'],
+                    ['name' => 'best_times', 'label' => 'Best times to contact', 'type' => 'text'],
+                ],
             ],
         ],
         'medications' => [
@@ -171,24 +176,32 @@ return [
             'label' => 'Personal Care Requirements',
             'description' => 'Daily support, care and participation needs',
             'visibility' => ['show' => true, 'public' => false, 'family' => true, 'carer' => true, 'doctor' => true],
-            'fields' => [
-                ['name' => 'personal_care', 'label' => 'Personal care', 'type' => 'textarea'],
-                ['name' => 'mobility', 'label' => 'Mobility', 'type' => 'textarea'],
-                ['name' => 'eating_drinking', 'label' => 'Eating & drinking', 'type' => 'textarea'],
-                ['name' => 'daily_routines', 'label' => 'Daily routines', 'type' => 'textarea'],
-                ['name' => 'equipment', 'label' => 'Equipment', 'type' => 'textarea'],
+            'fields' => [],
+            'items' => [
+                'label' => 'Requirement',
+                'fields' => [
+                    ['name' => 'personal_care', 'label' => 'Personal care', 'type' => 'textarea'],
+                    ['name' => 'mobility', 'label' => 'Mobility', 'type' => 'textarea'],
+                    ['name' => 'eating_drinking', 'label' => 'Eating & drinking', 'type' => 'textarea'],
+                    ['name' => 'daily_routines', 'label' => 'Daily routines', 'type' => 'textarea'],
+                    ['name' => 'equipment', 'label' => 'Equipment', 'type' => 'textarea'],
+                ],
             ],
         ],
         'diagnosis' => [
             'label' => 'Diagnosis',
             'description' => 'Clinical and behavioural diagnoses',
             'visibility' => ['show' => true, 'public' => false, 'family' => true, 'carer' => true, 'doctor' => true],
-            'fields' => [
-                ['name' => 'clinical_diagnoses', 'label' => 'Clinical diagnoses', 'type' => 'textarea'],
-                ['name' => 'behavioural_diagnoses', 'label' => 'Behavioural diagnoses', 'type' => 'textarea'],
-                ['name' => 'behaviour_support', 'label' => 'Behaviour support', 'type' => 'textarea'],
-                ['name' => 'triggers', 'label' => 'Triggers', 'type' => 'textarea'],
-                ['name' => 'calming_strategies', 'label' => 'Calming strategies', 'type' => 'textarea'],
+            'fields' => [],
+            'items' => [
+                'label' => 'Diagnosis',
+                'fields' => [
+                    ['name' => 'clinical_diagnoses', 'label' => 'Clinical diagnoses', 'type' => 'textarea'],
+                    ['name' => 'behavioural_diagnoses', 'label' => 'Behavioural diagnoses', 'type' => 'textarea'],
+                    ['name' => 'behaviour_support', 'label' => 'Behaviour support', 'type' => 'textarea'],
+                    ['name' => 'triggers', 'label' => 'Triggers', 'type' => 'textarea'],
+                    ['name' => 'calming_strategies', 'label' => 'Calming strategies', 'type' => 'textarea'],
+                ],
             ],
         ],
         'red_alerts' => [
