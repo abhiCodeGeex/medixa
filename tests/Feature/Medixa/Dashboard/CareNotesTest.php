@@ -93,6 +93,55 @@ class CareNotesTest extends TestCase
         $this->assertDatabaseHas('medixa_access_logs', ['action' => 'care_note_deleted', 'patient_id' => $patient->id]);
     }
 
+    public function test_popup_add_edit_delete_return_to_the_profile_card_or_the_list(): void
+    {
+        $owner = $this->owner();
+        $patient = $this->patientFor($owner);
+        $profile = route('medixa.patients.show', $patient);
+        $list = route('medixa.patients.notes.index', $patient);
+
+        // From the profile: back to the card the note belongs to.
+        $this->actingAs($owner)->post($list, ['modal' => 1, 'return_to' => $profile, 'category' => 'incident', 'body' => 'Fell over'])
+            ->assertRedirect($profile.'#incidents')->assertSessionHas('status', 'Incident reported.');
+        $note = CareNote::query()->latest('id')->firstOrFail();
+        $this->put(route('medixa.patients.notes.update', [$patient, $note]), ['modal' => 1, 'return_to' => $profile, 'category' => 'general', 'body' => 'Tripped'])
+            ->assertRedirect($profile.'#care-notes')->assertSessionHas('status', 'Care note updated.');
+        $this->assertSame('Tripped', $note->fresh()->body);
+
+        // From the list: back to the same filters and page; anything else goes to the list.
+        $this->put(route('medixa.patients.notes.update', [$patient, $note]), ['modal' => 1, 'return_to' => $list.'?type=notes&page=1', 'category' => 'general', 'body' => 'Tripped again'])
+            ->assertRedirect($list.'?type=notes&page=1');
+        $this->delete(route('medixa.patients.notes.destroy', [$patient, $note]), ['return_to' => 'https://example.com/'])
+            ->assertRedirect($list);
+        $this->assertNull($note->fresh());
+
+        // A failed save opens the pop-up again with the error, the typed text and the category.
+        $this->post($list, ['modal' => 1, 'return_to' => $profile, 'category' => 'incident', 'body' => ''])
+            ->assertRedirect($profile.'#incidents')->assertSessionHasErrorsIn('note', ['body'])->assertSessionHas('note_modal', 'new');
+        $this->post($list, ['modal' => 1, 'return_to' => $profile, 'category' => 'incident', 'body' => '']);
+        $this->get($profile)->assertOk()->assertSee('data-open-on-load', false)
+            ->assertSee('The note field is required.')->assertSee('New incident report');
+        $this->assertSame(0, CareNote::query()->count());
+    }
+
+    public function test_owner_profile_cards_have_popup_add_and_edit_delete_on_every_note(): void
+    {
+        $owner = $this->owner();
+        $patient = $this->patientFor($owner);
+        $carer = $this->userOf($owner, 'carer', false, [$patient]);
+        $byCarer = CareNote::query()->create(['patient_id' => $patient->id, 'user_id' => $carer->id, 'category' => 'general', 'body' => 'By carer']);
+        $incident = CareNote::query()->create(['patient_id' => $patient->id, 'user_id' => $owner->id, 'category' => 'incident', 'body' => 'By owner']);
+
+        // The owner's profile (the only page with these cards) can change any note of their patient.
+        $this->actingAs($owner)->get(route('medixa.patients.show', $patient))->assertOk()
+            ->assertSee('data-entry-add="note"', false)->assertSee('New incident report')
+            ->assertSee(route('medixa.patients.notes.update', [$patient, $byCarer]), false)
+            ->assertSee(route('medixa.patients.notes.destroy', [$patient, $incident]), false);
+
+        // Users don't get this page.
+        $this->actingAs($carer)->get(route('medixa.patients.full', $patient))->assertForbidden();
+    }
+
     public function test_validation_rejects_bad_category_and_long_body(): void
     {
         $patient = $this->patientFor();

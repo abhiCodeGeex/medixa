@@ -65,16 +65,31 @@
         @if ($patients->isEmpty())
             <p class="mx-muted">You don't have access to any patients yet.</p>
         @else
+            @php($perms = app(\App\Services\Medixa\SectionPermissions::class))
             <table class="mx-table">
-                <thead><tr><th>Patient</th><th>Your role</th></tr></thead>
-                <tbody>
-                    @foreach ($patients as $patient)
-                        <tr>
-                            <td><a href="{{ route('medixa.patients.show', $patient) }}">{{ $patient->full_name }}</a></td>
-                            <td><span class="mx-badge">{{ \App\Services\Medixa\SectionPermissions::roleLabel(app(\App\Services\Medixa\SectionPermissions::class)->roleFor($user, $patient)) }}</span>@if (! $user->isCareOwner() && app(\App\Services\Medixa\SectionPermissions::class)->canEditProfile($user, $patient)) <span class="mx-badge mx-badge-ok">Edit Profile</span>@endif</td>
-                        </tr>
-                    @endforeach
-                </tbody>
+                @if ($user->isCareOwner())
+                    {{-- Every patient here is the owner's own, so a role column would only repeat "Owner". --}}
+                    <thead><tr><th>Patient</th><th>Patient ID</th><th>Authorised users</th></tr></thead>
+                    <tbody>
+                        @foreach ($patients as $patient)
+                            <tr>
+                                <td><a href="{{ route('medixa.patients.show', $patient) }}">{{ $patient->full_name }}</a></td>
+                                <td>{{ \App\Http\Controllers\Medixa\PatientProfileController::displayId($patient) }}</td>
+                                <td><a href="{{ route('medixa.patients.show', $patient) }}#access">{{ $patient->users_count }} {{ Str::plural('user', $patient->users_count) }}</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                @else
+                    <thead><tr><th>Patient</th><th>Your role</th></tr></thead>
+                    <tbody>
+                        @foreach ($patients as $patient)
+                            <tr>
+                                <td><a href="{{ route('medixa.patients.show', $patient) }}">{{ $patient->full_name }}</a></td>
+                                <td><span class="mx-badge">{{ \App\Services\Medixa\SectionPermissions::roleLabel($perms->roleFor($user, $patient)) }}</span>@if ($perms->canEditProfile($user, $patient)) <span class="mx-badge mx-badge-ok">Edit Profile</span>@endif</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                @endif
             </table>
         @endif
     </div>

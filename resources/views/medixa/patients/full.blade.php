@@ -35,6 +35,8 @@
     $notesUrl = route('medixa.patients.notes.index', $patient);
     $sendErrors = $errors->getBag('send');
     $preview = \App\Services\Medixa\SectionEntries::PREVIEW;
+    $notePerms = app(\App\Services\Medixa\SectionPermissions::class);
+    $canAddNotes = $notePerms->canAddNotes(auth()->user(), $patient);
 @endphp
 
 @section('owner_page')
@@ -231,6 +233,8 @@
             @include('medixa.patients.sections._modals', ['key' => $key, 'def' => $s['def'], 'data' => $s['data'], 'returnTo' => ''])
         @endif
     @endforeach
+    {{-- Care note / incident pop-up (add, and edit for the author or owner) --}}
+    @include('medixa.care-notes._modal', ['returnTo' => route('medixa.patients.show', $patient)])
 
     <aside class="mxo-side">
         @include('medixa.patients._access_panel')
@@ -292,16 +296,12 @@
             <div class="mxo-panel-head">
                 <svg width="20" height="20" aria-hidden="true"><use href="#i-cal"/></svg>
                 <h2 id="notes-title">Care Notes <span>(Authenticated Users Only)</span></h2>
-                <a class="mxo-headbtn" href="{{ $notesUrl }}#add"><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>Add Note</a>
+                @if ($canAddNotes)
+                    <a class="mxo-headbtn" href="{{ $notesUrl }}#add" data-entry-add="note" data-title="Add care note" data-values='{"category":"general"}'><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>Add Note</a>
+                @endif
             </div>
             @forelse ($notes as $note)
-                <a class="mxo-note" href="{{ $notesUrl }}?type=notes">
-                    <div>
-                        <div class="mxo-note-meta">{{ $note->created_at?->format('d M Y g:i A') }}<i>|</i>{{ $note->author?->name ?? 'Former user' }}</div>
-                        <div class="mxo-note-body">{{ $note->body }}</div>
-                    </div>
-                    <svg class="mxo-note-chev" width="16" height="16" aria-hidden="true"><use href="#i-right"/></svg>
-                </a>
+                @include('medixa.patients._note_row', ['note' => $note, 'listUrl' => $notesUrl.'?type=notes', 'canModify' => $notePerms->canModifyNote(auth()->user(), $patient, $note->user_id)])
             @empty
                 <p class="mxo-empty">No care notes yet.</p>
             @endforelse
@@ -315,16 +315,12 @@
             <div class="mxo-panel-head">
                 <svg width="22" height="22" aria-hidden="true"><use href="#i-warn-o"/></svg>
                 <h2 id="incidents-title">Incident Reports <span>(Authenticated Users Only)</span></h2>
-                <a class="mxo-headbtn" href="{{ $notesUrl }}?category=incident#add"><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>New Incident</a>
+                @if ($canAddNotes)
+                    <a class="mxo-headbtn" href="{{ $notesUrl }}?category=incident#add" data-entry-add="note" data-title="New incident report" data-values='{"category":"incident"}'><svg width="12" height="12" aria-hidden="true"><use href="#i-plus"/></svg>New Incident</a>
+                @endif
             </div>
             @forelse ($incidents as $note)
-                <a class="mxo-note" href="{{ $notesUrl }}?type=incident">
-                    <div>
-                        <div class="mxo-note-meta">{{ $note->created_at?->format('d M Y g:i A') }}<i>|</i>{{ $note->author?->name ?? 'Former user' }}</div>
-                        <div class="mxo-note-body">{{ $note->body }}</div>
-                    </div>
-                    <svg class="mxo-note-chev" width="16" height="16" aria-hidden="true"><use href="#i-right"/></svg>
-                </a>
+                @include('medixa.patients._note_row', ['note' => $note, 'listUrl' => $notesUrl.'?type=incident', 'canModify' => $notePerms->canModifyNote(auth()->user(), $patient, $note->user_id)])
             @empty
                 <p class="mxo-empty">No incidents reported.</p>
             @endforelse

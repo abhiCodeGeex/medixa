@@ -77,6 +77,27 @@ class ReportsSettingsTest extends TestCase
             ->assertSessionHasErrors('email');
     }
 
+    public function test_account_card_shows_owners_ids_and_user_counts_and_users_their_role(): void
+    {
+        $owner = $this->owner();
+        $alex = $this->patientFor($owner, ['first_name' => 'Alex', 'last_name' => 'Smith']);
+        $jane = $this->patientFor($owner, ['first_name' => 'Jane', 'last_name' => 'Brown']);
+        $carer = $this->userOf($owner, 'carer', true, [$alex]);
+        $this->userOf($owner, 'doctor', false, [$alex]);
+
+        // Owner: every patient is theirs, so no repeated "Owner" role column.
+        $page = $this->actingAs($owner)->get('/care/settings')->assertOk()
+            ->assertSee('Authorised users')->assertDontSee('Your role')
+            ->assertSee('MX-'.str_pad((string) $alex->id, 5, '0', STR_PAD_LEFT))
+            ->assertSeeInOrder(['Alex Smith', '2 users', 'Jane Brown', '0 users']);
+        $this->assertSame(1, substr_count($page->getContent(), '>Owner</span>'), 'Owner shows once, in the heading');
+
+        // User: their role and Edit Profile per patient.
+        $this->actingAs($carer)->get('/care/settings')->assertOk()
+            ->assertSee('Your role')->assertSee('Carer')->assertSee('Edit Profile')
+            ->assertSee('Alex Smith')->assertDontSee('Jane Brown')->assertDontSee('Authorised users');
+    }
+
     public function test_password_change_requires_current_password(): void
     {
         $user = $this->careUser(); // factory password: "password"

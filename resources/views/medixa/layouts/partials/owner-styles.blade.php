@@ -176,7 +176,11 @@
 .mxo-doc { display: flex; align-items: center; gap: 8px; max-width: 170px; } .mxo-doc span { overflow: hidden; text-overflow: ellipsis; }
 .mxo-doc svg { color: #D9534F; }
 .mxo-doc.img svg { color: #2B8FCB; }
-.mxo-note { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px 9px 12px; text-decoration: none; }
+.mxo-note { display: flex; gap: 4px; align-items: center; padding-right: 6px; }
+.mxo-note-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 4px 9px 12px; text-decoration: none; color: inherit; }
+.mxo-note-main:hover { background: #F7FAFD; }
+.mxo-note-tools { display: flex; gap: 2px; flex: none; }
+.mxo-note-tools form { margin: 0; }
 .mxo-note + .mxo-note { border-top: 1px solid #EEF2F6; }
 .mxo-note-meta { font-size: 11.5px; font-weight: 700; color: #1C2B3B; }
 .mxo-note-meta i { font-style: normal; color: #8796A5; padding: 0 5px; font-weight: 400; }

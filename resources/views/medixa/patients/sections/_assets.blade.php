@@ -78,8 +78,10 @@
                 var form = d.querySelector('form');
                 form.action = d.getAttribute('data-store-url');
                 form.querySelector('[data-entry-method]').value = 'POST';
-                d.querySelector('[data-entry-title]').textContent = d.getAttribute('data-add-title');
-                fill(d, null);
+                d.querySelector('[data-entry-title]').textContent = b.getAttribute('data-title') || d.getAttribute('data-add-title');
+                var start = null;
+                try { start = JSON.parse(b.getAttribute('data-values') || 'null'); } catch (err) {}
+                fill(d, start);
                 openModal(d);
             });
         });
@@ -93,7 +95,7 @@
                 var form = d.querySelector('form');
                 form.action = b.getAttribute('data-action');
                 form.querySelector('[data-entry-method]').value = 'PUT';
-                d.querySelector('[data-entry-title]').textContent = d.getAttribute('data-edit-title');
+                d.querySelector('[data-entry-title]').textContent = b.getAttribute('data-title') || d.getAttribute('data-edit-title');
                 var values = {};
                 try { values = JSON.parse(b.getAttribute('data-values') || '{}'); } catch (err) {}
                 fill(d, values);

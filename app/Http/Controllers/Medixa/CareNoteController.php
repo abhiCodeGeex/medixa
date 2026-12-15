@@ -11,6 +11,7 @@ use App\Services\Medixa\SectionPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -93,7 +94,10 @@ class CareNoteController extends Controller
     {
         abort_unless($this->perms->canAddNotes($request->user(), $patient), 403);
 
-        $data = $this->validated($request);
+        $data = $this->validated($request, $patient, 'new');
+        if ($data instanceof RedirectResponse) {
+            return $data;
+        }
 
         $note = CareNote::query()->create([
             'patient_id' => $patient->id,
@@ -105,7 +109,7 @@ class CareNoteController extends Controller
         $logger->log($patient, 'care_note_added', null, null, self::CATEGORIES[$data['category']].' note');
         CareNoteAdded::dispatch($note);
 
-        return redirect()->route('medixa.patients.notes.index', $patient)->with('status', 'Care note added.');
+        return $this->back($request, $patient, $data['category'])->with('status', $data['category'] === 'incident' ? 'Incident reported.' : 'Care note added.');
     }
 
     public function edit(Request $request, Patient $patient, CareNote $note): View
@@ -123,12 +127,15 @@ class CareNoteController extends Controller
     {
         $this->authorizeNote($request, $patient, $note);
 
-        $data = $this->validated($request);
+        $data = $this->validated($request, $patient, (string) $note->id);
+        if ($data instanceof RedirectResponse) {
+            return $data;
+        }
         $note->update(['category' => $data['category'], 'body' => $data['body']]);
 
         $logger->log($patient, 'care_note_updated', null, null, self::CATEGORIES[$data['category']].' note #'.$note->id);
 
-        return redirect()->route('medixa.patients.notes.index', $patient)->with('status', 'Care note updated.');
+        return $this->back($request, $patient, $data['category'])->with('status', $data['category'] === 'incident' ? 'Incident report updated.' : 'Care note updated.');
     }
 
     public function destroy(Request $request, Patient $patient, CareNote $note, AccessLogger $logger): RedirectResponse
@@ -136,11 +143,12 @@ class CareNoteController extends Controller
         $this->authorizeNote($request, $patient, $note);
 
         $label = (self::CATEGORIES[$note->category] ?? ucfirst((string) $note->category)).' note #'.$note->id;
+        $category = (string) $note->category;
         $note->delete();
 
         $logger->log($patient, 'care_note_deleted', null, null, $label);
 
-        return redirect()->route('medixa.patients.notes.index', $patient)->with('status', 'Care note deleted.');
+        return $this->back($request, $patient, $category)->with('status', $category === 'incident' ? 'Incident report deleted.' : 'Care note deleted.');
     }
 
     /** The note must belong to the patient (404); only its author or the owner may change it (403). */
@@ -150,13 +158,50 @@ class CareNoteController extends Controller
         abort_unless($this->perms->canModifyNote($request->user(), $patient, $note->user_id), 403);
     }
 
-    /** @return array{category: string, body: string} */
-    private function validated(Request $request): array
+    /**
+     * Valid note data. From the pop-up form (input "modal"), a failure goes back to the page it came
+     * from with that pop-up open again (errors in bag "note", session note_modal = "new" or the id).
+     *
+     * @return array{category: string, body: string}|RedirectResponse
+     */
+    private function validated(Request $request, Patient $patient, string $which): array|RedirectResponse
     {
-        return $request->validate([
+        $rules = [
             'category' => ['required', Rule::in(array_keys(self::CATEGORIES))],
             'body' => ['required', 'string', 'max:5000'],
-        ]);
+        ];
+
+        if (! $request->boolean('modal')) {
+            return $request->validate($rules);
+        }
+
+        $validator = Validator::make($request->all(), $rules, [], ['body' => 'note']);
+        if ($validator->fails()) {
+            return $this->back($request, $patient, (string) $request->input('category'))
+                ->withErrors($validator, 'note')->withInput()->with('note_modal', $which);
+        }
+
+        return $validator->validated();
+    }
+
+    /**
+     * Where a change goes back to: the profile (its Care Notes or Incident Reports card) or this
+     * patient's notes list (same filters and page) when return_to says so; otherwise the notes list.
+     */
+    private function back(Request $request, Patient $patient, string $category): RedirectResponse
+    {
+        $to = (string) $request->input('return_to', '');
+        $profile = route('medixa.patients.show', $patient);
+        $list = route('medixa.patients.notes.index', $patient);
+
+        if ($to === $profile) {
+            return redirect()->to($profile.($category === 'incident' ? '#incidents' : '#care-notes'));
+        }
+        if ($to === $list || str_starts_with($to, $list.'?')) {
+            return redirect()->to($to);
+        }
+
+        return redirect()->to($list);
     }
 
     /** Sidebar page: latest 50 notes across every patient the user can open. */

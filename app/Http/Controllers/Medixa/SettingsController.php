@@ -18,6 +18,8 @@ class SettingsController extends Controller
         $user = $request->user();
 
         $patients = Patient::query()->accessibleBy($user)
+            // Owners see how many users each patient has (their role is always Owner, so not shown).
+            ->when($user->isCareOwner(), fn ($q) => $q->withCount('users'))
             ->orderBy('first_name')->orderBy('last_name')
             ->get();
 

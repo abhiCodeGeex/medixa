@@ -73,10 +73,14 @@
             <p class="mx-muted" style="margin:-6px 0 10px;font-size:14px;">@if ($filtered){{ $notes->total() }} of {{ $total }} match. @endif Newest first.</p>
         @endif
         @forelse ($notes as $note)
-            @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'patient' => $patient, 'canEditNotes' => $isOwner || (int) $note->user_id === (int) auth()->id(), 'canDeleteNotes' => $isOwner || (int) $note->user_id === (int) auth()->id()])
+            @include('medixa.care-notes.partials.note', ['note' => $note, 'categories' => $categories, 'patient' => $patient, 'returnTo' => request()->fullUrl(), 'canEditNotes' => $isOwner || (int) $note->user_id === (int) auth()->id(), 'canDeleteNotes' => $isOwner || (int) $note->user_id === (int) auth()->id()])
         @empty
             <p class="mx-muted">{{ $filtered ? 'No notes match these filters.' : 'No care notes yet.' }}</p>
         @endforelse
         {{ $notes->links('medixa.partials.pagination') }}
     </div>
+
+    {{-- Edit pop-up; a change comes back to this list (same filters and page). --}}
+    @include('medixa.care-notes._modal', ['returnTo' => request()->fullUrl()])
+    @include('medixa.patients.sections._assets')
 @endsection
