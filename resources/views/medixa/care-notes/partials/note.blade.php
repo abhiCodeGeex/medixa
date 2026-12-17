@@ -21,7 +21,7 @@
             @endif
             @if (! empty($canDeleteNotes))
                 <form method="post" action="{{ route('medixa.patients.notes.destroy', [$patient, $note]) }}"
-                      onsubmit="return confirm('Delete this care note? This cannot be undone.');">
+                      data-confirm="Delete this care note? This cannot be undone.">
                     @csrf
                     @method('DELETE')
                     @if (! empty($returnTo))<input type="hidden" name="return_to" value="{{ $returnTo }}">@endif

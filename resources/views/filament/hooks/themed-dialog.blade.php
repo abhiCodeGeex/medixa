@@ -59,5 +59,7 @@
 
         window.slConfirm = function (message) { return open(message, true); };
         window.slAlert = function (message) { return open(message, false); };
+        // Plain alert() calls (e.g. from Livewire $this->js) use the themed dialog too.
+        window.alert = function (message) { window.slAlert(message); };
     })();
 </script>

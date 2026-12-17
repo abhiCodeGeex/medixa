@@ -65,5 +65,6 @@
         </div>
     </div>
 </footer>
+@include('medixa.layouts.partials.confirm')
 </body>
 </html>

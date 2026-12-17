@@ -24,7 +24,7 @@
                 <button type="submit" class="mx-btn mx-btn-soft">Resend invite</button>
             </form>
         @endif
-        <form method="post" action="{{ route('medixa.users.destroy', $user) }}" onsubmit="return confirm('{{ $pending ? 'Cancel this invitation?' : 'Remove '.e($user->name).'?' }}')">
+        <form method="post" action="{{ route('medixa.users.destroy', $user) }}" data-confirm="{{ $pending ? 'Cancel this invitation?' : 'Remove '.$user->name.'?' }}">
             @csrf @method('DELETE')
             <button type="submit" class="mx-btn mx-btn-danger">{{ $pending ? 'Cancel invite' : 'Remove user' }}</button>
         </form>

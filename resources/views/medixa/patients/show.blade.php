@@ -75,7 +75,7 @@
                     <a href="{{ route('medixa.patients.sections.edit', [$patient, $key]) }}" class="mx-btn mx-btn-primary mx-btn-sm">{{ $s['has_data'] ? 'Edit' : 'Add' }}</a>
                     @if ($s['has_data'])
                         <form method="post" action="{{ route('medixa.patients.sections.destroy', [$patient, $key]) }}"
-                              onsubmit="return confirm('Clear all {{ e(strtolower($s['def']['label'] ?? 'section')) }} information? Stored files are deleted too. This cannot be undone.');">
+                              data-confirm="Clear all {{ strtolower($s['def']['label'] ?? 'section') }} information? Stored files are deleted too. This cannot be undone.">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="mx-btn mx-btn-danger mx-btn-sm">Clear</button>

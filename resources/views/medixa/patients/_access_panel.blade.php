@@ -37,7 +37,7 @@
                             <button type="submit" class="mxo-btn" data-nojs-save style="height:22px;padding:0 6px">Save</button>
                         </form>
                         <form method="post" action="{{ route('medixa.patients.access.destroy', [$patient, $u->id]) }}" style="display:inline"
-                              onsubmit="return confirm('Remove {{ e($u->name) }} from {{ e($patient->full_name) }}? They stay one of your users.');">
+                              data-confirm="Remove {{ $u->name }} from {{ $patient->full_name }}? They stay one of your users.">
                             @csrf @method('DELETE')
                             <button type="submit" class="mxo-iconbtn" aria-label="Remove {{ $u->name }} from this patient" title="Remove from this patient"><svg width="17" height="17" aria-hidden="true"><use href="#i-trash"/></svg></button>
                         </form>

@@ -21,7 +21,7 @@
             </form>
             @if ($patient->photo_path)
                 <form method="post" action="{{ route('medixa.patients.photo.destroy', $patient) }}" style="margin-top:10px;"
-                      onsubmit="return confirm('Remove this photo?');">
+                      data-confirm="Remove this photo?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="mx-btn mx-btn-danger mx-btn-sm">Remove photo</button>
@@ -42,7 +42,7 @@
     <h2>Archive patient</h2>
     <p class="mx-muted">Archived profiles disappear from lists and their ID stops working in the care app. The audit trail is kept.</p>
     <form method="post" action="{{ route('medixa.patients.destroy', $patient) }}"
-          onsubmit="return confirm('Archive {{ e(addslashes($patient->full_name)) }}?');">
+          data-confirm="Archive {{ $patient->full_name }}?">
         @csrf
         @method('DELETE')
         <button type="submit" class="mx-btn mx-btn-danger">Archive patient</button>

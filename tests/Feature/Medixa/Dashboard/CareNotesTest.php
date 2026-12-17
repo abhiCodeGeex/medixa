@@ -124,6 +124,25 @@ class CareNotesTest extends TestCase
         $this->assertSame(0, CareNote::query()->count());
     }
 
+    public function test_deletes_ask_in_the_styled_popup_not_the_browser_confirm_box(): void
+    {
+        $owner = $this->owner();
+        $patient = $this->patientFor($owner);
+        $carer = $this->userOf($owner, 'carer', false, [$patient]);
+        CareNote::query()->create(['patient_id' => $patient->id, 'user_id' => $carer->id, 'category' => 'general', 'body' => 'A note']);
+
+        foreach ([route('medixa.patients.show', $patient), route('medixa.patients.notes.index', $patient), route('medixa.users.index'), route('medixa.patients.edit', $patient)] as $url) {
+            $this->actingAs($owner)->get($url)->assertOk()
+                ->assertSee('id="mx-confirm"', false)
+                ->assertDontSee('return confirm(', false);
+        }
+
+        // Every Medixa view uses data-confirm; none calls the browser's confirm() box.
+        foreach (\Illuminate\Support\Facades\File::allFiles(resource_path('views/medixa')) as $file) {
+            $this->assertStringNotContainsString('return confirm(', $file->getContents(), $file->getPathname());
+        }
+    }
+
     public function test_owner_profile_cards_have_popup_add_and_edit_delete_on_every_note(): void
     {
         $owner = $this->owner();

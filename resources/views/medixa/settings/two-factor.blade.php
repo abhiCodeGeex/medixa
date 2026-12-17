@@ -27,7 +27,7 @@
                 <div class="mx-field"><label for="rc_password">Current password</label><input type="password" id="rc_password" name="current_password" required autocomplete="current-password"></div>
                 <button class="mx-btn mx-btn-soft" type="submit">Make new codes</button>
             </form>
-            <form method="post" action="{{ route('medixa.settings.two-factor.disable') }}" class="mx-card" onsubmit="return confirm('Turn off two-factor authentication?')">
+            <form method="post" action="{{ route('medixa.settings.two-factor.disable') }}" class="mx-card" data-confirm="Turn off two-factor authentication?" data-confirm-ok="Turn off">
                 @csrf
                 @method('DELETE')
                 <h2>Turn off two-factor</h2>

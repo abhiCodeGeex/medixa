@@ -88,7 +88,7 @@
                             <button type="submit" class="mx-btn mx-btn-soft">{{ $p->id_active ? 'Deactivate' : 'Reactivate' }}</button>
                         </form>
                         <form method="post" action="{{ route('medixa.devices.replace', $p) }}"
-                              onsubmit="return confirm('Replace the ID for {{ addslashes($p->full_name) }}? The current card and NFC tag will stop working immediately.')">
+                              data-confirm="Replace the ID for {{ $p->full_name }}? The current card and NFC tag will stop working immediately.">
                             @csrf
                             <button type="submit" class="mx-btn mx-btn-danger">Replace ID</button>
                         </form>

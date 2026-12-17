@@ -75,7 +75,7 @@
                                 <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Save</button>
                             </form>
                             <form method="post" action="{{ route('medixa.patients.access.destroy', [$patient, $u->id]) }}"
-                                  onsubmit="return confirm('Remove {{ e($u->name) }} from {{ e($patient->full_name) }}? They stay one of your users.');">
+                                  data-confirm="Remove {{ $u->name }} from {{ $patient->full_name }}? They stay one of your users.">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="mx-btn mx-btn-danger mx-btn-sm">Remove</button>
                             </form>

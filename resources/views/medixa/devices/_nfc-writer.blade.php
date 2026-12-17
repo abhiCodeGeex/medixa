@@ -41,7 +41,7 @@
             var name = btn.getAttribute('data-nfc-name') || 'this patient';
             var lock = !!(lockEl && lockEl.checked);
 
-            if (lock && !confirm('Lock the tag for ' + name + ' after writing?\n\nThis is PERMANENT: the tag can never be rewritten, even if the ID is replaced later.')) {
+            if (lock && !(await window.mxConfirm('Lock the tag for ' + name + ' after writing?\n\nThis is PERMANENT: the tag can never be rewritten, even if the ID is replaced later.', { ok: 'Lock tag', danger: true }))) {
                 return;
             }
 

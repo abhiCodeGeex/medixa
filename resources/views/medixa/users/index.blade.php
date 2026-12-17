@@ -123,12 +123,12 @@
                                     @csrf
                                     <button type="submit" class="mx-btn mx-btn-soft mx-btn-sm">Resend invite</button>
                                 </form>
-                                <form method="post" action="{{ route('medixa.users.destroy', $user) }}" onsubmit="return confirm('Cancel the invitation to {{ e($user->email) }}?')">
+                                <form method="post" action="{{ route('medixa.users.destroy', $user) }}" data-confirm="Cancel the invitation to {{ $user->email }}?">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="mx-btn mx-btn-danger mx-btn-sm">Cancel invite</button>
                                 </form>
                             @else
-                                <form method="post" action="{{ route('medixa.users.destroy', $user) }}" onsubmit="return confirm('Remove {{ e($user->name) }}? They lose access to all your patients. Their past care notes stay.')">
+                                <form method="post" action="{{ route('medixa.users.destroy', $user) }}" data-confirm="Remove {{ $user->name }}? They lose access to all your patients. Their past care notes stay.">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="mx-btn mx-btn-danger mx-btn-sm">Remove</button>
                                 </form>

@@ -261,7 +261,7 @@
                             <td class="r">
                                 <a href="{{ $doc['url'] }}" class="mxo-iconbtn dl" aria-label="Download {{ $doc['name'] }}" title="Download"><svg width="16" height="16" aria-hidden="true"><use href="#i-download"/></svg></a>
                                 @if ($canUpload)
-                                    <form method="post" action="{{ route('medixa.patients.documents.destroy', [$patient, $doc['index']]) }}" style="display:inline" onsubmit="return confirm('Delete {{ e($doc['name']) }}? This cannot be undone.')">
+                                    <form method="post" action="{{ route('medixa.patients.documents.destroy', [$patient, $doc['index']]) }}" style="display:inline" data-confirm="Delete {{ $doc['name'] }}? This cannot be undone.">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="mxo-iconbtn" aria-label="Delete {{ $doc['name'] }}" title="Delete"><svg width="16" height="16" aria-hidden="true"><use href="#i-trash"/></svg></button>
                                     </form>

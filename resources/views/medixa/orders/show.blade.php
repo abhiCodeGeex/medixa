@@ -75,7 +75,7 @@
             </form>
         @endif
         @if ($canCancel)
-            <form method="post" action="{{ route('medixa.orders.cancel', $order) }}" onsubmit="return confirm('Cancel order {{ $order->reference }}?')">
+            <form method="post" action="{{ route('medixa.orders.cancel', $order) }}" data-confirm="Cancel order {{ $order->reference }}?">
                 @csrf
                 <button type="submit" class="mx-btn mx-btn-danger">Cancel order</button>
             </form>

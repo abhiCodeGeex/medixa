@@ -115,5 +115,6 @@
 </main>
 @endif
 @stack('scripts')
+@include('medixa.layouts.partials.confirm')
 </body>
 </html>
