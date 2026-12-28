@@ -1,10 +1,10 @@
-# Public HTTPS access to the local Medixa stack through free Cloudflare quick tunnels
+# Public HTTPS access to the local Mavira stack through free Cloudflare quick tunnels
 # (for testing on phones and building the mobile app). Demo data only.
 #
 #   powershell -ExecutionPolicy Bypass -File docker\tunnel\start-tunnel.ps1
 #
 # Quick-tunnel addresses change every time, so this script:
-#   1. stops old tunnels and starts two new ones: Medixa (8100) and the TinyURL service (8020)
+#   1. stops old tunnels and starts two new ones: Mavira (8100) and the TinyURL service (8020)
 #   2. sets APP_URL in .env.docker and SHORT_URL_BASE in tinyurl-service/.env to the new addresses
 #   3. reloads the containers and remakes the QR / wristband short links
 # Needs cloudflared (winget install Cloudflare.cloudflared) and both Docker stacks running.
@@ -39,10 +39,10 @@ function Set-EnvValue([string]$file, [string]$key, [string]$value) {
     [IO.File]::WriteAllText($file, $text)
 }
 
-$medixa = Start-QuickTunnel 'medixa' 8100
+$mavira = Start-QuickTunnel 'mavira' 8100
 $short = Start-QuickTunnel 'shortlinks' 8020
 
-Set-EnvValue (Join-Path $root '.env.docker') 'APP_URL' $medixa
+Set-EnvValue (Join-Path $root '.env.docker') 'APP_URL' $mavira
 Set-EnvValue (Join-Path $root 'tinyurl-service\.env') 'SHORT_URL_BASE' $short
 
 Push-Location $root
@@ -53,10 +53,10 @@ docker compose up -d | Out-Null
 Pop-Location
 Start-Sleep -Seconds 10
 docker exec tinyurl-service-app php artisan config:clear | Out-Null
-docker exec medixa-app php artisan config:clear | Out-Null
-docker exec medixa-app php artisan medixa:short-links --force
+docker exec mavira-app php artisan config:clear | Out-Null
+docker exec mavira-app php artisan mavira:short-links --force
 
 Write-Host ''
-Write-Host "Medixa (website, admin, API): $medixa"
+Write-Host "Mavira (website, admin, API): $mavira"
 Write-Host "Short links:                  $short"
-Write-Host "Mobile app API base:          $medixa/api/v1"
+Write-Host "Mobile app API base:          $mavira/api/v1"

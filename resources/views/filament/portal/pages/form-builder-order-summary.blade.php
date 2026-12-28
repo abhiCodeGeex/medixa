@@ -22,7 +22,7 @@
                     <li class="Title">Item</li>
                     <li>
                         <div class="subscription-ordersummary">${{ number_format($this->totalAmount(), 2) }} AUD</div>
-                        <div>Medixa Form Builder Activation</div>
+                        <div>Mavira Health Form Builder Activation</div>
                     </li>
                     <li>
                         <div class="total-subscription-ordersummary">${{ number_format($this->totalAmount(), 2) }} (includes GST)</div>
@@ -36,7 +36,7 @@
                             </div>
                             <div class="AgreeRadioText">
                                 By Invoice <br>
-                                Medixa will mail an invoice to you. Terms are 14 days.
+                                Mavira Health will mail an invoice to you. Terms are 14 days.
                             </div>
                             <div class="clear"></div>
                         </div>

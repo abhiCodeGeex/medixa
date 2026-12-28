@@ -1,0 +1,34 @@
+<?php
+
+namespace Tests\Feature\Mavira\Site;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Mavira\MaviraTestHelpers;
+use Tests\TestCase;
+
+/** The requirement says "ID card or NFC wristband": no separate "bracelet". */
+class WristbandNamingTest extends TestCase
+{
+    use MaviraTestHelpers, RefreshDatabase;
+
+    public function test_there_is_no_bracelet_id_type(): void
+    {
+        $this->assertArrayNotHasKey('bracelet', config('mavira.id_types'));
+        $this->assertSame(['qr', 'nfc', 'qr_nfc'], array_keys(config('mavira.id_types')));
+
+        $patient = $this->patientFor();
+        $this->actingAs($patient->owner)
+            ->patch(route('mavira.devices.update', $patient), ['id_type' => 'bracelet'])
+            ->assertSessionHasErrors('id_type');
+    }
+
+    public function test_the_public_site_says_wristband_and_the_old_address_redirects(): void
+    {
+        $this->get('/id-and-bracelet')->assertRedirect('/id-and-wristband');
+
+        foreach (['/', '/how-it-works', '/id-and-wristband', '/resources', '/security', '/terms-of-use'] as $url) {
+            $this->get($url)->assertOk()->assertDontSee('bracelet');
+        }
+        $this->get('/')->assertSee('ID &amp; wristband', false)->assertSee('Tap the wristband');
+    }
+}

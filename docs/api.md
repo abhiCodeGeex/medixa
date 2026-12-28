@@ -1,14 +1,14 @@
-# Medixa API v1
+# Mavira Health API v1
 
-JSON API for the Medixa mobile web app (`/care/app`) and native phone / watch apps.
+JSON API for the Mavira Health mobile web app (`/care/app`) and native phone / watch apps.
 
 - Base URL: `https://<host>/api/v1` (local Docker: `http://localhost:8100/api/v1`)
 - Auth: Laravel Sanctum personal access tokens: `Authorization: Bearer <token>`
 - Always send `Accept: application/json`.
 - Rate limits: 120 requests/minute per token; `POST /auth/token` 20/minute per IP plus a lockout
   after 5 failed attempts per email + IP for 60 seconds; `POST /scan` 30/minute.
-- Routes: `routes/api/medixa-v1.php`. Controllers: `app/Http/Controllers/Api/V1`. Tests:
-  `tests/Feature/Medixa/Api`.
+- Routes: `routes/api/mavira-v1.php`. Controllers: `app/Http/Controllers/Api/V1`. Tests:
+  `tests/Feature/Mavira/Api`.
 
 ## Auth flow
 
@@ -16,7 +16,7 @@ JSON API for the Medixa mobile web app (`/care/app`) and native phone / watch ap
 POST /auth/token {email, password, device_name}
   ├─ 422 invalid_credentials              wrong email / password
   ├─ 403 email_unverified                 confirm the email first (link in the welcome email)
-  ├─ 403 two_factor_setup_required        the account needs 2FA (MEDIXA_2FA_REQUIRED_FOR, default
+  ├─ 403 two_factor_setup_required        the account needs 2FA (MAVIRA_2FA_REQUIRED_FOR, default
   │                                       "owner,edit": owners and users with Edit Profile) and 2FA
   │                                       is off: turn it on at /care/settings/two-factor
   ├─ 422 two_factor_required              2FA is on: send again with "code" (6 digits) or
@@ -31,12 +31,12 @@ One token per device: `device_name` names it (e.g. "Anna's iPhone", "Galaxy Watc
 Tokens do not expire; `POST /auth/logout` revokes the token used for the call.
 
 ```bash
-curl -X POST https://medixa.example/api/v1/auth/token \
+curl -X POST https://mavira.example/api/v1/auth/token \
   -H 'Accept: application/json' -H 'Content-Type: application/json' \
   -d '{"email":"anna@example.com","password":"secret","device_name":"Anna iPhone"}'
 # 422 {"error":"two_factor_required","message":"Enter the 6-digit code from your authenticator app."}
 
-curl -X POST https://medixa.example/api/v1/auth/token \
+curl -X POST https://mavira.example/api/v1/auth/token \
   -H 'Accept: application/json' -H 'Content-Type: application/json' \
   -d '{"email":"anna@example.com","password":"secret","device_name":"Anna iPhone","code":"123456"}'
 # 201 {"token":"12|Xy...","token_type":"Bearer","user":{"id":5,"name":"Anna","email":"anna@example.com","email_verified":true,"two_factor_enabled":true}}
@@ -67,7 +67,7 @@ Lists are paginated Laravel-style: `{"data":[...], "links":{...}, "meta":{"curre
   `doctor`) for every patient the owner assigned to them, and optionally **Edit Profile**
   (`can_edit: true`): may add / change / remove data in the sections their role can see and
   update the photo.
-- Every patient has 9 sections (template order, keys from `config/medixa.php` `sections`):
+- Every patient has 9 sections (template order, keys from `config/mavira.php` `sections`):
   `details` (Patient Details), `communication`,
   `medications`, `emergency_contacts`, `allergies`, `personal_care`, `diagnosis`, `red_alerts`,
   `high_risk`. Each has Show plus ticks Public / Family / Carer / Doctor; a user gets only the
@@ -105,7 +105,7 @@ matches first / last name (every word must match).
   "status": "active", "status_label": "Active", "id_type": "qr_nfc", "id_type_label": "QR + NFC",
   "id_active": true, "role": "carer", "role_label": "Carer", "can_edit": false,
   "last_accessed_at": "2026-11-30T09:12:00+00:00",
-  "photo_url": "https://medixa.example/api/v1/patients/12/photo?v=1a2b3c4d"
+  "photo_url": "https://mavira.example/api/v1/patients/12/photo?v=1a2b3c4d"
 }], "links": {...}, "meta": {...}}
 ```
 For the owner `role` / `role_label` are `null` and `can_edit` is `true`. `photo_url` is null
@@ -120,7 +120,7 @@ their role. Logs a `view` with method `app` in the access log. `403` without acc
 {"data": {
   "id": 12, "name": "Alex Smith", "...": "same fields as the list",
   "date_of_birth": "1994-03-12", "is_owner": false,
-  "web_url": "https://medixa.example/care/patients/12",
+  "web_url": "https://mavira.example/care/patients/12",
   "red_alerts": ["Choking risk: cut food small"],
   "high_risk": ["Epilepsy: give midazolam after 5 minutes"],
   "sections": [
@@ -129,7 +129,7 @@ their role. Logs a `view` with method `app` in the access log. `403` without acc
      "fields": [
        {"name": "preferred_name", "label": "Preferred name", "type": "text", "value": "Alex", "display": "Alex"},
        {"name": "documents", "label": "Documents", "type": "files", "display": "1 file",
-        "value": [{"name": "care-plan.pdf", "download_url": "https://medixa.example/care/patients/12/sections/details/files/documents/0"}]}
+        "value": [{"name": "care-plan.pdf", "download_url": "https://mavira.example/care/patients/12/sections/details/files/documents/0"}]}
      ],
      "items": [], "count": null},
     {"key": "allergies", "label": "Allergies", "description": "Known allergies and reactions",
@@ -169,9 +169,9 @@ The photo image (`image/jpeg|png|webp`), `403` without access, `404` when none.
 ### `POST /scan`
 Resolves what a QR code / NFC tag holds to a patient.
 ```bash
-curl -X POST https://medixa.example/api/v1/scan -H 'Authorization: Bearer 12|Xy...' \
+curl -X POST https://mavira.example/api/v1/scan -H 'Authorization: Bearer 12|Xy...' \
   -H 'Accept: application/json' -H 'Content-Type: application/json' \
-  -d '{"url":"https://medixa.example/m/AbC123...?t=nfc"}'
+  -d '{"url":"https://mavira.example/m/AbC123...?t=nfc"}'
 ```
 Body: `url` (the scanned URL `.../m/{token}` with or without `?t=nfc`) or `token` (the bare scan
 token), optional `source` = `qr|nfc|manual` (otherwise taken from `?t=nfc`).
@@ -179,7 +179,7 @@ token), optional `source` = `qr|nfc|manual` (otherwise taken from `?t=nfc`).
 - `200 {"patient_id": 12, "patient_id": 12, "source": "nfc", "patient": {...list fields...}, "patient": {...same...}}`
   - logs a `scan` (method `app`) and fires `PatientScanned` (method `app`), which drives scan
   alerts.
-- `404 {"error":"unknown_id"}` not a Medixa code; `404 {"error":"id_inactive"}` ID switched off.
+- `404 {"error":"unknown_id"}` not a Mavira Health code; `404 {"error":"id_inactive"}` ID switched off.
 - `403 {"error":"no_access"}` the account is neither the owner nor an assigned user of this
   patient. (The public view - sections ticked Public - stays on the website at the scan URL.)
 
@@ -201,7 +201,7 @@ The owner and every assigned user may add. Body `{"category": "incident", "body"
 The user's alerts (database notifications), newest first.
 ```json
 {"data": [{"id": "9b1c...", "type": "scan", "title": "Alex Smith was scanned", "body": "...",
-           "patient_id": 12, "patient_id": 12, "url": "https://medixa.example/care/patients/12", "map_url": null,
+           "patient_id": 12, "patient_id": 12, "url": "https://mavira.example/care/patients/12", "map_url": null,
            "read": false, "read_at": null, "created_at": "2026-11-30T09:12:00+00:00"}],
  "unread_count": 1, "links": {...}, "meta": {...}}
 ```
@@ -221,30 +221,30 @@ Registers a Web Push endpoint for this user (upsert by endpoint). Body = the bro
 `endpoint` must be `https://`. `contentEncoding` `aes128gcm` (default) or `aesgcm`.
 `device_name` defaults to the token name. `201` created / `200` updated:
 `{"data": {"id": 3, "device_name": "Anna Pixel", "content_encoding": "aes128gcm", "created_at": "..."}, "vapid_public_key": "B..."}`.
-The VAPID public key (for `applicationServerKey`) is `MEDIXA_VAPID_PUBLIC_KEY`, also on the
-`/care/app` page as `<meta name="medixa-vapid-key">`.
+The VAPID public key (for `applicationServerKey`) is `MAVIRA_VAPID_PUBLIC_KEY`, also on the
+`/care/app` page as `<meta name="mavira-vapid-key">`.
 
 ### `DELETE /push-subscriptions`
 Body `{"endpoint": "..."}` -> `{"deleted": true|false}`.
 
 ### Website (session) twin
 `POST` / `DELETE /care/push-subscriptions` take the same body with the session cookie and
-`X-CSRF-TOKEN`. `public/js/medixa-push.js` wraps both:
+`X-CSRF-TOKEN`. `public/js/mavira-push.js` wraps both:
 ```js
-MedixaPush.supported();                       // boolean
-await MedixaPush.enable();                    // website: session + CSRF
-await MedixaPush.enable({mode: 'api', token}); // app: Bearer token
-await MedixaPush.disable(opts);
+MaviraPush.supported();                       // boolean
+await MaviraPush.enable();                    // website: session + CSRF
+await MaviraPush.enable({mode: 'api', token}); // app: Bearer token
+await MaviraPush.disable(opts);
 ```
 
 ### Push payload
-`App\Services\Medixa\PushSender` sends `{"title": "...", "body": "...", "url": "https://...", "tag": "..."}`;
-`public/medixa-sw.js` shows it and opens `url` on tap.
+`App\Services\Mavira\PushSender` sends `{"title": "...", "body": "...", "url": "https://...", "tag": "..."}`;
+`public/mavira-sw.js` shows it and opens `url` on tap.
 
 ## Mobile web app (`/care/app`)
 
-Installable PWA (manifest `public/medixa.webmanifest`, service worker `public/medixa-sw.js`,
-script `public/js/medixa-app.js`). Signs in through this API, keeps the token in
+Installable PWA (manifest `public/mavira.webmanifest`, service worker `public/mavira-sw.js`,
+script `public/js/mavira-app.js`). Signs in through this API, keeps the token in
 `localStorage`, and offers: patient list + search, patient detail, care notes,
 Scan (camera QR via `BarcodeDetector`, Web NFC via `NDEFReader` on Android Chrome, or a typed
 code), Alerts and an "Enable notifications" button. iPhone: Web Push works only after "Add to

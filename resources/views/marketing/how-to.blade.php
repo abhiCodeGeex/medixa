@@ -1,13 +1,13 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'How to — Medixa tutorials')
-@section('meta_description', 'Video tutorials for creating and managing Medixa codes.')
+@section('title', 'How to — Mavira Health tutorials')
+@section('meta_description', 'Video tutorials for creating and managing Mavira Health codes.')
 
 @section('content')
     <section class="mkt__page-hero">
         <div class="mkt__container">
             <span class="mkt__eyebrow">Help centre</span>
-            <h1>How to use Medixa</h1>
+            <h1>How to use Mavira Health</h1>
             <p>Short video tutorials. Choose one to watch it here.</p>
         </div>
     </section>

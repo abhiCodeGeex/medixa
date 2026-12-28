@@ -66,7 +66,7 @@
                             </div>
                             <div class="AgreeRadioText">
                                 By Invoice <br>
-                                Medixa will mail an invoice to you. Terms are 14 days.
+                                Mavira Health will mail an invoice to you. Terms are 14 days.
                             </div>
                             <div class="clear"></div>
                         </div>

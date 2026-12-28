@@ -95,7 +95,7 @@
     @sl-toolbar-alert.window="showAlert($event.detail.message || $event.detail[0] || '')"
 >
     <div class="sl-user-guide">
-        Download the Medixa User Guide&nbsp;
+        Download the Mavira Health User Guide&nbsp;
         <a href="{{ asset('images/ScanLink_User_Guide.pdf') }}" target="_blank" rel="noopener" download>
             <img src="{{ asset('images/pdf-download-icon.png') }}" alt="PDF" height="30" width="30">
         </a>
@@ -313,7 +313,7 @@
     </div>
     @endif
 
-    {{-- Medixa-themed alert (matches dark subnav + green CTAs) --}}
+    {{-- Mavira Health-themed alert (matches dark subnav + green CTAs) --}}
     <div
         class="sl-alert-overlay"
         x-show="alertOpen"
@@ -325,7 +325,7 @@
     >
         <div class="sl-alert-dialog" role="alertdialog" aria-modal="true" x-on:click.stop>
             <div class="sl-alert-dialog__head">
-                <span class="sl-alert-dialog__brand">Medixa</span>
+                <span class="sl-alert-dialog__brand">Mavira Health</span>
                 <button type="button" class="sl-alert-dialog__close" x-on:click="closeAlert()" aria-label="Close">&times;</button>
             </div>
             <div class="sl-alert-dialog__body" x-text="alertMessage"></div>

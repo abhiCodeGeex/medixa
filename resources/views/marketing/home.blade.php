@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Medixa — QR Code Generator &amp; Mobile Engagement Platform</title>
-    <meta name="description" content="Medixa is a powerful dynamic QR code generator and mobile engagement platform. Upload content, download your dynamic QR code, and measure every scan.">
+    <title>Mavira Health — QR Code Generator &amp; Mobile Engagement Platform</title>
+    <meta name="description" content="Mavira Health is a powerful dynamic QR code generator and mobile engagement platform. Upload content, download your dynamic QR code, and measure every scan.">
     <link rel="icon" href="{{ asset('images/logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,8 +22,8 @@
 {{-- ===================== Header ===================== --}}
 <header class="mkt__header">
     <div class="mkt__container mkt__header-inner">
-        <a class="mkt__brand" href="{{ route('marketing.home') }}" aria-label="Medixa home">
-            <img src="{{ asset('images/logo.png') }}" alt="Medixa">
+        <a class="mkt__brand" href="{{ route('marketing.home') }}" aria-label="Mavira Health home">
+            <img src="{{ asset('images/logo.png') }}" alt="Mavira Health">
         </a>
 
         <nav class="mkt__nav" aria-label="Primary">
@@ -102,7 +102,7 @@
             <div class="mkt__hero-card">
                 <h3>Your dynamic QR, ready in minutes</h3>
                 <div class="mkt__hero-qr">
-                    <img src="{{ asset('images/qr_code_sample.png') }}" alt="Sample Medixa QR code">
+                    <img src="{{ asset('images/qr_code_sample.png') }}" alt="Sample Mavira Health QR code">
                     <p>Upload your content, download your dynamic QR code, then track every scan &mdash; time, date, device and GPS location.</p>
                 </div>
                 <a class="btn btn-primary" style="width:100%;margin-top:16px;" href="#express">Try the Express Generator</a>
@@ -114,7 +114,7 @@
     <section class="mkt__section mkt__section--alt">
         <div class="mkt__container">
             <div class="mkt__section-head">
-                <span class="mkt__eyebrow">Why Medixa</span>
+                <span class="mkt__eyebrow">Why Mavira Health</span>
                 <h2>Simple to create. Powerful to measure.</h2>
                 <p>Everything you need to launch, print anywhere and understand your audience.</p>
             </div>
@@ -195,7 +195,7 @@
         <div class="mkt__container">
             <div class="mkt__section-head">
                 <span class="mkt__eyebrow">Use cases</span>
-                <h2>Hundreds of applications for Medixa</h2>
+                <h2>Hundreds of applications for Mavira Health</h2>
                 <p>Click any card to download a PDF information sheet.</p>
             </div>
             @php
@@ -229,7 +229,7 @@
                 <div class="mkt__media-text">
                     <span class="mkt__eyebrow">Case study</span>
                     <h2>The Hellenic Museum brings exhibitions to life</h2>
-                    <p>See how the Hellenic Museum uses Medixa to create engaging mobile interactive exhibitions.</p>
+                    <p>See how the Hellenic Museum uses Mavira Health to create engaging mobile interactive exhibitions.</p>
                     <div class="mkt__hero-cta">
                         <button type="button" class="btn btn-primary" data-video="https://www.youtube.com/embed/Tgq2qBexQO8?rel=0&start=14&autoplay=1">Watch the video</button>
                     </div>
@@ -250,7 +250,7 @@
             </div>
             @php
                 $solutions = [
-                    ['website-680x249.jpg', 'Create a Medixa QR code linked to any URL', 'howto', 'https://www.youtube.com/embed/uEDTnBPUk28?rel=0&autoplay=1', null],
+                    ['website-680x249.jpg', 'Create a Mavira Health QR code linked to any URL', 'howto', 'https://www.youtube.com/embed/uEDTnBPUk28?rel=0&autoplay=1', null],
                     ['Low-res2.png', 'Create mobile interactive packaging &amp; signage', 'more', null, route('marketing.packaging')],
                     ['banner_workplace3.png', 'Create a mobile interactive workplace to enhance health, safety, sustainability &amp; productivity', 'more', null, route('marketing.workplace')],
                     ['20140320_113407 LR.jpg', 'Create mobile interactive forms, surveys &amp; checklists', 'more', null, route('marketing.forms')],
@@ -313,7 +313,7 @@
         <div class="mkt__container">
             <div class="mkt__section-head">
                 <span class="mkt__eyebrow">Trusted by</span>
-                <h2>Organisations using Medixa</h2>
+                <h2>Organisations using Mavira Health</h2>
             </div>
             @php
                 $clientLogos = [
@@ -373,14 +373,14 @@
     <div class="mkt__container">
         <div class="mkt__footer-top">
             <div class="mkt__footer-brand">
-                <img src="{{ asset('images/logo.png') }}" alt="Medixa">
+                <img src="{{ asset('images/logo.png') }}" alt="Mavira Health">
                 <p>A powerful QR code generator and mobile engagement platform for creating mobile interactive experiences that educate, inform and sell.</p>
             </div>
             <div>
                 <h4>Company</h4>
                 <ul>
                     <li><a href="{{ route('marketing.home') }}">Home</a></li>
-                    <li><a href="#main">What is Medixa?</a></li>
+                    <li><a href="#main">What is Mavira Health?</a></li>
                     <li><a href="{{ route('marketing.pricing') }}">Pricing</a></li>
                     <li><a href="{{ route('marketing.faq') }}">FAQ</a></li>
                     <li><a href="{{ route('marketing.mobileVideo') }}">Mobile video</a></li>
@@ -399,7 +399,7 @@
         </div>
         <div class="mkt__footer-bottom">
             <span class="aus"><img src="{{ asset('images/aus-map-icon.png') }}" alt=""> An Australian Innovation</span>
-            <span>&copy; {{ date('Y') }} Medixa Technologies. Powered by Medixa.</span>
+            <span>&copy; {{ date('Y') }} Mavira Health Technologies. Powered by Mavira Health.</span>
         </div>
     </div>
 </footer>
@@ -408,7 +408,7 @@
 <div class="mkt__overlay" id="mkt-login" role="dialog" aria-modal="true" aria-labelledby="mkt-login-title" @if ($errors->any()) data-open="true" @endif>
     <div class="mkt__modal">
         <button type="button" class="mkt__modal-close" data-close aria-label="Close login">&times;</button>
-        <h2 id="mkt-login-title">Log in to Medixa</h2>
+        <h2 id="mkt-login-title">Log in to Mavira Health</h2>
         {{-- Session-expiry and other non-field errors. Without this the CSRF redirect
              reopened the modal with no explanation at all. --}}
         @error('form')<span class="mkt__login-error">{{ $message }}</span>@enderror

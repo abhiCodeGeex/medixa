@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login — Medixa</title>
+    <title>Login — Mavira Health</title>
     <style>
         :root {
             --sl-green: #0B52CC;

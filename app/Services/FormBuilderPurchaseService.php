@@ -120,7 +120,7 @@ class FormBuilderPurchaseService
             // activation line shows the quantity ($1.00 from no_of_codes) while the total
             // stays at per_code_amount ($5.00), and support phone is 1300 566 696.
             $this->trySend($recipientEmail, new ScanlinkMail(
-                'Medixa order confirmation - order number:'.$order->id,
+                'Mavira Health order confirmation - order number:'.$order->id,
                 'emails.formbuilder-purchase-reseller',
                 [
                     'name' => $recipientName,
@@ -139,7 +139,7 @@ class FormBuilderPurchaseService
             );
         } else {
             $this->trySend($buyerEmail, new ScanlinkMail(
-                'Medixa order confirmation - order number:'.$order->id,
+                'Mavira Health order confirmation - order number:'.$order->id,
                 'emails.formbuilder-purchase-client',
                 [
                     'firstName' => $firstName,
@@ -159,7 +159,7 @@ class FormBuilderPurchaseService
         }
 
         $this->trySend((string) config('scanlink.admin_email'), new ScanlinkMail(
-            'Medixa Form Builder order summary - order number:'.$order->id,
+            'Mavira Health Form Builder order summary - order number:'.$order->id,
             'emails.formbuilder-purchase-admin',
             [
                 'orderId' => $order->id,

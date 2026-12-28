@@ -371,11 +371,11 @@
                             <li class="sl-os__row sl-os__row--head">Item</li>
                             <li class="sl-os__row sl-os__row--noborder">
                                 <span class="sl-os__amount">${{ number_format($sum['tot_small'], 2) }} AUD</span>
-                                <span class="sl-os__desc">QTY {{ $sum['qty_small'] }} Medixa Label/s 50 x 40 mm</span>
+                                <span class="sl-os__desc">QTY {{ $sum['qty_small'] }} Mavira Health Label/s 50 x 40 mm</span>
                             </li>
                             <li class="sl-os__row sl-os__row--noborder">
                                 <span class="sl-os__amount">${{ number_format($sum['tot_large'], 2) }} AUD</span>
-                                <span class="sl-os__desc">QTY {{ $sum['qty_large'] }} Medixa Label/s 100 x 75 mm</span>
+                                <span class="sl-os__desc">QTY {{ $sum['qty_large'] }} Mavira Health Label/s 100 x 75 mm</span>
                             </li>
                             <li class="sl-os__row">
                                 <span class="sl-os__amount">${{ number_format($sum['postage'], 2) }} AUD</span>
@@ -391,7 +391,7 @@
                                     <input type="radio" checked disabled class="sl-os__radio">
                                     <div class="sl-os__pay-text">
                                         <b>By Invoice</b><br>
-                                        Medixa will mail an invoice to you. Terms are 14 days.
+                                        Mavira Health will mail an invoice to you. Terms are 14 days.
                                     </div>
                                 </div>
                                 <div class="sl-os__agree">

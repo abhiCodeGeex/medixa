@@ -29,13 +29,13 @@ abstract class TestCase extends BaseTestCase
             // Same for the local TinyURL service: tests that need short links fake it themselves.
             'TINYURL_SERVICE_URL' => '',
             'TINYURL_SERVICE_KEY' => '',
-            // Inherited ScanLink tests cover every template; MedixaSetupTest covers the filter.
-            'MEDIXA_ENABLED_TEMPLATES' => '*',
-            // Inherited ScanLink portal tests need the portal on; MedixaAccountRulesTest turns it off.
-            'MEDIXA_SCANLINK_SITE' => 'true',
+            // Inherited ScanLink tests cover every template; MaviraSetupTest covers the filter.
+            'MAVIRA_ENABLED_TEMPLATES' => '*',
+            // Inherited ScanLink portal tests need the portal on; MaviraAccountRulesTest turns it off.
+            'MAVIRA_SCANLINK_SITE' => 'true',
             // Feature tests act as owners / editing users without an authenticator;
-            // MedixaAccountRulesTest checks the requirement itself.
-            'MEDIXA_2FA_REQUIRED_FOR' => '',
+            // MaviraAccountRulesTest checks the requirement itself.
+            'MAVIRA_2FA_REQUIRED_FOR' => '',
             // The container's MAIL_MAILER=smtp (Mailpit) would otherwise win over phpunit.xml,
             // and every test email landed in the local Mailpit inbox.
             'MAIL_MAILER' => 'array',
@@ -53,7 +53,7 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Env values a test class needs before the app (and its Filament panels) boot,
-     * e.g. ['MEDIXA_SCANLINK_SITE' => 'false']. They win over the defaults above.
+     * e.g. ['MAVIRA_SCANLINK_SITE' => 'false']. They win over the defaults above.
      *
      * @return array<string, string>
      */

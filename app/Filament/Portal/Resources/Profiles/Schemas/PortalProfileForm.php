@@ -162,7 +162,7 @@ class PortalProfileForm
                             ->columnSpanFull(),
                         RichEditor::make('voc_email_sign_line1')
                             ->label('Email Signature:')
-                            ->helperText('The default signature is "Medixa Support Team"')
+                            ->helperText('The default signature is "Mavira Health Support Team"')
                             ->plugins([LegacyFormattingPlugin::make()])
                             ->toolbarButtons(LegacyEditorToolbars::custom())
                             ->columnSpanFull(),

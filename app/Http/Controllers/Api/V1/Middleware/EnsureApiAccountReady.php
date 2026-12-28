@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1\Middleware;
 
-use App\Http\Middleware\Medixa\EnsureCareAccountReady;
+use App\Http\Middleware\Mavira\EnsureCareAccountReady;
 use App\Models\User;
-use App\Services\Medixa\TwoFactor;
+use App\Services\Mavira\TwoFactor;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +34,7 @@ class EnsureApiAccountReady
         if (EnsureCareAccountReady::isDisabled($user)) {
             return response()->json([
                 'error' => 'account_disabled',
-                'message' => 'This account has been disabled. Contact Medixa support.',
+                'message' => 'This account has been disabled. Contact Mavira Health support.',
             ], 403);
         }
 
@@ -48,7 +48,7 @@ class EnsureApiAccountReady
         if (EnsureCareAccountReady::requiresTwoFactor($user) && ! app(TwoFactor::class)->isEnabled($user)) {
             return response()->json([
                 'error' => 'two_factor_setup_required',
-                'message' => 'Your account requires two-factor authentication. Turn it on in Medixa on the website (Settings > Two-factor), then sign in again.',
+                'message' => 'Your account requires two-factor authentication. Turn it on in Mavira Health on the website (Settings > Two-factor), then sign in again.',
             ], 403);
         }
 

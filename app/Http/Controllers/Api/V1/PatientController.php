@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Medixa\PatientDetailResource;
-use App\Http\Resources\Medixa\PatientResource;
-use App\Models\Medixa\Patient;
-use App\Services\Medixa\AccessLogger;
-use App\Services\Medixa\SectionPermissions;
+use App\Http\Resources\Mavira\PatientDetailResource;
+use App\Http\Resources\Mavira\PatientResource;
+use App\Models\Mavira\Patient;
+use App\Services\Mavira\AccessLogger;
+use App\Services\Mavira\SectionPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

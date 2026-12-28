@@ -1,6 +1,6 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Mobile Video Production — Medixa')
+@section('title', 'Mobile Video Production — Mavira Health')
 @section('meta_description', 'Affordable mobile-optimised video and animation production — scriptwriting, filming, editing, animation, voice-over and music services.')
 
 @section('content')

@@ -5,8 +5,8 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\AdminRole;
 use App\Enums\UserType;
-use App\Models\Medixa\Invitation;
-use App\Models\Medixa\Patient;
+use App\Models\Mavira\Invitation;
+use App\Models\Mavira\Patient;
 use App\Support\LoginEntrance;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -35,7 +35,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     use InteractsWithAppAuthentication;
     use InteractsWithAppAuthenticationRecovery;
 
-    /** Medixa care accounts (care_account): an owner owns patients and users; a user belongs to one owner. */
+    /** Mavira Health care accounts (care_account): an owner owns patients and users; a user belongs to one owner. */
     public const CARE_OWNER = 'owner';
 
     public const CARE_USER = 'user';
@@ -70,7 +70,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         ];
     }
 
-    // ------------------------------------------------------------------ Medixa care accounts
+    // ------------------------------------------------------------------ Mavira Health care accounts
 
     public function isCareOwner(): bool
     {
@@ -103,7 +103,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     /** Patients a user is assigned to. */
     public function assignedPatients(): BelongsToMany
     {
-        return $this->belongsToMany(Patient::class, 'medixa_patient_user', 'user_id', 'patient_id')
+        return $this->belongsToMany(Patient::class, 'mavira_patient_user', 'user_id', 'patient_id')
             ->withPivot(['granted_by'])
             ->withTimestamps();
     }
@@ -115,7 +115,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return 'Owner';
         }
 
-        return $this->care_role ? (string) config('medixa.roles.'.$this->care_role, ucfirst((string) $this->care_role)) : null;
+        return $this->care_role ? (string) config('mavira.roles.'.$this->care_role, ucfirst((string) $this->care_role)) : null;
     }
 
     /** A user created by an owner who has not accepted the invitation (set a password) yet. */
@@ -194,8 +194,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     }
 
     /**
-     * Holds a Medixa admin role. "Enable Admin Access" on a client member is not one — in
-     * legacy it granted full rights inside their own client account, never over Medixa.
+     * Holds a Mavira Health admin role. "Enable Admin Access" on a client member is not one — in
+     * legacy it granted full rights inside their own client account, never over Mavira Health.
      */
     public function holdsAdminRole(): bool
     {

@@ -1,7 +1,7 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'VOCC Card Holder Login — Medixa')
-@section('meta_description', 'Sign in to view and update your Medixa VOCC card, your details and your competency documents.')
+@section('title', 'VOCC Card Holder Login — Mavira Health')
+@section('meta_description', 'Sign in to view and update your Mavira Health VOCC card, your details and your competency documents.')
 
 @section('content')
     {{-- Legacy voclogin.php was a dedicated sign-in screen, printed on cards and handed out at

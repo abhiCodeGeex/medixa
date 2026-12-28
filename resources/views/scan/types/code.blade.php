@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $profile->application ?: 'URL Link' }} — Medixa</title>
+    <title>{{ $profile->application ?: 'URL Link' }} — Mavira Health</title>
     <style>
         body { font-family: system-ui, sans-serif; margin: 0; background: #f5f5f5; color: #222; }
         .wrap { max-width: 640px; margin: 0 auto; padding: 1rem; }

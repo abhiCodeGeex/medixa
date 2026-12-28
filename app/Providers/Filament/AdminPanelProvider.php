@@ -5,7 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\ScanLinkAppAuthentication;
 use App\Filament\Pages\AdminHome;
 use App\Filament\Pages\ChangePassword;
-use App\Filament\Pages\Medixa\MedixaHome;
+use App\Filament\Pages\Mavira\MaviraHome;
 use Filament\Auth\Pages\EditProfile;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -35,14 +35,14 @@ class AdminPanelProvider extends PanelProvider
     }
 
     /**
-     * With the ScanLink site switched off (Medixa's default) the admin panel holds only Medixa:
-     * its resources, the patient template, a Medixa home and the admin's profile. ScanLink's
+     * With the ScanLink site switched off (Mavira Health's default) the admin panel holds only Mavira Health:
+     * its resources, the patient template, a Mavira Health home and the admin's profile. ScanLink's
      * clients, resellers, code/label orders, pricing and email log are not registered at all, so
-     * their URLs 404. With MEDIXA_SCANLINK_SITE=true the full ScanLink admin comes back.
+     * their URLs 404. With MAVIRA_SCANLINK_SITE=true the full ScanLink admin comes back.
      */
     private function registerContent(Panel $panel): Panel
     {
-        if (config('medixa.scanlink_site')) {
+        if (config('mavira.scanlink_site')) {
             return $panel
                 ->navigationGroups([
                     NavigationGroup::make('Client')->icon(Heroicon::OutlinedBuildingOffice2)->collapsible(),
@@ -60,14 +60,14 @@ class AdminPanelProvider extends PanelProvider
 
         return $panel
             ->navigationGroups([
-                NavigationGroup::make('Medixa')->collapsible(false),
+                NavigationGroup::make('Mavira Health')->collapsible(false),
                 NavigationGroup::make('Account')->collapsible(false),
             ])
             ->navigationItems([$this->profileItem('Account')])
-            ->discoverResources(in: app_path('Filament/Resources/Medixa'), for: 'App\\Filament\\Resources\\Medixa')
-            ->discoverPages(in: app_path('Filament/Pages/Medixa'), for: 'App\\Filament\\Pages\\Medixa')
-            ->pages([MedixaHome::class, ChangePassword::class])
-            ->homeUrl(fn (): string => MedixaHome::getUrl());
+            ->discoverResources(in: app_path('Filament/Resources/Mavira'), for: 'App\\Filament\\Resources\\Mavira')
+            ->discoverPages(in: app_path('Filament/Pages/Mavira'), for: 'App\\Filament\\Pages\\Mavira')
+            ->pages([MaviraHome::class, ChangePassword::class])
+            ->homeUrl(fn (): string => MaviraHome::getUrl());
     }
 
     private function profileItem(string $group): NavigationItem
@@ -98,16 +98,16 @@ class AdminPanelProvider extends PanelProvider
             ->multiFactorAuthentication([
                 ScanLinkAppAuthentication::make()
                     ->recoverable()
-                    ->brandName(config('medixa.brand.name')),
+                    ->brandName(config('mavira.brand.name')),
             ])
             ->colors([
-                'primary' => Color::hex(config('medixa.brand.primary')),
+                'primary' => Color::hex(config('mavira.brand.primary')),
             ])
-            ->brandName(config('medixa.brand.name').' Admin')
-            ->brandLogo(config('medixa.brand.logo'))
-            ->darkModeBrandLogo(config('medixa.brand.logo')) // logo sits on a white tile in both themes
+            ->brandName(config('mavira.brand.name').' Admin')
+            ->brandLogo(config('mavira.brand.logo'))
+            ->darkModeBrandLogo(config('mavira.brand.logo')) // logo sits on a white tile in both themes
             ->brandLogoHeight('2.5rem')
-            ->favicon(config('medixa.brand.icon'))
+            ->favicon(config('mavira.brand.icon'))
             ->sidebarCollapsibleOnDesktop()
             ->sidebarFullyCollapsibleOnDesktop()
             ->collapsedSidebarWidth('3.25rem')
@@ -121,10 +121,10 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearchDebounce('400ms')
             ->collapsibleNavigationGroups()
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            // Testing only (MEDIXA_DEMO_LOGINS): one-tap admin account on the login page.
+            // Testing only (MAVIRA_DEMO_LOGINS): one-tap admin account on the login page.
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
-                fn (): string => view('medixa.partials.demo-logins', ['accounts' => [['Admin', 'admin@yopmail.com']]])->render(),
+                fn (): string => view('mavira.partials.demo-logins', ['accounts' => [['Admin', 'admin@yopmail.com']]])->render(),
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,

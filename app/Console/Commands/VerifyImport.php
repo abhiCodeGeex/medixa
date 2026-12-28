@@ -36,7 +36,7 @@ class VerifyImport extends Command
 
     public function handle(): int
     {
-        $this->info('Medixa import verification');
+        $this->info('Mavira Health import verification');
         $this->newLine();
 
         $failures = 0;

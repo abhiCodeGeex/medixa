@@ -298,14 +298,14 @@ class ProfileQrService
     protected function pngBinaryToPdf(string $png, string $url): string
     {
         $pdf = new TCPDF;
-        $pdf->SetCreator('Medixa');
+        $pdf->SetCreator('Mavira Health');
         $pdf->SetPrintHeader(false);
         $pdf->SetPrintFooter(false);
         $pdf->SetMargins(15, 15, 15);
         $pdf->AddPage();
 
         $pdf->SetFont('helvetica', 'B', 16);
-        $pdf->Cell(0, 10, 'Medixa Express Code', 0, 1, 'C');
+        $pdf->Cell(0, 10, 'Mavira Health Express Code', 0, 1, 'C');
         $pdf->SetFont('helvetica', '', 11);
         $pdf->MultiCell(0, 8, 'URL: '.$url, 0, 'C');
         $pdf->Ln(6);
@@ -331,8 +331,8 @@ class ProfileQrService
         $qrAbsolute = Storage::disk('public')->path($profile->qrImage->diskPath());
 
         $pdf = new TCPDF;
-        $pdf->SetCreator('Medixa');
-        $pdf->SetAuthor('Medixa');
+        $pdf->SetCreator('Mavira Health');
+        $pdf->SetAuthor('Mavira Health');
         $pdf->SetTitle('Code '.$profile->id);
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);

@@ -1,7 +1,7 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Privacy Policy — Medixa')
-@section('meta_description', 'How Medixa collects, uses, communicates and protects personal information.')
+@section('title', 'Privacy Policy — Mavira Health')
+@section('meta_description', 'How Mavira Health collects, uses, communicates and protects personal information.')
 
 @section('content')
     <section class="mkt__page-hero">

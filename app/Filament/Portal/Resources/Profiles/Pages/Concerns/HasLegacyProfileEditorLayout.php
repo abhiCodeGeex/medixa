@@ -149,7 +149,7 @@ trait HasLegacyProfileEditorLayout
         $record = $this->legacyEditorRecord();
         $previewUrl = null;
         $qrUrl = null;
-        // Shown separately under the QR: the TinyURL the code encodes, and the Medixa
+        // Shown separately under the QR: the TinyURL the code encodes, and the Mavira Health
         // address it redirects to. $qrUrl keeps its old meaning for existing callers.
         $qrTinyUrl = null;
         $qrScanlinkUrl = null;

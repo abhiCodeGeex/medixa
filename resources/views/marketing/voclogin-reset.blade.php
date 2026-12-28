@@ -1,6 +1,6 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Set VOCC Card Password — Medixa')
+@section('title', 'Set VOCC Card Password — Mavira Health')
 
 @section('content')
     <section class="mkt__page-hero">

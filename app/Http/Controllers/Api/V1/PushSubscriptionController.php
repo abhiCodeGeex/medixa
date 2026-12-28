@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Medixa\PushSubscriptionController as WebPushSubscriptionController;
+use App\Http\Controllers\Mavira\PushSubscriptionController as WebPushSubscriptionController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,7 +19,7 @@ class PushSubscriptionController extends Controller
 
         return response()->json([
             'data' => WebPushSubscriptionController::present($subscription),
-            'vapid_public_key' => config('medixa.push.public_key'),
+            'vapid_public_key' => config('mavira.push.public_key'),
         ], $subscription->wasRecentlyCreated ? 201 : 200);
     }
 

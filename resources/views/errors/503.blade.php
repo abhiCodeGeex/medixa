@@ -2,4 +2,4 @@
 @section('title', 'Down for maintenance')
 @section('code', '503')
 @section('heading', 'We will be back shortly')
-@section('message', "Medixa is being updated. In an emergency, call 000.")
+@section('message', "Mavira Health is being updated. In an emergency, call 000.")

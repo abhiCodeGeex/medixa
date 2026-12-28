@@ -1,13 +1,13 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Pricing — Medixa')
-@section('meta_description', 'Scalable, affordable QR code and content management pricing. Your first Medixa code is free for a year.')
+@section('title', 'Pricing — Mavira Health')
+@section('meta_description', 'Scalable, affordable QR code and content management pricing. Your first Mavira Health code is free for a year.')
 
 @section('content')
     <section class="mkt__page-hero">
         <div class="mkt__container">
             <span class="mkt__eyebrow">Pricing</span>
-            <h1>Your first Medixa code is free</h1>
+            <h1>Your first Mavira Health code is free</h1>
             <p>Scalable, affordable access to QR code and content management for any size business. Activate as few or as many codes as you need &mdash; each is a 12-month subscription you can renew indefinitely.</p>
         </div>
     </section>
@@ -29,7 +29,7 @@
             </div>
 
             <div class="mkt__section-head" style="margin-top:48px;">
-                <p style="color:var(--body);">Ready to get started? Register your Medixa account in three easy steps &mdash; your first code is free for a year.</p>
+                <p style="color:var(--body);">Ready to get started? Register your Mavira Health account in three easy steps &mdash; your first code is free for a year.</p>
                 @unless ($isPortalUser ?? false)
                     <div class="mkt__hero-cta" style="justify-content:center;margin-top:16px;">
                         <a class="btn btn-primary btn-lg" href="{{ $register }}">Register free</a>

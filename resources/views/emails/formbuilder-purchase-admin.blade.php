@@ -1,4 +1,4 @@
-<x-emails.layout title="Medixa Form Builder order summary">
+<x-emails.layout title="Mavira Health Form Builder order summary">
     <p>Dear Administrator,</p>
     <p>{{ $intro ?? 'User has ordered a form builder at scanlink.' }}</p>
     <br/>

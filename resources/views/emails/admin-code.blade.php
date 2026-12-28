@@ -1,4 +1,4 @@
-<x-emails.layout :title="$title ?? 'Medixa'">
+<x-emails.layout :title="$title ?? 'Mavira Health'">
 <p>Dear Administrator,</p>
 <p>User has {{ $verb }} code at scanlink.</p>
 <br />

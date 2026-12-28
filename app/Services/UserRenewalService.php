@@ -63,7 +63,7 @@ class UserRenewalService
         try {
             Mail::to($user->email)
                 ->send((new AccountRenewalNotification($user))
-                    ->from($fromEmail, 'Medixa Solutions'));
+                    ->from($fromEmail, 'Mavira Health Solutions'));
         } catch (\Throwable $e) {
             // The renewal is already saved; an unreachable mail server must not undo it or
             // throw the admin an error for work that actually succeeded.

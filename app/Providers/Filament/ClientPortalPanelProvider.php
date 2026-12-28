@@ -98,13 +98,13 @@ class ClientPortalPanelProvider extends PanelProvider
                 ? ProfileResource::getUrl('index')
                 : VocDashboard::getUrl(panel: 'portal'))
             ->colors([
-                'primary' => Color::hex(config('medixa.brand.primary')),
+                'primary' => Color::hex(config('mavira.brand.primary')),
             ])
-            ->brandName(config('medixa.brand.name'))
-            ->brandLogo(config('medixa.brand.logo'))
-            ->darkModeBrandLogo(config('medixa.brand.logo')) // logo sits on a white tile in both themes
+            ->brandName(config('mavira.brand.name'))
+            ->brandLogo(config('mavira.brand.logo'))
+            ->darkModeBrandLogo(config('mavira.brand.logo')) // logo sits on a white tile in both themes
             ->brandLogoHeight('2.5rem')
-            ->favicon(config('medixa.brand.icon'))
+            ->favicon(config('mavira.brand.icon'))
             ->sidebarCollapsibleOnDesktop()
             ->sidebarFullyCollapsibleOnDesktop()
             ->collapsedSidebarWidth('3.25rem')

@@ -546,7 +546,7 @@
         <form wire:submit.prevent="register" id="frmregister">
             <div class="sl-reg-top">
                 <div class="sl-reg-intro-title">
-                    Account registration includes your first Medixa code is free for a year
+                    Account registration includes your first Mavira Health code is free for a year
                 </div>
                 <div class="sl-reg-reseller-wrap">
                     <div class="sl-reg-reseller-label">
@@ -690,7 +690,7 @@
                     </button>
                 </div>
                 <p class="sl-reg-free-note">
-                    Account registration includes your first Medixa code free for a year.
+                    Account registration includes your first Mavira Health code free for a year.
                 </p>
             </div>
         </div>

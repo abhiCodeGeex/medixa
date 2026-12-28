@@ -21,7 +21,7 @@ class ClientWelcomeNotification extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Your Medixa client account has been created',
+            subject: 'Your Mavira Health client account has been created',
         );
     }
 

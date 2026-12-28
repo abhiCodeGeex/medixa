@@ -538,7 +538,7 @@
         background: var(--sl-surface);
     }
 
-    /* Flatpickr — Medixa green theme, above modal content.
+    /* Flatpickr — Mavira Health green theme, above modal content.
        The calendar is appended to <body>, OUTSIDE .sl-plist, so the palette declared on
        .sl-plist never reached it: var(--sl-green) resolved to nothing, the background
        declaration was dropped as invalid, and the surviving `color:#fff` rendered the

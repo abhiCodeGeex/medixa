@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="robots" content="noindex,nofollow">
-    <title>{{ $profile->code_profile_name ?: $profile->name ?: 'Medixa' }}</title>
+    <title>{{ $profile->code_profile_name ?: $profile->name ?: 'Mavira Health' }}</title>
     <style>
         body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #fff; color: #555755; font-size: 14px; line-height: 22px; }
         .wrap { max-width: 640px; margin: 0 auto; padding: 1.5rem; text-align: center; }

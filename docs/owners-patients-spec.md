@@ -1,7 +1,7 @@
 # Owners, users and patients – spec (develop branch)
 
 Confirmed with the client contact on 11 Dec 2026. Applies to the current system on `develop` (brand stays
-Medixa; the separate Mavira Health redesign lives on `feature/mavira-health` and is not part of this).
+Mavira Health; the separate Mavira Health redesign lives on `feature/mavira-health` and is not part of this).
 
 ## 1. Hierarchy
 
@@ -91,8 +91,8 @@ Medical conditions, Emergency information, Daily support, Documents are merged i
 Everything a person reads says **Patient / Patients** instead of Patient(s): website, care app, admin
 panel, emails, public scan page, error messages, the mobile app, docs. Care-app URLs change from
 `/care/patients/...` to `/care/patients/...` with permanent redirects from the old URLs (old QR/short
-links keep working: they use `/m/{token}`, unchanged). Internal code names (tables `medixa_patients`,
-models `Patient`, route names `medixa.patients.*`) stay as they are.
+links keep working: they use `/m/{token}`, unchanged). Internal code names (tables `mavira_patients`,
+models `Patient`, route names `mavira.patients.*`) stay as they are.
 
 ## 6. What this replaces
 
@@ -104,11 +104,11 @@ models `Patient`, route names `medixa.patients.*`) stay as they are.
   with access becomes a **user of that owner**: Level 4 or 3 → Doctor + Edit Profile; Level 2 → Carer;
   Level 1 → Family. Team (organisation) members become users of the organisation's owner with the same mapping. A user with grants under two owners is
   attached to the owner they have most patients with; other grants are dropped and listed in the migration output.
-- Two-factor is required for owners and for users with Edit Profile (setting `MEDIXA_2FA_REQUIRED_FOR`, default `owner,edit`).
+- Two-factor is required for owners and for users with Edit Profile (setting `MAVIRA_2FA_REQUIRED_FOR`, default `owner,edit`).
 
 ## 6b. Admin panel menu (confirmed 11 Dec)
 
-The Medixa group in the admin panel, in this order:
+The Mavira Health group in the admin panel, in this order:
 
 1. **Owners** – each owner is the organisation: the owner record holds the business name, ABN and phone
    (no separate Organisations menu). Opening an owner shows and manages **their users** (name, email,

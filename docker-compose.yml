@@ -1,11 +1,11 @@
-name: medixa
+name: mavira
 
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: medixa-app
+    container_name: mavira-app
     restart: always
     working_dir: /var/www/html
     volumes:
@@ -33,9 +33,9 @@ services:
       VIEW_COMPILED_PATH: /tmp/laravel-views
       DB_HOST: mysql
       DB_PORT: "3306"
-      DB_DATABASE: medixa
-      DB_USERNAME: medixa
-      DB_PASSWORD: medixa
+      DB_DATABASE: mavira
+      DB_USERNAME: mavira
+      DB_PASSWORD: mavira
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
@@ -50,7 +50,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: medixa-scheduler
+    container_name: mavira-scheduler
     working_dir: /var/www/html
     restart: always
     volumes:
@@ -72,9 +72,9 @@ services:
       VIEW_COMPILED_PATH: /tmp/laravel-views
       DB_HOST: mysql
       DB_PORT: "3306"
-      DB_DATABASE: medixa
-      DB_USERNAME: medixa
-      DB_PASSWORD: medixa
+      DB_DATABASE: mavira
+      DB_USERNAME: mavira
+      DB_PASSWORD: mavira
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
@@ -89,8 +89,8 @@ services:
   queue:
     extends:
       service: scheduler
-    image: medixa-scheduler
-    container_name: medixa-queue
+    image: mavira-scheduler
+    container_name: mavira-queue
     entrypoint: ["sh", "-c", "cd /var/www/html && exec php artisan queue:work redis --queue=default --sleep=3 --tries=3 --timeout=120 --max-time=3600"]
     environment:
       CONTAINER_ROLE: queue
@@ -102,7 +102,7 @@ services:
 
   nginx:
     image: nginx:1.27-alpine
-    container_name: medixa-nginx
+    container_name: mavira-nginx
     restart: always
     ports:
       - "8100:80"
@@ -117,15 +117,15 @@ services:
 
   mysql:
     image: mysql:8.4
-    container_name: medixa-mysql
+    container_name: mavira-mysql
     ports:
       - "3318:3306"
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: medixa
-      MYSQL_USER: medixa
-      MYSQL_PASSWORD: medixa
+      MYSQL_DATABASE: mavira
+      MYSQL_USER: mavira
+      MYSQL_PASSWORD: mavira
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -136,12 +136,12 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: medixa-redis
+    container_name: mavira-redis
     restart: always
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: medixa-mailpit
+    container_name: mavira-mailpit
     restart: always
     ports:
       - "1126:1025"
@@ -150,14 +150,14 @@ services:
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:5.2
     platform: linux/amd64
-    container_name: medixa-phpmyadmin
+    container_name: mavira-phpmyadmin
     ports:
       - "8181:80"
     environment:
       PMA_HOST: mysql
       PMA_PORT: 3306
-      PMA_USER: medixa
-      PMA_PASSWORD: medixa
+      PMA_USER: mavira
+      PMA_PASSWORD: mavira
       UPLOAD_LIMIT: 512M
     depends_on:
       mysql:

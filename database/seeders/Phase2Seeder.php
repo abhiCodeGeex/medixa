@@ -18,7 +18,7 @@ class Phase2Seeder extends Seeder
         User::query()->updateOrCreate(
             ['email' => 'admin@yopmail.com'],
             [
-                'name' => 'Medixa Admin',
+                'name' => 'Mavira Health Admin',
                 'password' => 'password',
                 'admin_role' => AdminRole::SuperAdmin,
             ],

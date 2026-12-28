@@ -1,6 +1,6 @@
-# Medixa
+# Mavira Health
 
-Medixa is built from the ScanLink code base (cloned at ScanLink `9cfb8b0b`, no shared remote).
+Mavira Health is built from the ScanLink code base (cloned at ScanLink `9cfb8b0b`, no shared remote).
 
 ## Run locally (Docker)
 
@@ -9,7 +9,7 @@ cp .env.docker.example .env.docker      # then set APP_KEY (php artisan key:gene
 docker compose up -d --build
 docker compose exec app composer install
 docker compose exec app php artisan migrate --seed
-docker compose exec app php artisan db:seed --class=MedixaDemoSeeder   # demo patients + logins
+docker compose exec app php artisan db:seed --class=MaviraDemoSeeder   # demo patients + logins
 ```
 
 | Service | URL |
@@ -19,16 +19,16 @@ docker compose exec app php artisan db:seed --class=MedixaDemoSeeder   # demo pa
 | Mobile web app (installable) | http://localhost:8100/care/app |
 | Public scan page (QR / NFC) | http://localhost:8100/m/{token} |
 | API | http://localhost:8100/api/v1 (see `docs/api.md`) |
-| Admin | http://localhost:8100/admin (Medixa group: owners (with their users and patients), patients, template settings, access log, orders) |
+| Admin | http://localhost:8100/admin (Mavira Health group: owners (with their users and patients), patients, template settings, access log, orders) |
 | Mailpit | http://localhost:8126 |
 | phpMyAdmin | http://localhost:8181 |
-| MySQL (host) | 127.0.0.1:3318 (medixa / medixa) |
+| MySQL (host) | 127.0.0.1:3318 (mavira / mavira) |
 
 Ports differ from ScanLink's so both stacks can run side by side.
 Accounts: **Admin > Owners > Users**. Owners (providers / coordinators) own patients and add their
 own users; each user has a role (Family, Carer or Doctor) and optionally Edit Profile, and sees the
 patients the owner assigned to them. Demo logins are listed at the top of
-`database/seeders/MedixaDemoSeeder.php` (password `password` for all). The owner and users with Edit
+`database/seeders/MaviraDemoSeeder.php` (password `password` for all). The owner and users with Edit
 Profile must set up two-factor at first login (use any authenticator app).
 
 | Login | Email | Account |
@@ -43,30 +43,30 @@ yopmail.com inboxes are public. Use these accounts with demo data only, never wi
 
 ## How the requirement is built
 
-See `docs/medixa-assumptions.md` for each requirement and every decision taken.
+See `docs/mavira-assumptions.md` for each requirement and every decision taken.
 
-## Settings (`.env.docker` / `config/medixa.php`)
+## Settings (`.env.docker` / `config/mavira.php`)
 
 The containers read `.env.docker` only when they are created. After changing it (for example adding
 push or Stripe keys), run `docker compose up -d app queue scheduler` so the new values are picked up.
 
 **Short links (QR + wristband).** Patient IDs use the same TinyURL service as ScanLink
 (`tinyurl-service/`, see its README). Set `TINYURL_SERVICE_URL` and `TINYURL_SERVICE_KEY` in `.env.docker`,
-recreate the containers, then run `php artisan medixa:short-links` once for existing patients. New
+recreate the containers, then run `php artisan mavira:short-links` once for existing patients. New
 patients and replaced IDs get short links automatically; without the service the long links are used.
 
 | Setting | Purpose |
 |---|---|
-| `MEDIXA_ENABLED_TEMPLATES` | ScanLink profile templates left visible (default `asset`) |
-| `MEDIXA_SCANLINK_SITE` | `false` (default): the old ScanLink portal and marketing pages redirect to Medixa |
-| `MEDIXA_2FA_REQUIRED_FOR` | Who must use two-factor: `owner`, `edit` (users with Edit Profile), comma-separated (default `owner,edit`; empty = optional) |
-| `MEDIXA_PUBLIC_EMERGENCY_VIEW` | Sections ticked Public visible on scan without login (default true) |
-| `MEDIXA_VAPID_PUBLIC_KEY` / `MEDIXA_VAPID_PRIVATE_KEY` | Web Push keys (generated locally) |
+| `MAVIRA_ENABLED_TEMPLATES` | ScanLink profile templates left visible (default `asset`) |
+| `MAVIRA_SCANLINK_SITE` | `false` (default): the old ScanLink portal and marketing pages redirect to Mavira Health |
+| `MAVIRA_2FA_REQUIRED_FOR` | Who must use two-factor: `owner`, `edit` (users with Edit Profile), comma-separated (default `owner,edit`; empty = optional) |
+| `MAVIRA_PUBLIC_EMERGENCY_VIEW` | Sections ticked Public visible on scan without login (default true) |
+| `MAVIRA_VAPID_PUBLIC_KEY` / `MAVIRA_VAPID_PRIVATE_KEY` | Web Push keys (generated locally) |
 | `STRIPE_KEY` / `STRIPE_SECRET` / `STRIPE_WEBHOOK_SECRET` | Stripe Checkout for ID orders; empty = pay by invoice. Local webhook: `stripe listen --forward-to http://localhost:8100/api/stripe/webhook` |
-| `MEDIXA_FCM_CREDENTIALS` | Path to a Firebase service-account JSON, for push to native phone / watch apps |
+| `MAVIRA_FCM_CREDENTIALS` | Path to a Firebase service-account JSON, for push to native phone / watch apps |
 
 Sections, fields, roles, default ticks (Show / Public / Family / Carer / Doctor), products and prices
-are in `config/medixa.php`. The patient template (default ticks, order) can also be changed in admin
+are in `config/mavira.php`. The patient template (default ticks, order) can also be changed in admin
 (Template settings); owners change the ticks per patient.
 
 ---

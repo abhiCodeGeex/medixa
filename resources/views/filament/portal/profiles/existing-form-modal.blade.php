@@ -182,7 +182,7 @@
                             @endforelse
                         @else
                             <div class="sl-efm-login">
-                                <p class="sl-efm-login-hint">Sign in to another Medixa account to browse its saved forms.</p>
+                                <p class="sl-efm-login-hint">Sign in to another Mavira Health account to browse its saved forms.</p>
                                 <label class="sl-efm-field">
                                     <span>Email</span>
                                     <input type="text" maxlength="255" wire:model="otherAccountEmail" autocomplete="off">

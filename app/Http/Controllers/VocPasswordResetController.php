@@ -39,7 +39,7 @@ class VocPasswordResetController extends Controller
 
             try {
                 Mail::to($email)->send(new ScanlinkMail(
-                    'Reset your Medixa VOCC card password',
+                    'Reset your Mavira Health VOCC card password',
                     'emails.voc.card-password-reset',
                     ['resetUrl' => $url],
                 ));

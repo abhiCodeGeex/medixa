@@ -15,7 +15,7 @@
             <h2 id="mkt-pw-expired-title" style="margin:0 0 10px;font-size:22px;line-height:1.25;">Check your email to reset your password</h2>
 
             <p style="margin:0 0 10px;color:#374151;font-size:15px;line-height:1.55;">
-                For your security, your password was reset as part of Medixa&rsquo;s recent platform upgrade.
+                For your security, your password was reset as part of Mavira Health&rsquo;s recent platform upgrade.
                 We&rsquo;ve emailed a secure reset link to
                 <strong style="color:#111827;">{{ session('password_expired_email') }}</strong>.
             </p>

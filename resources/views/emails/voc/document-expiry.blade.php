@@ -35,7 +35,7 @@
 @if (filled($signature))
     <p>{!! $signature !!}</p>
 @else
-    <p>Medixa Support Team</p>
+    <p>Mavira Health Support Team</p>
 @endif
 </body>
 </html>

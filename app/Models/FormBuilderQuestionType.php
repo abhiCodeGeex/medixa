@@ -29,7 +29,7 @@ class FormBuilderQuestionType extends Model
     }
 
     /**
-     * Palette group matching live Medixa form builder menus.
+     * Palette group matching live Mavira Health form builder menus.
      *
      * Live hard-codes tool placement (not always the same as DB `type`):
      * Question (green), Format (orange), Answer (blue).

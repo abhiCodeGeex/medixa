@@ -103,7 +103,7 @@ class CreateProfile extends EditRecord
             );
         }
 
-        // Medixa: templates switched off in config cannot be created via a typed URL either.
+        // Mavira Health: templates switched off in config cannot be created via a typed URL either.
         abort_unless(\App\Support\LegacyEquipmentTypeLabels::isEnabled((string) $typeSlag), 404);
 
         $sessionKey = 'portal_create_draft_'.$client->id.'_'.$typeSlag;

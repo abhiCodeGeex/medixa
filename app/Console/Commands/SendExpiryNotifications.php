@@ -121,8 +121,8 @@ class SendExpiryNotifications extends Command
         // >2 codes in this bucket → one consolidated email (legacy "_multiple").
         if ($userProfiles->count() > 2) {
             $subject = $expired
-                ? 'Medixa Code Expired Notification '
-                : 'Medixa Code Expiry Notification ';
+                ? 'Mavira Health Code Expired Notification '
+                : 'Mavira Health Code Expiry Notification ';
 
             $this->trySend($email, new ScanlinkMail($subject, 'emails.expiry.multiple', [
                 'firstName' => $first,
@@ -144,8 +144,8 @@ class SendExpiryNotifications extends Command
 
         foreach ($userProfiles as $profile) {
             $subject = $expired
-                ? 'Medixa Code Expired Notification - Code Profile Number: '.$profile->id
-                : 'Medixa Code Expiry Notification - Code Profile Number: '.$profile->id;
+                ? 'Mavira Health Code Expired Notification - Code Profile Number: '.$profile->id
+                : 'Mavira Health Code Expiry Notification - Code Profile Number: '.$profile->id;
 
             $this->trySend($email, new ScanlinkMail($subject, 'emails.expiry.single', [
                 'firstName' => $first,

@@ -123,7 +123,7 @@
             </div>
             @if ($qrUrl)
                 <div class="sl-qr-url-block">
-                    {{-- The TinyURL is what the QR encodes; the Medixa URL is where it lands.
+                    {{-- The TinyURL is what the QR encodes; the Mavira Health URL is where it lands.
                          A profile that has not been shortened yet only has the latter. --}}
                     @if (filled($qrTinyUrl ?? null))
                         <div class="sl-qr-url-row">
@@ -132,7 +132,7 @@
                         </div>
                     @endif
                     <div class="sl-qr-url-row">
-                        Medixa Url<br>
+                        Mavira Health Url<br>
                         <div class="qr-url-div">{{ $qrScanlinkUrl ?? $qrUrl }}</div>
                     </div>
                 </div>

@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Events\Medixa\PatientScanned;
+use App\Events\Mavira\PatientScanned;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Medixa\PatientResource;
-use App\Models\Medixa\Patient;
-use App\Services\Medixa\AccessLogger;
-use App\Services\Medixa\SectionPermissions;
+use App\Http\Resources\Mavira\PatientResource;
+use App\Models\Mavira\Patient;
+use App\Services\Mavira\AccessLogger;
+use App\Services\Mavira\SectionPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -42,11 +42,11 @@ class ScanController extends Controller
         $source = $data['source'] ?? ($viaNfc ? 'nfc' : 'qr');
 
         if (! $patient) {
-            return response()->json(['error' => 'unknown_id', 'message' => 'This code is not a Medixa ID.'], 404);
+            return response()->json(['error' => 'unknown_id', 'message' => 'This code is not a Mavira Health ID.'], 404);
         }
 
         if (! $patient->id_active) {
-            return response()->json(['error' => 'id_inactive', 'message' => 'This Medixa ID is no longer active.'], 404);
+            return response()->json(['error' => 'id_inactive', 'message' => 'This Mavira Health ID is no longer active.'], 404);
         }
 
         $user = $request->user();

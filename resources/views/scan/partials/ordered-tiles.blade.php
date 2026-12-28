@@ -130,7 +130,7 @@
             @if ($profile->display_share_link)
                 @php
                     $shareUrl = filled($profile->shorturl) ? (string) $profile->shorturl : url('/' . $clientUrl . '/' . $profile->id);
-                    $shareText = trim((string) ($profile->name ?: $profile->code_profile_name ?: 'Medixa'));
+                    $shareText = trim((string) ($profile->name ?: $profile->code_profile_name ?: 'Mavira Health'));
                 @endphp
                 <div class="shareNav-mob">
                     <a class="shareFB" href="https://www.facebook.com/share.php?u={{ urlencode($shareUrl) }}" target="_blank" rel="noopener" title="Facebook">Facebook</a>

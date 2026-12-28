@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Events\Medixa\CareNoteAdded;
+use App\Events\Mavira\CareNoteAdded;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Medixa\CareNoteController as WebCareNoteController;
-use App\Http\Resources\Medixa\CareNoteResource;
-use App\Models\Medixa\CareNote;
-use App\Models\Medixa\Patient;
-use App\Services\Medixa\AccessLogger;
-use App\Services\Medixa\SectionPermissions;
+use App\Http\Controllers\Mavira\CareNoteController as WebCareNoteController;
+use App\Http\Resources\Mavira\CareNoteResource;
+use App\Models\Mavira\CareNote;
+use App\Models\Mavira\Patient;
+use App\Services\Mavira\AccessLogger;
+use App\Services\Mavira\SectionPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

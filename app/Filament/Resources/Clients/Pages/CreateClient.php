@@ -135,8 +135,8 @@ class CreateClient extends CreateRecord
 
             SystemNotifier::toClientPrimary(
                 $client,
-                'Welcome to Medixa',
-                'Your Medixa portal account has been created — check your email for login details.',
+                'Welcome to Mavira Health',
+                'Your Mavira Health portal account has been created — check your email for login details.',
                 'heroicon-o-user-plus',
                 'success',
             );

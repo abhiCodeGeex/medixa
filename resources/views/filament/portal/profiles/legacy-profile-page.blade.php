@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    {{-- Legacy Medixa create/edit: form left (500px), iPhone + Form Builder right (450px) --}}
+    {{-- Legacy Mavira Health create/edit: form left (500px), iPhone + Form Builder right (450px) --}}
     @php
         $previewData = $this->legacyPreviewData();
         // Keep class + styles in sync for create (?type=code) and edit (slag=code).

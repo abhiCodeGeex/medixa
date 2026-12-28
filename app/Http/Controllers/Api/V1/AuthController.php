@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\V1\Middleware\EnsureApiAccountReady;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Medixa\UserResource;
-use App\Models\Medixa\Patient;
+use App\Http\Resources\Mavira\UserResource;
+use App\Models\Mavira\Patient;
 use App\Models\User;
-use App\Services\Medixa\TwoFactor;
+use App\Services\Mavira\TwoFactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +30,7 @@ class AuthController extends Controller
             'recovery_code' => ['nullable', 'string', 'max:50'],
         ]);
 
-        $key = 'medixa-api-login:'.Str::lower($data['email']).'|'.$request->ip();
+        $key = 'mavira-api-login:'.Str::lower($data['email']).'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
             $seconds = RateLimiter::availableIn($key);
 

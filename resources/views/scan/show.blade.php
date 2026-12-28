@@ -12,7 +12,7 @@
         $slIconIos = $slClient?->shortcutIconUrl(1);
         $slIconAndroid = $slClient?->shortcutIconUrl(2);
     @endphp
-    <title>{{ $slShortcutTitle !== '' ? $slShortcutTitle : $profile->name.' — Medixa' }}</title>
+    <title>{{ $slShortcutTitle !== '' ? $slShortcutTitle : $profile->name.' — Mavira Health' }}</title>
     @if ($slIconIos)
         <link rel="apple-touch-icon" sizes="180x180" href="{{ $slIconIos }}">
         <link rel="apple-touch-startup-image" href="{{ $slIconIos }}">
@@ -625,7 +625,7 @@
                 // Legacy: Facebook shares the live page URL; Twitter/Email use the short URL.
                 $liveUrl = url('/'.$clientUrl.'/'.$profile->id);
                 $shareUrl = filled($profile->shorturl) ? (string) $profile->shorturl : $liveUrl;
-                $shareText = trim((string) ($profile->name ?: $profile->code_profile_name ?: 'Medixa'));
+                $shareText = trim((string) ($profile->name ?: $profile->code_profile_name ?: 'Mavira Health'));
             @endphp
             <div class="shareNav-mob">
                 <a

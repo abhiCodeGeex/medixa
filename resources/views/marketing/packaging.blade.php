@@ -1,14 +1,14 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'Packaging & Signage — Medixa')
-@section('meta_description', 'Add value to products and services and make your advertising, packaging and signage mobile interactive with Medixa.')
+@section('title', 'Packaging & Signage — Mavira Health')
+@section('meta_description', 'Add value to products and services and make your advertising, packaging and signage mobile interactive with Mavira Health.')
 
 @section('content')
     <section class="mkt__page-hero">
         <div class="mkt__container">
             <span class="mkt__eyebrow">Packaging &amp; Signage</span>
             <h1>Make your advertising, packaging &amp; signage mobile interactive</h1>
-            <p>Medixa lets you quickly generate intelligent QR and Data Matrix codes that create an instant connection between mobile consumers and your products and services &mdash; plus a user-friendly platform to create and launch your own branded mobile content.</p>
+            <p>Mavira Health lets you quickly generate intelligent QR and Data Matrix codes that create an instant connection between mobile consumers and your products and services &mdash; plus a user-friendly platform to create and launch your own branded mobile content.</p>
             <div class="mkt__hero-cta">
                 <a class="btn btn-primary btn-lg" href="{{ $register }}">Start free &mdash; first code free for a year</a>
                 <a class="btn btn-secondary btn-lg" href="{{ route('marketing.how-to') }}">See how it works</a>

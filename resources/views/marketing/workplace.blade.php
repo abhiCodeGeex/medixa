@@ -1,7 +1,7 @@
 @extends('marketing.mkt-page')
 
-@section('title', 'The Mobile Interactive Workplace — Medixa')
-@section('meta_description', 'Medixa is a mobile visual communication solution to enhance health, safety, sustainability and productivity in the workplace.')
+@section('title', 'The Mobile Interactive Workplace — Mavira Health')
+@section('meta_description', 'Mavira Health is a mobile visual communication solution to enhance health, safety, sustainability and productivity in the workplace.')
 
 @php
     $check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -23,7 +23,7 @@
         <div class="mkt__container">
             <span class="mkt__eyebrow">The Workplace</span>
             <h1>Minimise risk in your workplace</h1>
-            <p>Medixa is a mobile visual communication solution to enhance health, safety, sustainability and productivity. Give people instant access to information for any equipment, product, location or procedure &mdash; videos, documents, pictures, checklists and audit forms &mdash; by simply scanning a label or sign with a smartphone or tablet.</p>
+            <p>Mavira Health is a mobile visual communication solution to enhance health, safety, sustainability and productivity. Give people instant access to information for any equipment, product, location or procedure &mdash; videos, documents, pictures, checklists and audit forms &mdash; by simply scanning a label or sign with a smartphone or tablet.</p>
             <div class="mkt__hero-cta">
                 <a class="btn btn-primary btn-lg" href="{{ $register }}">Get started free</a>
                 <button type="button" class="btn btn-secondary btn-lg" data-video="https://www.youtube.com/embed/dtjwTrk-ons?rel=0&autoplay=1">Watch the video</button>
@@ -43,7 +43,7 @@
                     </div>
                 </div>
                 <div class="mkt__video">
-                    <iframe src="https://www.youtube.com/embed/dtjwTrk-ons?rel=0" title="Medixa in the workplace" allowfullscreen loading="lazy"></iframe>
+                    <iframe src="https://www.youtube.com/embed/dtjwTrk-ons?rel=0" title="Mavira Health in the workplace" allowfullscreen loading="lazy"></iframe>
                 </div>
             </div>
         </div>
@@ -53,7 +53,7 @@
         <div class="mkt__container">
             <div class="mkt__section-head">
                 <span class="mkt__eyebrow">Benefits</span>
-                <h2>Medixa benefits employers and employees by minimising workplace risk</h2>
+                <h2>Mavira Health benefits employers and employees by minimising workplace risk</h2>
             </div>
             <div class="mkt__benefits">
                 @foreach ($benefits as $b)
@@ -85,7 +85,7 @@
         <div class="mkt__container">
             <div class="mkt__cta-band">
                 <h2>Ready to get started?</h2>
-                <p>Register your free Medixa account, or contact us for more information.</p>
+                <p>Register your free Mavira Health account, or contact us for more information.</p>
                 <div class="mkt__hero-cta">
                     <a class="btn btn-on-dark btn-lg" href="{{ $register }}">Register free</a>
                     <a class="btn btn-outline-dark btn-lg" href="{{ route('marketing.contact') }}">Contact us</a>

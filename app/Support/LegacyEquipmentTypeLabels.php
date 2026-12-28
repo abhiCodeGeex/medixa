@@ -66,12 +66,12 @@ class LegacyEquipmentTypeLabels
     }
 
     /**
-     * Medixa offers only the templates listed in config('medixa.enabled_templates');
+     * Mavira Health offers only the templates listed in config('mavira.enabled_templates');
      * the rest are hidden, not removed. An empty list or "*" shows every template.
      */
     public static function isEnabled(string $slag): bool
     {
-        $enabled = (array) config('medixa.enabled_templates', []);
+        $enabled = (array) config('mavira.enabled_templates', []);
 
         return $enabled === [] || in_array('*', $enabled, true) || in_array($slag, $enabled, true);
     }

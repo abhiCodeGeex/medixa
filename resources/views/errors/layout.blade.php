@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>@yield('title') · {{ config('medixa.brand.name', 'Medixa') }}</title>
-    <link rel="icon" href="{{ config('medixa.brand.icon') }}" type="image/svg+xml">
+    <title>@yield('title') · {{ config('mavira.brand.name', 'Mavira Health') }}</title>
+    <link rel="icon" href="{{ config('mavira.brand.icon') }}" type="image/svg+xml">
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
@@ -30,7 +30,7 @@
 </head>
 <body>
     <main class="card">
-        <img class="logo" src="{{ config('medixa.brand.logo') }}" alt="{{ config('medixa.brand.name', 'Medixa') }}">
+        <img class="logo" src="{{ config('mavira.brand.logo') }}" alt="{{ config('mavira.brand.name', 'Mavira Health') }}">
         <span class="code">@yield('code')</span>
         <h1>@yield('heading')</h1>
         <p>@yield('message')</p>
