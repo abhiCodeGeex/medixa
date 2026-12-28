@@ -124,7 +124,7 @@ class PurchaseRenewEmailFanoutTest extends TestCase
         ]);
 
         // The reported bug: this was 2.
-        $this->assertSame(1, $this->sentTo('admin@scanlink.test', 'Scanlink Purchase Code'));
+        $this->assertSame(1, $this->sentTo('admin@scanlink.test', 'Mavira Health Purchase Code'));
         $this->assertSame(1, $this->sentTo('buyer@example.com'));
         $this->assertSame(1, $this->sentTo('reseller@example.com'));
     }
@@ -187,7 +187,7 @@ class PurchaseRenewEmailFanoutTest extends TestCase
         );
 
         // Was 3: one for the own codes and one per reseller group.
-        $this->assertSame(1, $this->sentTo('admin@scanlink.test', 'Scanlink Renew Code'));
+        $this->assertSame(1, $this->sentTo('admin@scanlink.test', 'Mavira Health Renew Code'));
 
         // Each distinct party still hears about it exactly once.
         $this->assertSame(1, $this->sentTo('buyer@example.com'));
@@ -213,6 +213,6 @@ class PurchaseRenewEmailFanoutTest extends TestCase
         );
 
         $this->assertSame(1, $this->sentTo('buyer@example.com'), 'one person, one confirmation');
-        $this->assertSame(1, $this->sentTo('admin@scanlink.test', 'Scanlink Renew Code'));
+        $this->assertSame(1, $this->sentTo('admin@scanlink.test', 'Mavira Health Renew Code'));
     }
 }

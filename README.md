@@ -12,6 +12,8 @@ docker compose exec app php artisan migrate --seed
 docker compose exec app php artisan db:seed --class=MaviraDemoSeeder   # demo patients + logins
 ```
 
+**Upgrading a copy from before the rename (December 2026)?** The database tables were called `medixa_*`. Back up, stop the queue worker, then run `php artisan mavira:upgrade-database` before `php artisan migrate`. Rename `MEDIXA_*` settings in `.env` to `MAVIRA_*`. `docker-compose.yml` now uses a new database volume (`mavira_mysql_data`), database name and login, so load a dump of the old database into it first.
+
 | Service | URL |
 |---------|-----|
 | Public site | http://localhost:8100 |

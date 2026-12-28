@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Mail\ContactUsMessage;
 use App\Services\ContactCaptchaService;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class ContactFormTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -24,8 +27,8 @@ class ContactFormTest extends TestCase
         $this->get('/contact')
             ->assertOk()
             ->assertSee('Contact us')
-            ->assertSee('Verification Code:')
-            ->assertSee('+61 0364314025')
+            ->assertSee('Verification code')
+            ->assertSee('+61 03 6431 4025')
             // The street address was removed at the client's request.
             ->assertDontSee('Wattle Ave')
             ->assertDontSee('Emu Heights');

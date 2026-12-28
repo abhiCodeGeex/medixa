@@ -53,6 +53,7 @@ class ScanPageTest extends TestCase
     {
         Weblink::query()->create([
             'profile_id' => $this->profile->id,
+            'link_button' => 1,
             'link_button_text' => 'Safety datasheet',
             'link_button_url' => 'https://example.com/sds',
         ]);
@@ -104,6 +105,8 @@ class ScanPageTest extends TestCase
             ->assertRedirect("/{$this->client->url}/{$this->profile->id}");
 
         $this->assertNull($item->fresh()->datetime);
+        $this->get("/{$this->client->url}/{$this->profile->id}")->assertOk()
+            ->assertSee('<span class="">Inspect brakes</span>', false);
     }
 
     public function test_scan_page_renders_radio_options_for_form_questions(): void
@@ -174,8 +177,6 @@ class ScanPageTest extends TestCase
 
     public function test_wrong_profile_password_stays_locked(): void
     {
-        $this->withoutMiddleware();
-
         $this->profile->update([
             'protect' => true,
             'password' => '12345678',

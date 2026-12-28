@@ -20,7 +20,7 @@ class ProfileQrServiceTest extends TestCase
         Storage::fake('public');
 
         $client = Client::factory()->create(['url' => 'acme-test']);
-        $type = EquipmentType::factory()->create(['slag' => 'asset', 'name' => 'Asset']);
+        $type = EquipmentType::query()->where('slag', 'asset')->firstOrFail();
 
         $profile = Profile::factory()->create([
             'client_id' => $client->id,
@@ -42,7 +42,7 @@ class ProfileQrServiceTest extends TestCase
         Storage::fake('public');
 
         $client = Client::factory()->create(['url' => 'color-client']);
-        $type = EquipmentType::factory()->create(['slag' => 'code', 'name' => 'Code']);
+        $type = EquipmentType::query()->where('slag', 'code')->firstOrFail();
 
         $profile = Profile::factory()->create([
             'client_id' => $client->id,
@@ -74,7 +74,7 @@ class ProfileQrServiceTest extends TestCase
         Storage::fake('public');
 
         $client = Client::factory()->create(['url' => 'pdf-client']);
-        $type = EquipmentType::factory()->create(['slag' => 'code', 'name' => 'Code']);
+        $type = EquipmentType::query()->where('slag', 'code')->firstOrFail();
 
         $profile = Profile::factory()->create([
             'client_id' => $client->id,

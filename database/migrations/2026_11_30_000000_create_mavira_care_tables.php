@@ -13,6 +13,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // A database from when the project was called Medixa: new empty tables would hide its patients.
+        if (Schema::hasTable('medixa_patients') || Schema::hasTable('medixa_participants')) {
+            throw new RuntimeException('This database still has the old medixa_* tables. Run `php artisan mavira:upgrade-database` first, then migrate.');
+        }
+
         Schema::create('mavira_patients', function (Blueprint $table) {
             $table->id();
             $table->foreignId('owner_user_id')->constrained('users')->cascadeOnDelete();

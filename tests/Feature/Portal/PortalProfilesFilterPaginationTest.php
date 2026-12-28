@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\ClientUser;
 use App\Models\Profile;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -45,6 +46,7 @@ class PortalProfilesFilterPaginationTest extends TestCase
         ]);
 
         $this->actingAs($user);
+        Filament::setCurrentPanel('portal');
 
         Livewire::test(ListProfiles::class)
             ->set('tableFilters.search.search', 'Alpha Unique')

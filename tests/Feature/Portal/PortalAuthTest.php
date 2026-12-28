@@ -18,6 +18,8 @@ class PortalAuthTest extends TestCase
 
     public function test_marketing_home_shows_login_form(): void
     {
+        config(['mavira.home_page' => 'scanlink']);
+
         $this->get('/')
             ->assertOk()
             ->assertSee('Create', false)

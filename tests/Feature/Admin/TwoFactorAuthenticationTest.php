@@ -101,7 +101,7 @@ class TwoFactorAuthenticationTest extends TestCase
 
         $this->actingAs($user);
 
-        $home = $this->get('/admin')->assertSuccessful();
+        $home = $this->followingRedirects()->get('/admin')->assertSuccessful();
         $home->assertSee('Profile', false);
         $home->assertDontSee('>Change Password<', false);
     }

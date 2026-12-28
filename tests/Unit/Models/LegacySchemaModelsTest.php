@@ -43,7 +43,7 @@ class LegacySchemaModelsTest extends TestCase
     public function test_profile_relationships_and_active_scope(): void
     {
         $client = Client::factory()->create();
-        $type = EquipmentType::factory()->create(['slag' => 'asset', 'name' => 'Asset']);
+        $type = EquipmentType::query()->where('slag', 'asset')->firstOrFail();
 
         Profile::factory()->create([
             'client_id' => $client->id,

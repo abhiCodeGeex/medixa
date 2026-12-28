@@ -76,13 +76,13 @@ class ProfileResourceTest extends TestCase
         ]);
 
         $client = Client::factory()->create();
-        $plant = EquipmentType::factory()->create(['slag' => 'plant']);
+        $customQr = EquipmentType::query()->where('slag', 'customqr')->firstOrFail();
 
         $this->actingAs($admin);
 
         Livewire::test(CreateProfile::class)
             ->set('data', [
-                'type_id' => $plant->id,
+                'type_id' => $customQr->id,
                 'client_id' => $client->id,
                 'name' => '',
             ])

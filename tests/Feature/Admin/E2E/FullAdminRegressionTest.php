@@ -184,22 +184,23 @@ class FullAdminRegressionTest extends TestCase
         $this->actingAs($this->superAdmin());
 
         $client = Client::factory()->create();
-        $plant = EquipmentType::factory()->create(['slag' => 'plant', 'name' => 'Plant']);
+        $plant = EquipmentType::query()->where('slag', 'plant')->firstOrFail();
 
         Livewire::test(CreateProfile::class)
             ->set('data', [
                 'type_id' => $plant->id,
-                'client_id' => $client->id,
+                'client_id' => null,
                 'name' => '',
             ])
             ->call('create')
-            ->assertHasFormErrors(['name' => 'required']);
+            ->assertHasFormErrors(['client_id' => 'required']);
 
         Livewire::test(CreateProfile::class)
             ->set('data', [
                 'type_id' => $plant->id,
                 'client_id' => $client->id,
                 'name' => 'Pump A',
+                'code_profile_name' => 'pump-a',
                 'identification' => 'P-1',
                 'serial_no' => 'S-1',
                 'description' => 'Test pump',
@@ -278,6 +279,8 @@ class FullAdminRegressionTest extends TestCase
         Livewire::test(CreateGallery::class)
             ->call('create')
             ->assertHasFormErrors(['images']);
+
+        $this->seed(\Database\Seeders\Phase5Seeder::class);
 
         Livewire::test(GlobalSettings::class)
             ->assertSuccessful()

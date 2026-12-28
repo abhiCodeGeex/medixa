@@ -103,7 +103,7 @@ class FormSubmissionPresenterTest extends TestCase
 
         $pdf = FormSubmissionPresenter::answerPdfHtml($row);
         $this->assertStringContainsString('SWMS #2', $pdf);
-        $this->assertStringContainsString('<hr>', $pdf);
+        $this->assertStringContainsString('</table><br><table', $pdf);
     }
 
     #[Test]

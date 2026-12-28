@@ -19,7 +19,7 @@ class CodeProfileRenewalServiceTest extends TestCase
     public function test_renew_extends_expiry_and_creates_order(): void
     {
         $client = Client::factory()->create();
-        $type = EquipmentType::factory()->create(['slag' => 'code', 'name' => 'Code']);
+        $type = EquipmentType::query()->where('slag', 'code')->firstOrFail();
 
         CodePrising::query()->create([
             'code_min_qty' => 1,
@@ -45,7 +45,8 @@ class CodeProfileRenewalServiceTest extends TestCase
         $profile->refresh();
 
         $this->assertTrue($profile->expired_at->isFuture());
-        $this->assertSame($order->id, $profile->code_purchase_id);
+        // The original purchase stays linked; the renewal is linked through code_purchase_detail.
+        $this->assertNotSame($order->id, $profile->code_purchase_id);
         $this->assertDatabaseHas('code_purchase_detail', [
             'code_purchase_id' => $order->id,
             'profile_id' => $profile->id,
@@ -55,7 +56,7 @@ class CodeProfileRenewalServiceTest extends TestCase
     public function test_quote_reuses_original_price_when_not_expired(): void
     {
         $client = Client::factory()->create();
-        $type = EquipmentType::factory()->create(['slag' => 'code', 'name' => 'Code']);
+        $type = EquipmentType::query()->where('slag', 'code')->firstOrFail();
 
         CodePrising::query()->create([
             'code_min_qty' => 1,

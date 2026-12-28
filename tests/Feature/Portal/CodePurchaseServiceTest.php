@@ -63,7 +63,7 @@ class CodePurchaseServiceTest extends TestCase
             $this->client->primaryUser,
         );
 
-        $this->assertTrue($purchase->is_reseller_pricing_code);
+        $this->assertSame('1', (string) $purchase->is_reseller_pricing_code);
         $this->assertSame($reseller->id, $purchase->reseller_client_id);
         $this->assertEquals(round($qty * (float) $tier->reseller_amount, 2), (float) $purchase->total_amount);
     }

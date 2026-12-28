@@ -19,7 +19,7 @@ class Phase3SeederTest extends TestCase
         $this->seed(Phase2Seeder::class);
         $this->seed(Phase3Seeder::class);
 
-        $this->assertDatabaseCount('equipment_types', 10);
+        $this->assertDatabaseCount('equipment_types', 12);
         $this->assertDatabaseCount('profiles', 3);
         $this->assertDatabaseHas('profiles', [
             'code_profile_name' => 'acme-forklift-a12',

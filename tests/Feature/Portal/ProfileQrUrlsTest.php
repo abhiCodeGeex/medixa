@@ -33,7 +33,7 @@ class ProfileQrUrlsTest extends TestCase
             ->assertSeeInOrder([
                 'Tiny Url',
                 'https://tinyurl.com/53266nxr',
-                'Scanlink Url',
+                'Mavira Health Url',
                 $scanlinkUrl,
             ]);
     }
@@ -47,7 +47,7 @@ class ProfileQrUrlsTest extends TestCase
 
         Livewire::test(EditProfile::class, ['record' => $profile->getKey()])
             ->assertSeeHtmlInOrder([
-                'Scanlink Url',
+                'Mavira Health Url',
                 '<div class="qr-url-div">'.e($scanlinkUrl).'</div>',
             ]);
     }
@@ -58,7 +58,7 @@ class ProfileQrUrlsTest extends TestCase
 
         Livewire::test(EditProfile::class, ['record' => $profile->getKey()])
             ->assertOk()
-            ->assertSee('Scanlink Url')
+            ->assertSee('Mavira Health Url')
             ->assertSee(app(ProfileQrService::class)->profileUrl($profile))
             ->assertDontSee('Tiny Url');
     }

@@ -4,7 +4,7 @@ namespace Tests\Feature\Portal;
 
 use App\Enums\UserType;
 use App\Models\User;
-use Filament\Auth\Notifications\ResetPassword;
+use App\Notifications\SendNowResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -39,7 +39,7 @@ class ExpiredPasswordLoginTest extends TestCase
         $response->assertSessionHasNoErrors();
 
         // ...and a reset link email was sent (same as forgot-password).
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, SendNowResetPassword::class);
     }
 
     public function test_wrong_password_for_a_normal_account_still_shows_invalid_credentials(): void

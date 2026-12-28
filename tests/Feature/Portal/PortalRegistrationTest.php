@@ -4,7 +4,7 @@ namespace Tests\Feature\Portal;
 
 use App\Enums\UserType;
 use App\Filament\Portal\Auth\Register;
-use App\Mail\RegistrationWelcomeMail;
+use App\Mail\ScanlinkMail;
 use App\Models\Client;
 use App\Models\ClientUser;
 use App\Models\CodePurchase;
@@ -139,10 +139,10 @@ class PortalRegistrationTest extends TestCase
 
         $this->assertAuthenticated();
 
-        Mail::assertSent(RegistrationWelcomeMail::class, function (RegistrationWelcomeMail $mail) use ($email): bool {
+        Mail::assertSent(ScanlinkMail::class, function (ScanlinkMail $mail) use ($email): bool {
             return $mail->hasTo($email)
-                && $mail->firstName === 'Jane'
-                && $mail->lastName === 'Client';
+                && $mail->mailData['firstName'] === 'Jane'
+                && $mail->mailData['lastName'] === 'Client';
         });
 
         $this->assertDatabaseHas('clients', [

@@ -196,7 +196,8 @@ class FormBuilderPurchaseLifecycleTest extends TestCase
 
         $profile = $this->profile->fresh();
         $this->assertFalse((bool) $profile->form_active);
-        $this->assertFalse((bool) $profile->form_is_enable);
+        // The Form Builder is free for every profile for now (Profile::formBuilderEntitled).
+        $this->assertTrue((bool) $profile->form_is_enable);
         $this->assertSame('Draft form', $profile->form_title);
     }
 
@@ -238,7 +239,7 @@ class FormBuilderPurchaseLifecycleTest extends TestCase
             ),
         ])->get('/portal/form-builder-order-summary')
             ->assertOk()
-            ->assertSee('Scanlink Form Builder Activation')
+            ->assertSee('Mavira Health Form Builder Activation')
             ->assertSee('$5.00');
     }
 
