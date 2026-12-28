@@ -13,7 +13,7 @@
     <div class="mx-wrap mx-prose">
         <div class="mx-draft">Draft — to be reviewed by Mavira Health's legal adviser. This text is a placeholder and is not yet our final terms.</div>
 
-        <p>These terms apply to your use of Mavira Health (mavirahealth.com.au). By creating an account or using Mavira Health, you agree to them.</p>
+        <p>These terms apply to your use of Mavira Health ({{ preg_replace('#^https?://#', '', config('mavira.website')) }}). By creating an account or using Mavira Health, you agree to them.</p>
 
         <h2>Using Mavira Health</h2>
         <ul>

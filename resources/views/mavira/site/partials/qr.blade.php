@@ -1,7 +1,7 @@
-{{-- Sample QR pointing at mavirahealth.com.au (decorative). Renders nothing if the QR library fails. --}}
+{{-- Sample QR pointing at our website (config mavira.website) (decorative). Renders nothing if the QR library fails. --}}
 @php
     try {
-        $mxQr = (new \chillerlan\QRCode\QRCode)->render($qrUrl ?? 'https://mavirahealth.com.au');
+        $mxQr = (new \chillerlan\QRCode\QRCode)->render($qrUrl ?? config('mavira.website'));
     } catch (\Throwable $e) {
         $mxQr = null;
     }

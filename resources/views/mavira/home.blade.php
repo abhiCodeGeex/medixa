@@ -60,7 +60,7 @@
                 @include('mavira.site.partials.qr')
             </div>
             <div class="mx-scan-card">
-                <div class="mx-site-url">mavirahealth.com.au</div>
+                <div class="mx-site-url">{{ preg_replace('#^https?://#', '', config('mavira.website')) }}</div>
                 <p>Scan to securely access patient information</p>
                 <div class="mx-scan-inner">
                     <strong>Alex Smith</strong>
@@ -117,7 +117,7 @@
             <span class="mx-eyebrow">ID &amp; wristband</span>
             <h2>One ID. Two ways to connect. <span class="mx-blue">QR + NFC built into a simple patient wristband.</span></h2>
             <p class="mx-lead">Scan it. Tap it. Access it.</p>
-            <p class="mx-copy"><a href="https://mavirahealth.com.au/">https://mavirahealth.com.au/</a></p>
+            <p class="mx-copy"><a href="{{ config('mavira.website') }}">{{ config('mavira.website') }}</a></p>
             <div class="mx-actions">
                 <a class="mx-btn mx-btn-soft" href="{{ route('mavira.site.id-wristband') }}">About the ID card and wristband</a>
             </div>

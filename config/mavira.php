@@ -34,6 +34,10 @@ return [
         'alerts_page' => (bool) env('MAVIRA_FEATURE_ALERTS_PAGE', false),
     ],
 
+    // Web address shown on pages, ID cards and the sample QR. Until there is a public domain it is
+    // this app's own address (APP_URL); set MAVIRA_WEBSITE=https://... once there is one.
+    'website' => rtrim((string) (env('MAVIRA_WEBSITE') ?: env('APP_URL', 'http://localhost:8100')), '/'),
+
     // Home page at "/": 'mavira' (holding page + login) or 'scanlink' (the inherited site).
     'home_page' => env('MAVIRA_HOME_PAGE', 'mavira'),
 

@@ -49,7 +49,7 @@
         </div>
         <div>
             <h2>Other ways to reach us</h2>
-            <p class="mx-copy">Website: mavirahealth.com.au</p>
+            <p class="mx-copy">Website: {{ preg_replace('#^https?://#', '', config('mavira.website')) }}</p>
             <p class="mx-copy">Please don't send patient health information through this form.</p>
             <p class="mx-copy">In an emergency, call 000.</p>
         </div>

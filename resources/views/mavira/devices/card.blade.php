@@ -58,12 +58,12 @@
             <div class="mx-id-name">{{ $patient->full_name }}</div>
             <div class="mx-id-role">Patient</div>
             <div class="mx-id-qr">{!! $qrSvg !!}</div>
-            <div class="mx-id-site">mavirahealth.com.au</div>
+            <div class="mx-id-site">{{ preg_replace('#^https?://#', '', config('mavira.website')) }}</div>
         </div>
         <div class="mx-id mx-id-back">
             <div class="mx-id-brand">MAVIRA HEALTH</div>
             <p>Scan to securely access patient information</p>
-            <small>In an emergency call 000 · mavirahealth.com.au</small>
+            <small>In an emergency call 000 · {{ preg_replace('#^https?://#', '', config('mavira.website')) }}</small>
         </div>
     </div>
 

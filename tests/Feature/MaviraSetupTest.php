@@ -23,6 +23,15 @@ class MaviraSetupTest extends TestCase
             ->assertDontSee('ScanLink');
     }
 
+    public function test_pages_show_the_configured_web_address(): void
+    {
+        config(['mavira.website' => 'https://care.example.test']);
+
+        foreach (['/', route('mavira.site.contact'), route('mavira.site.terms')] as $url) {
+            $this->get($url)->assertOk()->assertSee('care.example.test')->assertDontSee('mavirahealth.com.au');
+        }
+    }
+
     public function test_only_enabled_templates_are_offered(): void
     {
         LegacyEquipmentTypeLabels::ensureLegacyTypesExist();

@@ -89,7 +89,7 @@
             @csrf
             <button type="submit" class="mx-link-btn">Sign out</button>
         </form>
-        <div class="mx-site">mavirahealth.com.au</div>
+        <div class="mx-site">{{ preg_replace('#^https?://#', '', config('mavira.website')) }}</div>
     </div>
 </aside>
 <label for="mx-nav-toggle" class="mx-nav-scrim" aria-hidden="true"></label>

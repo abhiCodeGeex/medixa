@@ -61,7 +61,7 @@
             @foreach ([['Privacy', 'mavira.site.privacy'], ['Terms', 'mavira.site.terms'], ['Security', 'mavira.site.security'], ['Contact', 'mavira.site.contact']] as [$label, $name])
                 @if (Route::has($name))<a href="{{ route($name) }}">{{ $label }}</a> · @endif
             @endforeach
-            <span>mavirahealth.com.au</span>
+            <span>{{ preg_replace('#^https?://#', '', config('mavira.website')) }}</span>
         </div>
     </div>
 </footer>
