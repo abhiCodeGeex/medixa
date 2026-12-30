@@ -62,7 +62,7 @@
 <aside class="mx-sidebar">
     <a href="{{ Route::has('mavira.dashboard') ? route('mavira.dashboard') : url('/care') }}" class="mx-brand">
         <span class="mx-brand-name">mavira <span>health</span></span>
-        <span class="mx-brand-tag">Trusted Information.</span>
+        <span class="mx-brand-tag">{{ config('mavira.brand.tagline') }}</span>
     </a>
     <nav class="mx-nav">
         @foreach ($nav as [$label, $routeName])

@@ -21,7 +21,10 @@ class SitePagesTest extends TestCase
         return [
             'how it works' => ['mavira.site.how-it-works', '/how-it-works', 'How Mavira Health works'],
             'ndis providers' => ['mavira.site.ndis-providers', '/ndis-providers', 'Mavira Health for NDIS providers'],
-            'id and wristband' => ['mavira.site.id-wristband', '/id-and-wristband', 'Mavira Health ID card and wristband'],
+            'id and wristband' => ['mavira.site.id-wristband', '/id-and-wristband', 'QR and NFC products for everyday support'],
+            'pricing' => ['mavira.site.pricing', '/plans', 'Annual subscription pricing'],
+            'about' => ['mavira.site.about', '/about-us', 'About Mavira Health'],
+            'example' => ['mavira.site.example', '/example-profile', 'Example participant profile'],
             'security' => ['mavira.site.security', '/security', 'Security at Mavira Health'],
             'resources' => ['mavira.site.resources', '/resources', 'Resources and FAQ'],
             'privacy' => ['mavira.site.privacy', '/privacy-policy', 'Privacy policy'],
@@ -41,21 +44,43 @@ class SitePagesTest extends TestCase
             ->assertDontSee('ScanLink');
     }
 
-    public function test_home_page_follows_the_design_and_keeps_the_login_form(): void
+    public function test_home_page_follows_the_design(): void
     {
         config(['mavira.home_page' => 'mavira']);
 
         $this->get('/')->assertOk()
-            ->assertSee('Trusted information.')
-            ->assertSee('Healthier lives.')
+            ->assertSee('A simpler way to share and manage participant information')
             ->assertSee('/images/mavira/logo.svg', false)
-            ->assertSee('action="'.route('mavira.login.submit').'"', false)
-            ->assertSee('name="_token"', false)
-            ->assertSee('Simple to access.')
-            ->assertSee('Everyone sees what they need.')
-            ->assertSee('Get started with Mavira Health')
-            ->assertSee(route('mavira.site.how-it-works'), false)
+            ->assertSee('href="'.route('mavira.login').'"', false)
+            ->assertSeeInOrder(['Set up in minutes', 'A complete participant profile', 'QR Wristband', 'NFC Wristband', 'Wallet ID Card', 'Keyring', 'Medical Pendant', 'QR Sticker', 'Responders', 'View pricing'])
+            ->assertSee(route('mavira.site.example'), false)
             ->assertDontSee('ScanLink');
+    }
+
+    public function test_pricing_shows_the_three_plans(): void
+    {
+        $this->get('/plans')->assertOk()
+            ->assertSeeInOrder(['Essential', '$199', 'QR identification card', 'Recommended', 'Care Plus', '$349', 'NFC wristband and QR card', 'Care Complete', '$499', 'Priority support'])
+            ->assertSee('per participant / year');
+    }
+
+    public function test_the_video_button_only_shows_once_there_is_a_video(): void
+    {
+        $this->get('/')->assertDontSee('Watch the video');
+
+        config(['mavira.video_url' => 'https://video.example.test/intro']);
+        $this->get('/')->assertSee('Watch the video')->assertSee('https://video.example.test/intro', false);
+    }
+
+    public function test_every_picture_on_the_public_pages_exists(): void
+    {
+        foreach (['/', '/id-and-wristband', '/example-profile'] as $url) {
+            preg_match_all('#/images/mavira/[\w/.-]+#', $this->get($url)->getContent(), $found);
+            $this->assertNotEmpty($found[0]);
+            foreach (array_unique($found[0]) as $picture) {
+                $this->assertFileExists(public_path($picture));
+            }
+        }
     }
 
     public function test_legal_pages_are_marked_as_drafts(): void

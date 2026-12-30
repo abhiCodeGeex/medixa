@@ -14,12 +14,12 @@ class MaviraSetupTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_page_is_the_mavira_page_with_the_portal_login(): void
+    public function test_home_page_is_the_mavira_page_with_a_login_link(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('Trusted information.')
+            ->assertSee('A simpler way to share and manage participant information')
             ->assertSee('/images/mavira/logo.svg', false)
-            ->assertSee('action="'.route('mavira.login.submit').'"', false)
+            ->assertSee('href="'.route('mavira.login').'"', false)
             ->assertDontSee('ScanLink');
     }
 

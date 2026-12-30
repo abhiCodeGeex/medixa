@@ -29,6 +29,22 @@ class SiteController extends Controller
         return view('mavira.site.id-wristband');
     }
 
+    public function pricing(): View
+    {
+        return view('mavira.site.pricing', ['plans' => config('mavira.plans')]);
+    }
+
+    public function about(): View
+    {
+        return view('mavira.site.about');
+    }
+
+    /** A made-up participant, so visitors can see what a scan opens. No real data. */
+    public function example(): View
+    {
+        return view('mavira.site.example');
+    }
+
     public function security(): View
     {
         return view('mavira.site.security');

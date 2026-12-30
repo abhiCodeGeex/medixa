@@ -19,11 +19,11 @@
             <h2>Frequently asked questions</h2>
             <details open>
                 <summary>Who is Mavira Health for?</summary>
-                <p>Patients, including people on the NDIS, and the people who support them: providers and support coordinators (owners), and the family, carers and doctors they add as users.</p>
+                <p>Participants, including people on the NDIS, and the people who support them: providers and support coordinators (owners), and the family, carers and doctors they add as users.</p>
             </details>
             <details>
                 <summary>What can someone see if they scan without logging in?</summary>
-                <p>Only the sections ticked Public for the patient, such as allergies, medications and an emergency contact.</p>
+                <p>Only the sections ticked Public for the participant, such as allergies, medications and an emergency contact.</p>
             </details>
             <details>
                 <summary>Do I need an app to scan?</summary>
@@ -35,7 +35,7 @@
             </details>
             <details>
                 <summary>Who decides what each person can see?</summary>
-                <p>The patient's owner (their provider or coordinator) adds each user with a role (Family, Carer or Doctor) and ticks which sections each role and the public can see. The owner can change a user's role, Edit Profile and patients, or remove them, at any time.</p>
+                <p>The participant's owner (their provider or coordinator) adds each user with a role (Family, Carer or Doctor) and ticks which sections each role and the public can see. The owner can change a user's role, Edit Profile and participants, or remove them, at any time.</p>
             </details>
             <details>
                 <summary>Is every access recorded?</summary>
@@ -43,7 +43,7 @@
             </details>
             <details>
                 <summary>Where is data stored?</summary>
-                <p>Data is encrypted. We plan to store patient data in Australia. See our <a href="{{ route('mavira.site.security') }}">security page</a>.</p>
+                <p>Data is encrypted. We plan to store participant data in Australia. See our <a href="{{ route('mavira.site.security') }}">security page</a>.</p>
             </details>
         </div>
         <div>

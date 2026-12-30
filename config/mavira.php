@@ -15,7 +15,7 @@ return [
 
     'brand' => [
         'name' => env('APP_NAME', 'Mavira Health'),
-        'tagline' => 'Trusted Information. Healthier Lives.',
+        'tagline' => 'Keeping Everyone Informed',
         'logo' => '/images/mavira/logo.svg',
         'logo_white' => '/images/mavira/logo-white.svg',
         'icon' => '/images/mavira/icon.svg',
@@ -37,6 +37,46 @@ return [
     // Web address shown on pages, ID cards and the sample QR. Until there is a public domain it is
     // this app's own address (APP_URL); set MAVIRA_WEBSITE=https://... once there is one.
     'website' => rtrim((string) (env('MAVIRA_WEBSITE') ?: env('APP_URL', 'http://localhost:8100')), '/'),
+
+    // Overview video on the home page (a YouTube / Vimeo / mp4 address). Empty = the section links to
+    // "How it works" instead of showing a play button.
+    'video_url' => env('MAVIRA_VIDEO_URL'),
+
+    // Subscription plans on the public pricing page (display only: sign-up takes no payment yet).
+    // Prices are AUD per participant per year.
+    'plans' => [
+        'essential' => [
+            'name' => 'Essential',
+            'price' => 199,
+            'summary' => 'The important information, ready when it is needed.',
+            'features' => ['Secure participant profile', 'QR identification card', 'Emergency information', 'Medical information', 'Role-based access'],
+        ],
+        'care-plus' => [
+            'name' => 'Care Plus',
+            'price' => 349,
+            'summary' => 'For participants supported by a care team.',
+            'includes' => 'Everything in Essential, plus',
+            'features' => ['NFC wristband and QR card', 'Detailed support information', 'Provider-assisted onboarding', 'Care team collaboration'],
+            'recommended' => true,
+        ],
+        'care-complete' => [
+            'name' => 'Care Complete',
+            'price' => 499,
+            'summary' => 'More ways to be identified, and more help from us.',
+            'includes' => 'Everything in Care Plus, plus',
+            'features' => ['Additional identification products', 'Advanced support profiles', 'Assisted annual profile review', 'Priority support'],
+        ],
+    ],
+
+    // ID products on the public site: [name, text, picture in /images/mavira/site, icon].
+    'site_products' => [
+        ['QR Wristband', 'Durable, comfortable and water-resistant wristband with a unique QR code.', 'qr-wristband', 'qr'],
+        ['NFC Wristband', 'Tap to access participant information using a secure NFC chip.', 'nfc-wristband', 'nfc'],
+        ['Wallet ID Card', 'Photo identification card with QR code for quick and secure access.', 'wallet-id-card', 'card'],
+        ['Keyring', 'A convenient and durable keyring with a unique QR code.', 'keyring', 'key'],
+        ['Medical Pendant', 'A stylish and durable wearable pendant with a unique QR code.', 'medical-pendant', 'shield'],
+        ['QR Sticker', 'A versatile, high-visibility sticker for phones, equipment, assistive devices and personal items.', 'qr-sticker', 'sticker'],
+    ],
 
     // Home page at "/": 'mavira' (holding page + login) or 'scanlink' (the inherited site).
     'home_page' => env('MAVIRA_HOME_PAGE', 'mavira'),

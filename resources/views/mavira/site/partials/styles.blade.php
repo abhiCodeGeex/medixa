@@ -76,3 +76,4 @@
         .mx-wrap { padding: 0 16px; }
     }
 </style>
+@include('mavira.site.partials.landing-styles')

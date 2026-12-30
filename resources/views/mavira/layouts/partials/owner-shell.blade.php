@@ -26,7 +26,7 @@
 <header class="mxo-header">
     <a class="mxo-logo" href="{{ route('mavira.dashboard') }}" aria-label="{{ config('mavira.brand.name') }} dashboard">
         <img src="{{ config('mavira.brand.icon') }}" alt="" width="44" height="44">
-        <span><span class="mxo-logo-name">Mavira <b>Health</b></span><span class="mxo-logo-tag">Trusted Information.</span></span>
+        <span><span class="mxo-logo-name">Mavira <b>Health</b></span><span class="mxo-logo-tag">{{ config('mavira.brand.tagline') }}</span></span>
     </a>
     <span class="mxo-divider" aria-hidden="true"></span>
     <div class="mxo-tags"><span>NDIS Disability Support</span><i aria-hidden="true"></i><span>Behavioural Health</span><i aria-hidden="true"></i><span>Youth Support Services</span></div>
@@ -98,7 +98,7 @@
 <footer class="mxo-footer">
     <a class="mxo-logo" href="{{ route('mavira.dashboard') }}" aria-label="{{ config('mavira.brand.name') }}">
         <img src="{{ config('mavira.brand.icon') }}" alt="" width="36" height="36">
-        <span><span class="mxo-logo-name">Mavira <b>Health</b></span><span class="mxo-logo-tag">Trusted Information.</span></span>
+        <span><span class="mxo-logo-name">Mavira <b>Health</b></span><span class="mxo-logo-tag">{{ config('mavira.brand.tagline') }}</span></span>
     </a>
     <div class="mxo-footer-items">
         <span><svg width="15" height="15" aria-hidden="true"><use href="#i-shield"/></svg>Secure &amp; Private</span><i aria-hidden="true"></i>

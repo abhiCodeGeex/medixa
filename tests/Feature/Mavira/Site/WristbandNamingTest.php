@@ -26,9 +26,9 @@ class WristbandNamingTest extends TestCase
     {
         $this->get('/id-and-bracelet')->assertRedirect('/id-and-wristband');
 
-        foreach (['/', '/how-it-works', '/id-and-wristband', '/resources', '/security', '/terms-of-use'] as $url) {
+        foreach (['/', '/plans', '/how-it-works', '/id-and-wristband', '/resources', '/security', '/terms-of-use'] as $url) {
             $this->get($url)->assertOk()->assertDontSee('bracelet');
         }
-        $this->get('/')->assertSee('ID &amp; wristband', false)->assertSee('Tap the wristband');
+        $this->get('/')->assertSee('QR Wristband')->assertSee('NFC Wristband');
     }
 }
